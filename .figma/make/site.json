@@ -1,0 +1,10 @@
+{
+  "description": "Facilitates buying and selling event tickets with features for user reviews, return management, secure payments, and real-time notifications.",
+  "robots": {
+    "index": false
+  },
+  "accessibility": {
+    "addBypassLinks": false,
+    "ignoreReducedMotion": false
+  }
+}

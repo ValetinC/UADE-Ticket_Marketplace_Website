@@ -1,0 +1,170 @@
+import { useState } from "react";
+import type { Page, Review, Devolucion, CartItem, Notification } from "./types";
+import { INITIAL_REVIEWS, INITIAL_DEVOLUCIONES, MY_TICKETS, NOTIFICATIONS } from "./data";
+import Navbar from "./components/Navbar";
+import Home from "./pages/Home";
+import Events from "./pages/Events";
+import EventDetail from "./pages/EventDetail";
+import Cart from "./pages/Cart";
+import MisTickets from "./pages/MisTickets";
+import Resenas from "./pages/Resenas";
+import Devoluciones from "./pages/Devoluciones";
+import Servicios from "./pages/Servicios";
+import Perfil from "./pages/Perfil";
+
+let reviewCounter = 10;
+let devCounter = 10;
+
+export default function App() {
+  const [page, setPage] = useState<Page>("home");
+  const [selectedEventId, setSelectedEventId] = useState<string>("");
+  const [cart, setCart] = useState<CartItem[]>([]);
+  const [reviews, setReviews] = useState<Review[]>(INITIAL_REVIEWS);
+  const [devoluciones, setDevoluciones] = useState<Devolucion[]>(INITIAL_DEVOLUCIONES);
+  const [notifications, setNotifications] = useState<Notification[]>(NOTIFICATIONS);
+
+  function navigate(p: Page, eventId?: string) {
+    if (eventId) setSelectedEventId(eventId);
+    setPage(p);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  // Cart
+  function addToCart(item: CartItem) {
+    setCart((prev) => {
+      const existing = prev.find((i) => i.eventId === item.eventId && i.section === item.section);
+      if (existing) return prev.map((i) => i.eventId === item.eventId && i.section === item.section ? { ...i, quantity: i.quantity + item.quantity } : i);
+      return [...prev, item];
+    });
+    addNotification({ tipo: "compra", titulo: "Entrada agregada al carrito", mensaje: `${item.title} — ${item.section} fue agregada a tu carrito.` });
+  }
+
+  function removeFromCart(eventId: string) {
+    setCart((prev) => prev.filter((i) => i.eventId !== eventId));
+  }
+
+  // Reviews — InterfazReseñas
+  function crearResena(r: Omit<Review, "id" | "fecha" | "likes" | "reportada" | "valoraciones">) {
+    const newR: Review = { ...r, id: `r${++reviewCounter}`, fecha: new Date().toISOString().split("T")[0], likes: 0, reportada: false, valoraciones: [] };
+    setReviews((prev) => [newR, ...prev]);
+  }
+
+  function editarResena(resenaId: string, usuarioId: string, comentario: string, rating: number) {
+    setReviews((prev) => prev.map((r) => r.id === resenaId && r.usuarioId === usuarioId ? { ...r, comentario, rating } : r));
+  }
+
+  function eliminarResena(resenaId: string, usuarioId: string) {
+    setReviews((prev) => prev.filter((r) => !(r.id === resenaId && r.usuarioId === usuarioId)));
+  }
+
+  function reportarResena(resenaId: string, _motivo: string) {
+    setReviews((prev) => prev.map((r) => r.id === resenaId ? { ...r, reportada: true } : r));
+  }
+
+  function valorarResena(usuarioId: string, resenaId: string, valor: "util" | "no-util") {
+    setReviews((prev) => prev.map((r) => {
+      if (r.id !== resenaId) return r;
+      const exists = r.valoraciones.find((v) => v.usuarioId === usuarioId);
+      if (exists) return { ...r, valoraciones: r.valoraciones.map((v) => v.usuarioId === usuarioId ? { ...v, valor } : v) };
+      return { ...r, valoraciones: [...r.valoraciones, { usuarioId, valor }] };
+    }));
+  }
+
+  // Devoluciones — InterfazDevolucion
+  function solicitarDevolucion(usuarioId: string, ventaId: string, productoId: string, motivo: string) {
+    const ticket = MY_TICKETS.find((t) => t.orderId === ventaId);
+    const newD: Devolucion = {
+      id: `d${++devCounter}`,
+      usuarioId,
+      ventaId,
+      productoId,
+      productoNombre: ticket ? `${ticket.eventTitle} — ${ticket.section}` : productoId,
+      motivo,
+      estado: "pendiente",
+      metodo: null,
+      fechaSolicitud: new Date().toISOString().split("T")[0],
+      fechaResolucion: null,
+      motivoResolucion: null,
+    };
+    setDevoluciones((prev) => [newD, ...prev]);
+    addNotification({ tipo: "devolucion", titulo: "Solicitud de devolución recibida", mensaje: `Tu solicitud para ${newD.productoNombre} está siendo procesada.` });
+  }
+
+  function metodoDevolucion(devolucionId: string, metodo: "creditos" | "reintegro" | "cambio") {
+    setDevoluciones((prev) => prev.map((d) => d.id === devolucionId ? { ...d, metodo, estado: "en-revision" } : d));
+  }
+
+  function resolverDevolucion(devolucionId: string, motivo: string, accion: "aceptar" | "rechazar") {
+    setDevoluciones((prev) => prev.map((d) => d.id === devolucionId ? {
+      ...d,
+      estado: accion === "aceptar" ? "aceptada" : "rechazada",
+      fechaResolucion: new Date().toISOString().split("T")[0],
+      motivoResolucion: motivo || (accion === "aceptar" ? "Devolución aprobada." : "Devolución rechazada."),
+    } : d));
+    addNotification({ tipo: "devolucion", titulo: accion === "aceptar" ? "Devolución aprobada" : "Devolución rechazada", mensaje: accion === "aceptar" ? "Tu devolución fue aprobada. El reintegro será procesado en breve." : "Tu solicitud de devolución fue rechazada." });
+  }
+
+  // Notifications
+  function addNotification(n: Omit<Notification, "id" | "fecha" | "leida">) {
+    setNotifications((prev) => [{ ...n, id: `n${Date.now()}`, fecha: new Date().toISOString().split("T")[0], leida: false }, ...prev]);
+  }
+
+  function markNotificationsRead() {
+    setNotifications((prev) => prev.map((n) => ({ ...n, leida: true })));
+  }
+
+  return (
+    <div className="min-h-screen" style={{ background: "#080810", color: "#e8e8f8" }}>
+      <Navbar
+        currentPage={page}
+        onNavigate={navigate}
+        cartCount={cart.reduce((s, i) => s + i.quantity, 0)}
+        notifications={notifications}
+        onMarkNotificationsRead={markNotificationsRead}
+      />
+
+      {page === "home" && <Home onNavigate={navigate} onAddToCart={addToCart} />}
+      {page === "events" && <Events onNavigate={navigate} />}
+      {page === "event-detail" && (
+        <EventDetail
+          eventId={selectedEventId}
+          onNavigate={navigate}
+          onAddToCart={addToCart}
+          reviews={reviews}
+          onAddReview={crearResena}
+        />
+      )}
+      {page === "cart" && (
+        <Cart
+          cart={cart}
+          onNavigate={navigate}
+          onRemoveFromCart={removeFromCart}
+          onClearCart={() => setCart([])}
+        />
+      )}
+      {page === "mis-tickets" && <MisTickets tickets={MY_TICKETS} onNavigate={navigate} />}
+      {page === "resenas" && (
+        <Resenas
+          reviews={reviews}
+          onNavigate={navigate}
+          onAddReview={crearResena}
+          onEditReview={editarResena}
+          onDeleteReview={eliminarResena}
+          onReportReview={reportarResena}
+          onValorateReview={valorarResena}
+        />
+      )}
+      {page === "devoluciones" && (
+        <Devoluciones
+          devoluciones={devoluciones}
+          onSolicitar={solicitarDevolucion}
+          onSetMetodo={metodoDevolucion}
+          onResolver={resolverDevolucion}
+          onNavigate={navigate}
+        />
+      )}
+      {page === "servicios" && <Servicios onNavigate={navigate} />}
+      {page === "perfil" && <Perfil tickets={MY_TICKETS} notifications={notifications} onNavigate={navigate} />}
+    </div>
+  );
+}

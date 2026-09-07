@@ -1,0 +1,642 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>TicketPass — Arquitectura del Sistema</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700;9..144,900&family=Outfit:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #080810;
+    --surface: #0f0f1a;
+    --card: #13131f;
+    --border: #1e1e32;
+    --muted: #4a4a6a;
+    --subtle: #9090b0;
+    --violet: #7c3aed;
+    --violet-bright: #a855f7;
+    --cyan: #22d3ee;
+    --gold: #f59e0b;
+    --emerald: #10b981;
+    --rose: #f43f5e;
+    --white: #e8e8f8;
+  }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: 'Outfit', sans-serif;
+    background: var(--bg);
+    color: var(--white);
+    min-height: 100vh;
+    -webkit-font-smoothing: antialiased;
+    padding-bottom: 80px;
+  }
+  h1, h2, h3, h4 { font-family: 'Fraunces', serif; }
+  .mono { font-family: 'JetBrains Mono', monospace; }
+
+  /* Layout */
+  .container { max-width: 1100px; margin: 0 auto; padding: 0 24px; }
+
+  /* Header */
+  .site-header {
+    padding: 48px 24px 0;
+    max-width: 1100px;
+    margin: 0 auto;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 24px;
+    flex-wrap: wrap;
+  }
+  .logo { display: flex; align-items: center; gap: 10px; margin-bottom: 32px; }
+  .logo-mark {
+    width: 36px; height: 36px; border-radius: 10px;
+    background: linear-gradient(135deg, #7c3aed, #a855f7);
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 900; font-size: 18px; color: #fff;
+  }
+  .logo-name { font-family: 'Fraunces', serif; font-weight: 900; font-size: 22px; }
+  .logo-name span { color: var(--violet-bright); }
+  .doc-meta { font-size: 12px; color: var(--muted); font-family: 'JetBrains Mono', monospace; }
+  .doc-meta span { color: var(--violet-bright); }
+
+  .page-title { font-size: clamp(32px, 6vw, 56px); font-weight: 900; line-height: 1.05; margin-bottom: 12px; }
+  .page-subtitle { font-size: 16px; color: var(--subtle); max-width: 560px; line-height: 1.6; margin-bottom: 48px; }
+  .label-small { font-size: 11px; font-weight: 700; color: var(--violet-bright); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 8px; }
+
+  /* Section */
+  .section { margin-bottom: 64px; }
+  .section-title { font-size: 22px; font-weight: 700; margin-bottom: 24px; color: var(--white); }
+  .section-title span { color: var(--violet-bright); }
+
+  /* Cards */
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 24px;
+  }
+
+  /* Layer band */
+  .layer-band {
+    border-radius: 16px;
+    overflow: hidden;
+    border: 1px solid;
+    margin-bottom: 12px;
+  }
+  .layer-band-header {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 16px 24px;
+    border-bottom: 1px solid;
+    flex-wrap: wrap;
+  }
+  .layer-number {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+  }
+  .layer-name { font-size: 18px; font-weight: 700; }
+  .layer-desc { font-size: 12px; color: var(--subtle); flex: 1; }
+  .layer-body { padding: 16px 24px 20px; display: flex; flex-wrap: wrap; gap: 12px; }
+
+  .svc-pill {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    background: rgba(8,8,16,0.7);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px 16px;
+    flex: 1 1 260px;
+    min-width: 220px;
+    max-width: 340px;
+  }
+  .svc-pill-icon { font-size: 22px; flex-shrink: 0; margin-top: 2px; }
+  .svc-pill-name { font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 600; margin-bottom: 4px; }
+  .svc-pill-desc { font-size: 11px; color: var(--muted); line-height: 1.5; }
+  .badge {
+    display: inline-flex; align-items: center;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px; font-weight: 600;
+    padding: 2px 8px; border-radius: 100px;
+    border: 1px solid; margin-bottom: 6px;
+  }
+
+  /* Dep graph */
+  .dep-row { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; flex-wrap: wrap; }
+  .dep-source { min-width: 220px; }
+  .dep-arrow { color: var(--muted); font-size: 18px; flex-shrink: 0; }
+  .dep-targets { display: flex; flex-wrap: wrap; gap: 8px; }
+  .dep-chip {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    padding: 4px 10px;
+    border-radius: 8px;
+    border: 1px solid;
+    display: inline-flex; align-items: center; gap: 5px;
+  }
+
+  /* Interface table */
+  .iface-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 20px; }
+  .iface-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    overflow: hidden;
+  }
+  .iface-header {
+    padding: 16px 20px 14px;
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; gap: 10px;
+  }
+  .iface-icon { font-size: 20px; }
+  .iface-title { font-family: 'JetBrains Mono', monospace; font-size: 12px; font-weight: 600; }
+  .iface-body { padding: 14px 20px; }
+  .iface-method {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10.5px;
+    color: var(--muted);
+    padding: 3px 0;
+    line-height: 1.6;
+    border-bottom: 1px solid rgba(30,30,50,0.5);
+  }
+  .iface-method:last-child { border-bottom: none; }
+  .iface-method-dot { margin-right: 6px; }
+
+  /* Exercise blocks */
+  .exercise-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
+  .exercise-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 20px;
+  }
+  .exercise-num {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px; font-weight: 700;
+    color: var(--violet-bright);
+    letter-spacing: 0.1em;
+    margin-bottom: 8px;
+  }
+  .exercise-title { font-size: 15px; font-weight: 700; margin-bottom: 10px; }
+  .exercise-body { font-size: 12px; color: var(--subtle); line-height: 1.7; }
+
+  /* Legend */
+  .legend { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 20px; }
+  .legend-item { display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 600; }
+  .legend-dot { width: 10px; height: 10px; border-radius: 50%; }
+
+  /* Divider */
+  .divider { border: none; border-top: 1px solid var(--border); margin: 48px 0; }
+
+  /* Footer */
+  .footer { border-top: 1px solid var(--border); padding: 32px 24px; max-width: 1100px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; flex-wrap: gap; }
+  .footer p { font-size: 12px; color: var(--muted); }
+  .footer strong { color: var(--violet-bright); }
+
+  /* Colors */
+  .c-cyan { color: #22d3ee; }
+  .c-violet { color: #a855f7; }
+  .c-gold { color: #f59e0b; }
+  .c-emerald { color: #10b981; }
+  .c-rose { color: #f43f5e; }
+  .c-white { color: var(--white); }
+
+  .bg-cyan { background: rgba(34,211,238,0.08); border-color: rgba(34,211,238,0.25); }
+  .bg-violet { background: rgba(168,85,247,0.08); border-color: rgba(168,85,247,0.25); }
+  .bg-gold { background: rgba(245,158,11,0.08); border-color: rgba(245,158,11,0.25); }
+
+  /* Print */
+  @media print {
+    body { background: #fff; color: #000; }
+    .card, .iface-card, .exercise-card, .svc-pill, .layer-band { border-color: #ddd; background: #f9f9f9; }
+    .page-subtitle { color: #555; }
+    h1, h2, h3, h4 { color: #000; }
+  }
+
+  @media (max-width: 600px) {
+    .site-header { padding: 32px 16px 0; }
+    .iface-grid { grid-template-columns: 1fr; }
+    .layer-body { flex-direction: column; }
+  }
+</style>
+</head>
+<body>
+
+<div class="site-header">
+  <div>
+    <div class="logo">
+      <div class="logo-mark">T</div>
+      <div class="logo-name">Ticket<span>Pass</span></div>
+    </div>
+    <div class="label-small">Arquitectura del sistema</div>
+    <h1 class="page-title">Documentación<br/>técnica del proyecto</h1>
+    <p class="page-subtitle">
+      Plataforma de compra y venta de tickets para eventos. Arquitectura orientada a servicios con separación en tres capas lógicas: Presentación, Negocio y Datos.
+    </p>
+  </div>
+  <div class="doc-meta" style="text-align:right; padding-top: 8px;">
+    <div>Versión <span>1.0</span></div>
+    <div style="margin-top:4px;">Fecha <span>2026-08-30</span></div>
+    <div style="margin-top:4px;">Stack <span>React 19 · Vite 8 · TW v4</span></div>
+    <div style="margin-top:4px;">Autor <span>TicketPass Dev Team</span></div>
+  </div>
+</div>
+
+<div class="container">
+
+  <!-- EJERCICIO 1 + 3: Servicios principales -->
+  <hr class="divider" />
+  <div class="section">
+    <div class="label-small">Ejercicio 1 &amp; 3</div>
+    <h2 class="section-title">Catálogo de <span>servicios</span></h2>
+    <div class="exercise-grid">
+      <div class="exercise-card">
+        <div class="exercise-num">SERVICIO 01</div>
+        <div class="exercise-title">ServicioReseñas</div>
+        <div class="exercise-body">Permite que los usuarios publiquen, editen, consulten y eliminen reseñas de productos comprados. Valida identidad del comprador y asocia la reseña al producto y la venta.</div>
+      </div>
+      <div class="exercise-card">
+        <div class="exercise-num">SERVICIO 02</div>
+        <div class="exercise-title">ServicioDevoluciones</div>
+        <div class="exercise-body">Gestiona solicitudes de devolución, validación de condiciones, estados de resolución y comunicación con ventas y envíos. Soporta múltiples métodos de reintegro.</div>
+      </div>
+      <div class="exercise-card">
+        <div class="exercise-num">SERVICIO 03</div>
+        <div class="exercise-title">ServicioUsuarios</div>
+        <div class="exercise-body">Gestiona el registro, inicio de sesión, autenticación, perfiles de comprador y vendedor, permisos y datos básicos de cada usuario.</div>
+      </div>
+      <div class="exercise-card">
+        <div class="exercise-num">SERVICIO 04</div>
+        <div class="exercise-title">ServicioProductos</div>
+        <div class="exercise-body">Administra el catálogo de eventos/entradas, categorías, descripciones, imágenes, precios, stock y disponibilidad.</div>
+      </div>
+      <div class="exercise-card">
+        <div class="exercise-num">SERVICIO 05</div>
+        <div class="exercise-title">ServicioVentas</div>
+        <div class="exercise-body">Gestiona el carrito de compras, el checkout, la creación de órdenes, el estado de cada compra y el historial de ventas.</div>
+      </div>
+      <div class="exercise-card">
+        <div class="exercise-num">SERVICIO 06</div>
+        <div class="exercise-title">ServicioPagos</div>
+        <div class="exercise-body">Procesa los pagos, valida medios de pago, registra transacciones, confirma cobros, emite facturas y gestiona reintegros cuando corresponde.</div>
+      </div>
+      <div class="exercise-card">
+        <div class="exercise-num">SERVICIO 07</div>
+        <div class="exercise-title">ServicioEnvios</div>
+        <div class="exercise-body">Calcula costos de envío, genera etiquetas, administra la logística de entrega, seguimiento del paquete y confirmación de recepción.</div>
+      </div>
+      <div class="exercise-card">
+        <div class="exercise-num">SERVICIO 08</div>
+        <div class="exercise-title">ServicioNotificaciones</div>
+        <div class="exercise-body">Envía alertas por mail, push o SMS sobre compras, pagos, envíos, cambios de estado, promociones o mensajes importantes para el usuario.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- EJERCICIO 2: Interfaces -->
+  <hr class="divider" />
+  <div class="section">
+    <div class="label-small">Ejercicio 2</div>
+    <h2 class="section-title">Interfaces de <span>servicio</span></h2>
+    <div class="iface-grid">
+
+      <div class="iface-card" style="border-left: 3px solid #22d3ee;">
+        <div class="iface-header">
+          <div class="iface-icon">⭐</div>
+          <div>
+            <div class="iface-title c-cyan">InterfazReseñas</div>
+            <div class="badge c-cyan bg-cyan" style="margin-top:4px;">Capa de Presentación</div>
+          </div>
+        </div>
+        <div class="iface-body">
+          <div class="iface-method"><span class="iface-method-dot c-cyan">·</span>crearResena(usuarioId, productoId, ventaId, comentario, rating)</div>
+          <div class="iface-method"><span class="iface-method-dot c-cyan">·</span>editarResena(resenaId, usuarioId, comentario, rating)</div>
+          <div class="iface-method"><span class="iface-method-dot c-cyan">·</span>eliminarResena(resenaId, usuarioId)</div>
+          <div class="iface-method"><span class="iface-method-dot c-cyan">·</span>listarReseñas(productoId)</div>
+          <div class="iface-method"><span class="iface-method-dot c-cyan">·</span>reportarReseñas(resenaId, motivo)</div>
+          <div class="iface-method"><span class="iface-method-dot c-cyan">·</span>valorarReseñas(usuarioId, resenaId, valoración)</div>
+        </div>
+      </div>
+
+      <div class="iface-card" style="border-left: 3px solid #a855f7;">
+        <div class="iface-header">
+          <div class="iface-icon">↩️</div>
+          <div>
+            <div class="iface-title c-violet">InterfazDevolucion</div>
+            <div class="badge c-violet bg-violet" style="margin-top:4px;">Capa de Negocio</div>
+          </div>
+        </div>
+        <div class="iface-body">
+          <div class="iface-method"><span class="iface-method-dot c-violet">·</span>solicitarDevolucion(usuarioId, ventaId, productoId, motivo)</div>
+          <div class="iface-method"><span class="iface-method-dot c-violet">·</span>metodoDevolucion(devolucionId, método)<br/><span style="padding-left:16px; color: #4a4a6a; font-size:10px;">→ créditos / reintegro / cambio de producto</span></div>
+          <div class="iface-method"><span class="iface-method-dot c-violet">·</span>resolverDevolucion(devolucionId, motivo)<br/><span style="padding-left:16px; color: #4a4a6a; font-size:10px;">→ aceptar / rechazar</span></div>
+          <div class="iface-method"><span class="iface-method-dot c-violet">·</span>consultarEstadoDevolucion(devolucionId)</div>
+        </div>
+      </div>
+
+      <div class="iface-card" style="border-left: 3px solid #f59e0b;">
+        <div class="iface-header">
+          <div class="iface-icon">👤</div>
+          <div>
+            <div class="iface-title c-gold">InterfazUsuarios</div>
+            <div class="badge c-gold bg-gold" style="margin-top:4px;">Capa de Datos</div>
+          </div>
+        </div>
+        <div class="iface-body">
+          <div class="iface-method"><span class="iface-method-dot c-gold">·</span>registrar(nombre, email, password, rol)</div>
+          <div class="iface-method"><span class="iface-method-dot c-gold">·</span>login(email, password)</div>
+          <div class="iface-method"><span class="iface-method-dot c-gold">·</span>obtenerPerfil(usuarioId)</div>
+          <div class="iface-method"><span class="iface-method-dot c-gold">·</span>actualizarPerfil(usuarioId, datos)</div>
+          <div class="iface-method"><span class="iface-method-dot c-gold">·</span>verificarPermisos(usuarioId, accion)</div>
+        </div>
+      </div>
+
+      <div class="iface-card" style="border-left: 3px solid #f59e0b;">
+        <div class="iface-header">
+          <div class="iface-icon">🎫</div>
+          <div>
+            <div class="iface-title c-gold">InterfazProductos</div>
+            <div class="badge c-gold bg-gold" style="margin-top:4px;">Capa de Datos</div>
+          </div>
+        </div>
+        <div class="iface-body">
+          <div class="iface-method"><span class="iface-method-dot c-gold">·</span>listarProductos(filtros)</div>
+          <div class="iface-method"><span class="iface-method-dot c-gold">·</span>obtenerProducto(productoId)</div>
+          <div class="iface-method"><span class="iface-method-dot c-gold">·</span>crearProducto(datos)</div>
+          <div class="iface-method"><span class="iface-method-dot c-gold">·</span>actualizarStock(productoId, cantidad)</div>
+          <div class="iface-method"><span class="iface-method-dot c-gold">·</span>buscarProductos(query)</div>
+        </div>
+      </div>
+
+      <div class="iface-card" style="border-left: 3px solid #a855f7;">
+        <div class="iface-header">
+          <div class="iface-icon">🛒</div>
+          <div>
+            <div class="iface-title c-violet">InterfazVentas</div>
+            <div class="badge c-violet bg-violet" style="margin-top:4px;">Capa de Negocio</div>
+          </div>
+        </div>
+        <div class="iface-body">
+          <div class="iface-method"><span class="iface-method-dot c-violet">·</span>agregarAlCarrito(usuarioId, productoId, qty)</div>
+          <div class="iface-method"><span class="iface-method-dot c-violet">·</span>checkout(usuarioId, carritoId)</div>
+          <div class="iface-method"><span class="iface-method-dot c-violet">·</span>crearOrden(usuarioId, items)</div>
+          <div class="iface-method"><span class="iface-method-dot c-violet">·</span>obtenerOrden(ordenId)</div>
+          <div class="iface-method"><span class="iface-method-dot c-violet">·</span>historialVentas(usuarioId)</div>
+        </div>
+      </div>
+
+      <div class="iface-card" style="border-left: 3px solid #a855f7;">
+        <div class="iface-header">
+          <div class="iface-icon">💳</div>
+          <div>
+            <div class="iface-title c-violet">InterfazPagos</div>
+            <div class="badge c-violet bg-violet" style="margin-top:4px;">Capa de Negocio</div>
+          </div>
+        </div>
+        <div class="iface-body">
+          <div class="iface-method"><span class="iface-method-dot c-violet">·</span>procesarPago(ordenId, metodoPago)</div>
+          <div class="iface-method"><span class="iface-method-dot c-violet">·</span>confirmarCobro(pagoId)</div>
+          <div class="iface-method"><span class="iface-method-dot c-violet">·</span>emitirFactura(pagoId)</div>
+          <div class="iface-method"><span class="iface-method-dot c-violet">·</span>reintegrar(devolucionId, monto)</div>
+          <div class="iface-method"><span class="iface-method-dot c-violet">·</span>consultarTransaccion(pagoId)</div>
+        </div>
+      </div>
+
+      <div class="iface-card" style="border-left: 3px solid #a855f7;">
+        <div class="iface-header">
+          <div class="iface-icon">📦</div>
+          <div>
+            <div class="iface-title c-violet">InterfazEnvios</div>
+            <div class="badge c-violet bg-violet" style="margin-top:4px;">Capa de Negocio</div>
+          </div>
+        </div>
+        <div class="iface-body">
+          <div class="iface-method"><span class="iface-method-dot c-violet">·</span>calcularCosto(origen, destino, peso)</div>
+          <div class="iface-method"><span class="iface-method-dot c-violet">·</span>generarEtiqueta(ordenId)</div>
+          <div class="iface-method"><span class="iface-method-dot c-violet">·</span>registrarEnvio(ordenId, datos)</div>
+          <div class="iface-method"><span class="iface-method-dot c-violet">·</span>rastrearEnvio(envioId)</div>
+          <div class="iface-method"><span class="iface-method-dot c-violet">·</span>confirmarRecepcion(envioId)</div>
+        </div>
+      </div>
+
+      <div class="iface-card" style="border-left: 3px solid #22d3ee;">
+        <div class="iface-header">
+          <div class="iface-icon">🔔</div>
+          <div>
+            <div class="iface-title c-cyan">InterfazNotificaciones</div>
+            <div class="badge c-cyan bg-cyan" style="margin-top:4px;">Capa de Presentación</div>
+          </div>
+        </div>
+        <div class="iface-body">
+          <div class="iface-method"><span class="iface-method-dot c-cyan">·</span>enviarEmail(usuarioId, asunto, cuerpo)</div>
+          <div class="iface-method"><span class="iface-method-dot c-cyan">·</span>enviarPush(usuarioId, mensaje)</div>
+          <div class="iface-method"><span class="iface-method-dot c-cyan">·</span>enviarSMS(usuarioId, mensaje)</div>
+          <div class="iface-method"><span class="iface-method-dot c-cyan">·</span>registrarAlerta(usuarioId, tipo, contenido)</div>
+          <div class="iface-method"><span class="iface-method-dot c-cyan">·</span>marcarLeida(notificacionId)</div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- EJERCICIO 3+4: Arquitectura en capas -->
+  <hr class="divider" />
+  <div class="section">
+    <div class="label-small">Ejercicio 3 &amp; 4</div>
+    <h2 class="section-title">Arquitectura en <span>tres capas</span></h2>
+    <p style="font-size:14px; color: var(--subtle); margin-bottom: 28px; max-width: 600px; line-height: 1.6;">
+      Cada servicio fue asignado a una capa según su responsabilidad principal. Las capas de nivel superior dependen de las inferiores, nunca al revés.
+    </p>
+
+    <!-- Capa de Presentación -->
+    <div class="layer-band bg-cyan" style="border-color: rgba(34,211,238,0.3); margin-bottom: 10px;">
+      <div class="layer-band-header" style="border-color: rgba(34,211,238,0.2);">
+        <span class="layer-number c-cyan">CAPA 01</span>
+        <span class="layer-name">Capa de Presentación</span>
+        <span class="layer-desc">Gestiona la interacción con el usuario final: notificaciones multicanal y publicación de contenido generado por usuarios.</span>
+      </div>
+      <div class="layer-body">
+        <div class="svc-pill">
+          <div class="svc-pill-icon">🔔</div>
+          <div>
+            <div class="badge c-cyan bg-cyan">Presentación</div>
+            <div class="svc-pill-name c-cyan">ServicioNotificaciones</div>
+            <div class="svc-pill-desc">Envía alertas por mail, push y SMS. Es la única capa con salida directa hacia los canales externos del usuario.</div>
+          </div>
+        </div>
+        <div class="svc-pill">
+          <div class="svc-pill-icon">⭐</div>
+          <div>
+            <div class="badge c-cyan bg-cyan">Presentación</div>
+            <div class="svc-pill-name c-cyan">ServicioReseñas</div>
+            <div class="svc-pill-desc">Administra contenido generado por usuarios: publicación, edición, valoración y moderación de reseñas visibles en el catálogo.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Capa de Negocio -->
+    <div class="layer-band bg-violet" style="border-color: rgba(168,85,247,0.3); margin-bottom: 10px;">
+      <div class="layer-band-header" style="border-color: rgba(168,85,247,0.2);">
+        <span class="layer-number c-violet">CAPA 02</span>
+        <span class="layer-name">Capa de Negocio</span>
+        <span class="layer-desc">Implementa las reglas y flujos de dominio: ciclo de ventas, procesamiento de pagos, gestión de devoluciones y logística.</span>
+      </div>
+      <div class="layer-body">
+        <div class="svc-pill">
+          <div class="svc-pill-icon">🛒</div>
+          <div>
+            <div class="badge c-violet bg-violet">Negocio</div>
+            <div class="svc-pill-name c-violet">ServicioVentas</div>
+            <div class="svc-pill-desc">Orquesta el ciclo completo de compra: carrito → checkout → orden. Aplica reglas de stock, precios y validaciones de negocio.</div>
+          </div>
+        </div>
+        <div class="svc-pill">
+          <div class="svc-pill-icon">💳</div>
+          <div>
+            <div class="badge c-violet bg-violet">Negocio</div>
+            <div class="svc-pill-name c-violet">ServicioPagos</div>
+            <div class="svc-pill-desc">Procesa transacciones, valida medios de pago, emite comprobantes y gestiona reintegros asociados a devoluciones.</div>
+          </div>
+        </div>
+        <div class="svc-pill">
+          <div class="svc-pill-icon">↩️</div>
+          <div>
+            <div class="badge c-violet bg-violet">Negocio</div>
+            <div class="svc-pill-name c-violet">ServicioDevoluciones</div>
+            <div class="svc-pill-desc">Valida condiciones de elegibilidad, gestiona estados de resolución y coordina con pagos y envíos para completar el flujo.</div>
+          </div>
+        </div>
+        <div class="svc-pill">
+          <div class="svc-pill-icon">📦</div>
+          <div>
+            <div class="badge c-violet bg-violet">Negocio</div>
+            <div class="svc-pill-name c-violet">ServicioEnvios</div>
+            <div class="svc-pill-desc">Calcula tarifas, genera documentación logística y administra el seguimiento físico del envío hasta confirmación de recepción.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Capa de Datos -->
+    <div class="layer-band bg-gold" style="border-color: rgba(245,158,11,0.3); margin-bottom: 32px;">
+      <div class="layer-band-header" style="border-color: rgba(245,158,11,0.2);">
+        <span class="layer-number c-gold">CAPA 03</span>
+        <span class="layer-name">Capa de Datos</span>
+        <span class="layer-desc">Gestiona la persistencia, integridad y acceso al estado central del sistema: usuarios y catálogo de productos.</span>
+      </div>
+      <div class="layer-body">
+        <div class="svc-pill">
+          <div class="svc-pill-icon">👤</div>
+          <div>
+            <div class="badge c-gold bg-gold">Datos</div>
+            <div class="svc-pill-name c-gold">ServicioUsuarios</div>
+            <div class="svc-pill-desc">Gestiona credenciales, perfiles y permisos. Es referenciado por casi todos los demás servicios para validar identidad y autorización.</div>
+          </div>
+        </div>
+        <div class="svc-pill">
+          <div class="svc-pill-icon">🎫</div>
+          <div>
+            <div class="badge c-gold bg-gold">Datos</div>
+            <div class="svc-pill-name c-gold">ServicioProductos</div>
+            <div class="svc-pill-desc">Mantiene el catálogo de eventos, precios y disponibilidad. Es la fuente de verdad para stock y datos del evento en todo el sistema.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Dependency map -->
+    <div class="card">
+      <h3 style="font-size: 16px; font-weight: 700; margin-bottom: 20px;">Mapa de dependencias — Ejercicio 4</h3>
+      <div class="dep-row">
+        <div class="dep-source"><span class="dep-chip c-cyan bg-cyan">⭐ ServicioReseñas</span></div>
+        <div class="dep-arrow">→</div>
+        <div class="dep-targets">
+          <span class="dep-chip c-gold bg-gold">👤 ServicioUsuarios</span>
+          <span class="dep-chip c-gold bg-gold">🎫 ServicioProductos</span>
+        </div>
+      </div>
+      <div class="dep-row">
+        <div class="dep-source"><span class="dep-chip c-violet bg-violet">↩️ ServicioDevoluciones</span></div>
+        <div class="dep-arrow">→</div>
+        <div class="dep-targets">
+          <span class="dep-chip c-gold bg-gold">👤 ServicioUsuarios</span>
+          <span class="dep-chip c-violet bg-violet">🛒 ServicioVentas</span>
+        </div>
+      </div>
+      <div class="dep-row">
+        <div class="dep-source"><span class="dep-chip c-violet bg-violet">💳 ServicioPagos</span></div>
+        <div class="dep-arrow">→</div>
+        <div class="dep-targets">
+          <span class="dep-chip c-violet bg-violet">🛒 ServicioVentas</span>
+          <span class="dep-chip c-violet bg-violet">↩️ ServicioDevoluciones</span>
+        </div>
+      </div>
+      <div class="dep-row">
+        <div class="dep-source"><span class="dep-chip c-violet bg-violet">📦 ServicioEnvios</span></div>
+        <div class="dep-arrow">→</div>
+        <div class="dep-targets">
+          <span class="dep-chip c-violet bg-violet">🛒 ServicioVentas</span>
+          <span class="dep-chip c-violet bg-violet">↩️ ServicioDevoluciones</span>
+        </div>
+      </div>
+      <div class="dep-row">
+        <div class="dep-source"><span class="dep-chip c-violet bg-violet">🛒 ServicioVentas</span></div>
+        <div class="dep-arrow">→</div>
+        <div class="dep-targets">
+          <span class="dep-chip c-gold bg-gold">👤 ServicioUsuarios</span>
+          <span class="dep-chip c-gold bg-gold">🎫 ServicioProductos</span>
+        </div>
+      </div>
+      <div class="dep-row">
+        <div class="dep-source"><span class="dep-chip c-cyan bg-cyan">🔔 ServicioNotificaciones</span></div>
+        <div class="dep-arrow">→</div>
+        <div class="dep-targets">
+          <span class="dep-chip c-gold bg-gold">👤 ServicioUsuarios</span>
+        </div>
+      </div>
+
+      <div class="legend" style="padding-top: 20px; margin-top: 12px; border-top: 1px solid #1e1e32;">
+        <div class="legend-item">
+          <div class="legend-dot" style="background: #22d3ee;"></div>
+          <span class="c-cyan">Capa de Presentación</span>
+        </div>
+        <div class="legend-item">
+          <div class="legend-dot" style="background: #a855f7;"></div>
+          <span class="c-violet">Capa de Negocio</span>
+        </div>
+        <div class="legend-item">
+          <div class="legend-dot" style="background: #f59e0b;"></div>
+          <span class="c-gold">Capa de Datos</span>
+        </div>
+      </div>
+
+      <div style="margin-top: 24px; padding: 16px; background: rgba(168,85,247,0.08); border: 1px solid rgba(168,85,247,0.2); border-radius: 12px;">
+        <p style="font-size: 13px; color: #9090b0; line-height: 1.7;">
+          <strong style="color: #a855f7;">Principio de dependencia:</strong>
+          Las capas superiores dependen de las inferiores, nunca al revés. La Capa de Datos (ServicioUsuarios, ServicioProductos) no conoce a ningún servicio de capas superiores. La Capa de Negocio consume datos pero no notifica directamente al usuario. La Capa de Presentación orquesta la salida hacia el usuario utilizando la información procesada por las capas inferiores.
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <hr class="divider" />
+  <div class="footer">
+    <div>
+      <p><strong>TicketPass</strong> — Documentación técnica del sistema</p>
+      <p style="margin-top: 4px;">React 19 · Vite 8 · TypeScript 5.7 · Tailwind CSS v4 · 2026</p>
+    </div>
+    <div style="text-align: right;">
+      <p>Generado el <strong>2026-08-30</strong></p>
+      <p style="margin-top: 4px;">8 servicios · 3 capas · 40+ métodos de interfaz</p>
+    </div>
+  </div>
+
+</div>
+</body>
+</html>
