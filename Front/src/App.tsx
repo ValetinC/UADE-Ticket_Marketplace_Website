@@ -11,17 +11,49 @@ import Resenas from "./pages/Resenas";
 import Devoluciones from "./pages/Devoluciones";
 import Servicios from "./pages/Servicios";
 import Perfil from "./pages/Perfil";
+import Auth from "./pages/Auth";
 
 let reviewCounter = 10;
 let devCounter = 10;
 
 export default function App() {
+  const [isAuthenticated, setIsAuthenticated] = useState<boolean>(false);
   const [page, setPage] = useState<Page>("home");
   const [selectedEventId, setSelectedEventId] = useState<string>("");
   const [cart, setCart] = useState<CartItem[]>([]);
   const [reviews, setReviews] = useState<Review[]>(INITIAL_REVIEWS);
   const [devoluciones, setDevoluciones] = useState<Devolucion[]>(INITIAL_DEVOLUCIONES);
   const [notifications, setNotifications] = useState<Notification[]>(NOTIFICATIONS);
+
+  function handleLogin(email: string, password: string) {
+    console.log("Login:", { email, password });
+
+  setIsAuthenticated(true);
+  setPage("home");
+  }
+
+  function handleRegister(
+    name: string,
+    email: string,
+    password: string
+  ) {
+  // En una implementación real:
+  // Presentación → ServicioUsuarios → Base de Datos
+
+    console.log("Registro:", {
+      name,
+      email,
+      password,
+    });
+
+    setIsAuthenticated(true);
+    setPage("home");
+  }
+
+  function handleLogout() {
+    setIsAuthenticated(false);
+    setPage("login");
+  }
 
   function navigate(p: Page, eventId?: string) {
     if (eventId) setSelectedEventId(eventId);
@@ -114,57 +146,106 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen" style={{ background: "#080810", color: "#e8e8f8" }}>
-      <Navbar
-        currentPage={page}
-        onNavigate={navigate}
-        cartCount={cart.reduce((s, i) => s + i.quantity, 0)}
-        notifications={notifications}
-        onMarkNotificationsRead={markNotificationsRead}
-      />
+    <div
+      className="min-h-screen"
+      style={{
+        background: "#080810",
+        color: "#e8e8f8",
+      }}
+    >
+      {!isAuthenticated ? (
+        <Auth
+          onLogin={handleLogin}
+          onRegister={handleRegister}
+        />
+      ) : (
+        <>
+          <Navbar
+            currentPage={page}
+            onNavigate={navigate}
+            cartCount={cart.reduce(
+              (s, i) => s + i.quantity,
+              0
+            )}
+            notifications={notifications}
+            onMarkNotificationsRead={
+              markNotificationsRead
+            }
+          />
 
-      {page === "home" && <Home onNavigate={navigate} onAddToCart={addToCart} />}
-      {page === "events" && <Events onNavigate={navigate} />}
-      {page === "event-detail" && (
-        <EventDetail
-          eventId={selectedEventId}
-          onNavigate={navigate}
-          onAddToCart={addToCart}
-          reviews={reviews}
-          onAddReview={crearResena}
-        />
+          {page === "home" && (
+            <Home
+              onNavigate={navigate}
+              onAddToCart={addToCart}
+            />
+          )}
+
+          {page === "events" && (
+            <Events onNavigate={navigate} />
+          )}
+
+          {page === "event-detail" && (
+            <EventDetail
+              eventId={selectedEventId}
+              onNavigate={navigate}
+              onAddToCart={addToCart}
+              reviews={reviews}
+              onAddReview={crearResena}
+            />
+          )}
+
+          {page === "cart" && (
+            <Cart
+              cart={cart}
+              onNavigate={navigate}
+              onRemoveFromCart={removeFromCart}
+              onClearCart={() => setCart([])}
+            />
+          )}
+
+          {page === "mis-tickets" && (
+            <MisTickets
+              tickets={MY_TICKETS}
+              onNavigate={navigate}
+            />
+          )}
+
+          {page === "resenas" && (
+            <Resenas
+              reviews={reviews}
+              onNavigate={navigate}
+              onAddReview={crearResena}
+              onEditReview={editarResena}
+              onDeleteReview={eliminarResena}
+              onReportReview={reportarResena}
+              onValorateReview={valorarResena}
+            />
+          )}
+
+          {page === "devoluciones" && (
+            <Devoluciones
+              devoluciones={devoluciones}
+              onSolicitar={solicitarDevolucion}
+              onSetMetodo={metodoDevolucion}
+              onResolver={resolverDevolucion}
+              onNavigate={navigate}
+            />
+          )}
+
+          {page === "servicios" && (
+            <Servicios onNavigate={navigate} />
+          )}
+
+          {page === "perfil" && (
+            <Perfil
+              tickets={MY_TICKETS}
+              notifications={notifications}
+              onNavigate={navigate}
+              onLogout={handleLogout}
+            />
+          )}
+        </>
       )}
-      {page === "cart" && (
-        <Cart
-          cart={cart}
-          onNavigate={navigate}
-          onRemoveFromCart={removeFromCart}
-          onClearCart={() => setCart([])}
-        />
-      )}
-      {page === "mis-tickets" && <MisTickets tickets={MY_TICKETS} onNavigate={navigate} />}
-      {page === "resenas" && (
-        <Resenas
-          reviews={reviews}
-          onNavigate={navigate}
-          onAddReview={crearResena}
-          onEditReview={editarResena}
-          onDeleteReview={eliminarResena}
-          onReportReview={reportarResena}
-          onValorateReview={valorarResena}
-        />
-      )}
-      {page === "devoluciones" && (
-        <Devoluciones
-          devoluciones={devoluciones}
-          onSolicitar={solicitarDevolucion}
-          onSetMetodo={metodoDevolucion}
-          onResolver={resolverDevolucion}
-          onNavigate={navigate}
-        />
-      )}
-      {page === "servicios" && <Servicios onNavigate={navigate} />}
-      {page === "perfil" && <Perfil tickets={MY_TICKETS} notifications={notifications} onNavigate={navigate} />}
     </div>
   );
 }
