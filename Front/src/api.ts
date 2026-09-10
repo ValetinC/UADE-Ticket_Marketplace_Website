@@ -1,4 +1,3 @@
-import { EVENTS } from "./data";
 import type { Event } from "./types";
 
 const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:8080/api";
@@ -40,18 +39,25 @@ interface ApiEvent {
   precio: number;
   stock: number;
   descripcion: string;
+  imagenId: string;
+  rating: number;
+  cantidadResenas: number;
+}
+
+function mapEvent(event: ApiEvent): Event {
+  return {
+    id: String(event.id), title: event.titulo, artist: event.artista, venue: event.venue,
+    city: event.ciudad, date: event.fecha, time: event.hora, category: event.categoria,
+    imageId: event.imagenId, price: event.precio, stock: event.stock,
+    rating: event.rating, reviewCount: event.cantidadResenas, description: event.descripcion ?? "", tags: [],
+  };
 }
 
 export async function fetchEvents(): Promise<Event[]> {
   const events = await request<ApiEvent[]>("/eventos");
-  return events.map((event) => ({
-    id: String(event.id), title: event.titulo, artist: event.artista, venue: event.venue,
-    city: event.ciudad, date: event.fecha, time: event.hora, category: event.categoria,
-    imageId: "1540039155149-0d7908b85935", price: event.precio, stock: event.stock,
-    rating: 0, reviewCount: 0, description: event.descripcion ?? "", tags: [],
-  }));
+  return events.map(mapEvent);
 }
 
-export function localEvents(): Event[] {
-  return EVENTS;
+export async function fetchEvent(id: string): Promise<Event> {
+  return mapEvent(await request<ApiEvent>(`/eventos/${id}`));
 }

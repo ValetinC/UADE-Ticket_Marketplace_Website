@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { fetchEvents, localEvents } from "../api";
+import { fetchEvents } from "../api";
 import type { Event, Page } from "../types";
 
 interface Props {
@@ -29,14 +29,14 @@ const categoryLabel: Record<string, string> = {
 };
 
 export default function Events({ onNavigate }: Props) {
-  const [events, setEvents] = useState(localEvents);
+  const [events, setEvents] = useState<Event[]>([]);
   const [selectedCat, setSelectedCat] = useState("Todos");
   const [search, setSearch] = useState("");
   const [sortBy, setSortBy] = useState("fecha");
 
   useEffect(() => {
     fetchEvents().then((remoteEvents) => {
-      if (remoteEvents.length > 0) setEvents(remoteEvents);
+      setEvents(remoteEvents);
     }).catch(() => undefined);
   }, []);
 

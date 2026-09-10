@@ -27,12 +27,8 @@ export default function App() {
   const [notifications, setNotifications] = useState<Notification[]>(NOTIFICATIONS);
 
   async function handleLogin(email: string, password: string) {
-    try {
-      const session = await api.login(email, password);
-      localStorage.setItem("ticketpass_token", session.token);
-    } catch {
-      console.warn("API no disponible; se mantiene el modo demo local.");
-    }
+    const session = await api.login(email, password);
+    localStorage.setItem("ticketpass_token", session.token);
     setIsAuthenticated(true);
     setPage("home");
   }
@@ -45,12 +41,8 @@ export default function App() {
   // En una implementación real:
   // Presentación → ServicioUsuarios → Base de Datos
 
-    try {
-      const session = await api.register(name, email, password);
-      localStorage.setItem("ticketpass_token", session.token);
-    } catch {
-      console.warn("API no disponible; se mantiene el modo demo local.");
-    }
+    const session = await api.register(name, email, password);
+    localStorage.setItem("ticketpass_token", session.token);
 
     setIsAuthenticated(true);
     setPage("home");

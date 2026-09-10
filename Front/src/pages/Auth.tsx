@@ -2,8 +2,8 @@ import { useState, type FormEvent } from "react";
 
 interface Props {
   initialMode?: "login" | "register";
-  onLogin: (email: string, password: string) => void;
-  onRegister: (name: string, email: string, password: string) => void;
+  onLogin: (email: string, password: string) => Promise<void>;
+  onRegister: (name: string, email: string, password: string) => Promise<void>;
 }
 
 export default function Auth({
@@ -20,7 +20,7 @@ export default function Auth({
 
   const [error, setError] = useState("");
 
-  function handleSubmit(e: FormEvent) {
+  async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     setError("");
 
@@ -45,11 +45,19 @@ export default function Auth({
         return;
       }
 
-      onRegister(name, email, password);
+      try {
+        await onRegister(name, email, password);
+      } catch {
+        setError("No se pudo registrar el usuario. Verificá los datos e intentá nuevamente.");
+      }
       return;
     }
 
-    onLogin(email, password);
+    try {
+      await onLogin(email, password);
+    } catch {
+      setError("Email o contraseña incorrectos.");
+    }
   }
 
   function changeMode(newMode: "login" | "register") {

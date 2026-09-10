@@ -6,4 +6,5 @@ import java.util.List;
 
 public interface EventoRepository extends JpaRepository<Evento, Long> {
     List<Evento> findByCategoriaIgnoreCase(String categoria);
+    boolean existsByTitulo(String titulo);
 }

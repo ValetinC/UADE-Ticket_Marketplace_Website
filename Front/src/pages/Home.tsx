@@ -1,6 +1,7 @@
 import type { Event, CartItem } from "../types";
 import type { Page } from "../types";
-import { EVENTS } from "../data";
+import { useEffect, useState } from "react";
+import { fetchEvents } from "../api";
 
 interface Props {
   onNavigate: (page: Page, eventId?: string) => void;
@@ -94,8 +95,16 @@ function EventCard({ event, onNavigate }: { event: Event; onNavigate: (page: Pag
 }
 
 export default function Home({ onNavigate }: Props) {
-  const featured = EVENTS[0];
-  const rest = EVENTS.slice(1);
+  const [events, setEvents] = useState<Event[]>([]);
+
+  useEffect(() => {
+    fetchEvents().then(setEvents).catch(() => undefined);
+  }, []);
+
+  const featured = events[0];
+  const rest = events.slice(1);
+
+  if (!featured) return <div className="min-h-screen pt-32 text-center text-white">Cargando eventos...</div>;
 
   return (
     <div className="min-h-screen" style={{ background: "#080810" }}>

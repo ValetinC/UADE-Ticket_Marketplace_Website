@@ -1,6 +1,6 @@
-import { useState } from "react";
-import { EVENTS, INITIAL_REVIEWS } from "../data";
-import type { CartItem, Page, Review } from "../types";
+import { useEffect, useState } from "react";
+import { fetchEvent } from "../api";
+import type { CartItem, Event, Page, Review } from "../types";
 
 interface Props {
   eventId: string;
@@ -41,7 +41,8 @@ function Stars({ rating, interactive = false, onSet }: { rating: number; interac
 }
 
 export default function EventDetail({ eventId, onNavigate, onAddToCart, reviews, onAddReview }: Props) {
-  const event = EVENTS.find((e) => e.id === eventId);
+  const [event, setEvent] = useState<Event | null>(null);
+  const [loading, setLoading] = useState(true);
   const [selectedSection, setSelectedSection] = useState(sections[0].id);
   const [qty, setQty] = useState(1);
   const [tab, setTab] = useState<"info" | "resenas">("info");
@@ -49,6 +50,13 @@ export default function EventDetail({ eventId, onNavigate, onAddToCart, reviews,
   const [newComment, setNewComment] = useState("");
   const [newRating, setNewRating] = useState(5);
   const [addedToCart, setAddedToCart] = useState(false);
+
+  useEffect(() => {
+    setLoading(true);
+    fetchEvent(eventId).then(setEvent).catch(() => setEvent(null)).finally(() => setLoading(false));
+  }, [eventId]);
+
+  if (loading) return <div className="min-h-screen flex items-center justify-center text-white">Cargando evento...</div>;
 
   if (!event) return (
     <div className="min-h-screen flex items-center justify-center" style={{ background: "#080810" }}>
