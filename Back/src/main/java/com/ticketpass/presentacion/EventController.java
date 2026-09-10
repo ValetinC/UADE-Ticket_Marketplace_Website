@@ -1,1 +1,27 @@
+package com.ticketpass.presentacion;
+
+import com.ticketpass.business.services.ServicioEventos;
+import com.ticketpass.dto.EventoResponse;
+import java.util.List;
+import org.springframework.web.bind.annotation.*;
+
+@RestController
+@RequestMapping("/api/eventos")
+public class EventController {
+	private final ServicioEventos servicio;
+
+	public EventController(ServicioEventos servicio) {
+		this.servicio = servicio;
+	}
+
+	@GetMapping
+	public List<EventoResponse> listar(@RequestParam(required = false) String categoria) {
+		return servicio.listar(categoria);
+	}
+
+	@GetMapping("/{id}")
+	public EventoResponse buscar(@PathVariable Long id) {
+		return EventoResponse.from(servicio.buscar(id));
+	}
+}
 

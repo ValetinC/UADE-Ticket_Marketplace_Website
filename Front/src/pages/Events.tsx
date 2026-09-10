@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { EVENTS } from "../data";
+import { useEffect, useState } from "react";
+import { fetchEvents, localEvents } from "../api";
 import type { Event, Page } from "../types";
 
 interface Props {
@@ -29,11 +29,18 @@ const categoryLabel: Record<string, string> = {
 };
 
 export default function Events({ onNavigate }: Props) {
+  const [events, setEvents] = useState(localEvents);
   const [selectedCat, setSelectedCat] = useState("Todos");
   const [search, setSearch] = useState("");
   const [sortBy, setSortBy] = useState("fecha");
 
-  const filtered = EVENTS.filter((e) => {
+  useEffect(() => {
+    fetchEvents().then((remoteEvents) => {
+      if (remoteEvents.length > 0) setEvents(remoteEvents);
+    }).catch(() => undefined);
+  }, []);
+
+  const filtered = events.filter((e) => {
     const catMatch = selectedCat === "Todos" || e.category === catMap[selectedCat];
     const searchMatch = !search || e.title.toLowerCase().includes(search.toLowerCase()) || e.artist.toLowerCase().includes(search.toLowerCase()) || e.venue.toLowerCase().includes(search.toLowerCase());
     return catMatch && searchMatch;

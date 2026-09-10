@@ -12,6 +12,7 @@ import Devoluciones from "./pages/Devoluciones";
 import Servicios from "./pages/Servicios";
 import Perfil from "./pages/Perfil";
 import Auth from "./pages/Auth";
+import * as api from "./api";
 
 let reviewCounter = 10;
 let devCounter = 10;
@@ -25,14 +26,18 @@ export default function App() {
   const [devoluciones, setDevoluciones] = useState<Devolucion[]>(INITIAL_DEVOLUCIONES);
   const [notifications, setNotifications] = useState<Notification[]>(NOTIFICATIONS);
 
-  function handleLogin(email: string, password: string) {
-    console.log("Login:", { email, password });
-
-  setIsAuthenticated(true);
-  setPage("home");
+  async function handleLogin(email: string, password: string) {
+    try {
+      const session = await api.login(email, password);
+      localStorage.setItem("ticketpass_token", session.token);
+    } catch {
+      console.warn("API no disponible; se mantiene el modo demo local.");
+    }
+    setIsAuthenticated(true);
+    setPage("home");
   }
 
-  function handleRegister(
+  async function handleRegister(
     name: string,
     email: string,
     password: string
@@ -40,17 +45,19 @@ export default function App() {
   // En una implementación real:
   // Presentación → ServicioUsuarios → Base de Datos
 
-    console.log("Registro:", {
-      name,
-      email,
-      password,
-    });
+    try {
+      const session = await api.register(name, email, password);
+      localStorage.setItem("ticketpass_token", session.token);
+    } catch {
+      console.warn("API no disponible; se mantiene el modo demo local.");
+    }
 
     setIsAuthenticated(true);
     setPage("home");
   }
 
   function handleLogout() {
+    localStorage.removeItem("ticketpass_token");
     setIsAuthenticated(false);
     setPage("login");
   }
