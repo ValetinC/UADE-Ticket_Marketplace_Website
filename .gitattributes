@@ -119,6 +119,9 @@
 *.lib                filter=lfs diff=lfs merge=lfs -text
 *.wasm               filter=lfs diff=lfs merge=lfs -text
 
+# Local H2 runtime data is ignored and must not use Git LFS.
+Back/data/*.mv.db     -filter -diff -merge -text
+
 # ---------------------------------------------------------------------------
 # Build Artifacts & Packages
 # ---------------------------------------------------------------------------
