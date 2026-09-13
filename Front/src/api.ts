@@ -19,12 +19,27 @@ export interface AuthResponse {
   rol: string;
 }
 
+export interface VentaResponse{
+  id:number,
+  eventoId: number,
+  evento:string,
+  cantidad:number,
+  total:number,
+  metodoPago:string,
+  referenciaPago:string,
+  fecha:Date
+}
+
 export function login(email: string, password: string) {
   return request<AuthResponse>("/auth/login", { method: "POST", body: JSON.stringify({ email, password }) });
 }
 
 export function register(nombre: string, email: string, password: string) {
   return request<AuthResponse>("/auth/registro", { method: "POST", body: JSON.stringify({ nombre, email, password }) });
+}
+
+export function comprar(auth:string|null,email:string, eventoId: string,cantidad: number, metodoPago:string){
+  return request<VentaResponse>("/ventas", {method: "POST",headers:{Authorization: `Bearer ${auth}`}, body: JSON.stringify({email,eventoId,cantidad,metodoPago})})
 }
 
 interface ApiEvent {

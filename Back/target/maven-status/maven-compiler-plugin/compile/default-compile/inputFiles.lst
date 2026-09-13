@@ -1,35 +1,35 @@
-C:\Users\vncas\VisualStudio\Ticket Marketplace Website\Back\src\main\java\com\ticketpass\business\cart\CarritoComponent.java
-C:\Users\vncas\VisualStudio\Ticket Marketplace Website\Back\src\main\java\com\ticketpass\business\factory\NotificationFactory.java
-C:\Users\vncas\VisualStudio\Ticket Marketplace Website\Back\src\main\java\com\ticketpass\business\notification\EmailNotification.java
-C:\Users\vncas\VisualStudio\Ticket Marketplace Website\Back\src\main\java\com\ticketpass\business\notification\NotificationSender.java
-C:\Users\vncas\VisualStudio\Ticket Marketplace Website\Back\src\main\java\com\ticketpass\business\notification\SmsNotification.java
-C:\Users\vncas\VisualStudio\Ticket Marketplace Website\Back\src\main\java\com\ticketpass\business\payment\MercadoPagoStrategy.java
-C:\Users\vncas\VisualStudio\Ticket Marketplace Website\Back\src\main\java\com\ticketpass\business\payment\PaymentStrategy.java
-C:\Users\vncas\VisualStudio\Ticket Marketplace Website\Back\src\main\java\com\ticketpass\business\payment\StripeStrategy.java
-C:\Users\vncas\VisualStudio\Ticket Marketplace Website\Back\src\main\java\com\ticketpass\business\services\ServicioEventos.java
-C:\Users\vncas\VisualStudio\Ticket Marketplace Website\Back\src\main\java\com\ticketpass\business\services\ServicioNotificaciones.java
-C:\Users\vncas\VisualStudio\Ticket Marketplace Website\Back\src\main\java\com\ticketpass\business\services\ServicioPagos.java
-C:\Users\vncas\VisualStudio\Ticket Marketplace Website\Back\src\main\java\com\ticketpass\business\services\ServicioUsuarios.java
-C:\Users\vncas\VisualStudio\Ticket Marketplace Website\Back\src\main\java\com\ticketpass\business\services\ServicioVentas.java
-C:\Users\vncas\VisualStudio\Ticket Marketplace Website\Back\src\main\java\com\ticketpass\data\DataSeeder.java
-C:\Users\vncas\VisualStudio\Ticket Marketplace Website\Back\src\main\java\com\ticketpass\data\entity\Evento.java
-C:\Users\vncas\VisualStudio\Ticket Marketplace Website\Back\src\main\java\com\ticketpass\data\entity\Usuario.java
-C:\Users\vncas\VisualStudio\Ticket Marketplace Website\Back\src\main\java\com\ticketpass\data\entity\Venta.java
-C:\Users\vncas\VisualStudio\Ticket Marketplace Website\Back\src\main\java\com\ticketpass\data\repository\EventoRepository.java
-C:\Users\vncas\VisualStudio\Ticket Marketplace Website\Back\src\main\java\com\ticketpass\data\repository\UsuarioRepository.java
-C:\Users\vncas\VisualStudio\Ticket Marketplace Website\Back\src\main\java\com\ticketpass\data\repository\VentaRepository.java
-C:\Users\vncas\VisualStudio\Ticket Marketplace Website\Back\src\main\java\com\ticketpass\dto\AuthResponse.java
-C:\Users\vncas\VisualStudio\Ticket Marketplace Website\Back\src\main\java\com\ticketpass\dto\CompraRequest.java
-C:\Users\vncas\VisualStudio\Ticket Marketplace Website\Back\src\main\java\com\ticketpass\dto\EventoResponse.java
-C:\Users\vncas\VisualStudio\Ticket Marketplace Website\Back\src\main\java\com\ticketpass\dto\LoginRequest.java
-C:\Users\vncas\VisualStudio\Ticket Marketplace Website\Back\src\main\java\com\ticketpass\dto\RegistroRequest.java
-C:\Users\vncas\VisualStudio\Ticket Marketplace Website\Back\src\main\java\com\ticketpass\dto\VentaResponse.java
-C:\Users\vncas\VisualStudio\Ticket Marketplace Website\Back\src\main\java\com\ticketpass\presentacion\AdminController.java
-C:\Users\vncas\VisualStudio\Ticket Marketplace Website\Back\src\main\java\com\ticketpass\presentacion\AuthController.java
-C:\Users\vncas\VisualStudio\Ticket Marketplace Website\Back\src\main\java\com\ticketpass\presentacion\EventController.java
-C:\Users\vncas\VisualStudio\Ticket Marketplace Website\Back\src\main\java\com\ticketpass\presentacion\PagoController.java
-C:\Users\vncas\VisualStudio\Ticket Marketplace Website\Back\src\main\java\com\ticketpass\presentacion\VentaController.java
-C:\Users\vncas\VisualStudio\Ticket Marketplace Website\Back\src\main\java\com\ticketpass\security\JwtAuthenticationFilter.java
-C:\Users\vncas\VisualStudio\Ticket Marketplace Website\Back\src\main\java\com\ticketpass\security\JwtService.java
-C:\Users\vncas\VisualStudio\Ticket Marketplace Website\Back\src\main\java\com\ticketpass\security\SecurityConfig.java
-C:\Users\vncas\VisualStudio\Ticket Marketplace Website\Back\src\main\java\com\ticketpass\TicketPassApplication.java
+/home/nickNachu/Documents/DA2-Materia/UADE-Ticket_Marketplace_Website/Back/src/main/java/com/ticketpass/TicketPassApplication.java
+/home/nickNachu/Documents/DA2-Materia/UADE-Ticket_Marketplace_Website/Back/src/main/java/com/ticketpass/business/cart/CarritoComponent.java
+/home/nickNachu/Documents/DA2-Materia/UADE-Ticket_Marketplace_Website/Back/src/main/java/com/ticketpass/business/factory/NotificationFactory.java
+/home/nickNachu/Documents/DA2-Materia/UADE-Ticket_Marketplace_Website/Back/src/main/java/com/ticketpass/business/notification/EmailNotification.java
+/home/nickNachu/Documents/DA2-Materia/UADE-Ticket_Marketplace_Website/Back/src/main/java/com/ticketpass/business/notification/NotificationSender.java
+/home/nickNachu/Documents/DA2-Materia/UADE-Ticket_Marketplace_Website/Back/src/main/java/com/ticketpass/business/notification/SmsNotification.java
+/home/nickNachu/Documents/DA2-Materia/UADE-Ticket_Marketplace_Website/Back/src/main/java/com/ticketpass/business/payment/MercadoPagoStrategy.java
+/home/nickNachu/Documents/DA2-Materia/UADE-Ticket_Marketplace_Website/Back/src/main/java/com/ticketpass/business/payment/PaymentStrategy.java
+/home/nickNachu/Documents/DA2-Materia/UADE-Ticket_Marketplace_Website/Back/src/main/java/com/ticketpass/business/payment/StripeStrategy.java
+/home/nickNachu/Documents/DA2-Materia/UADE-Ticket_Marketplace_Website/Back/src/main/java/com/ticketpass/business/services/ServicioEventos.java
+/home/nickNachu/Documents/DA2-Materia/UADE-Ticket_Marketplace_Website/Back/src/main/java/com/ticketpass/business/services/ServicioNotificaciones.java
+/home/nickNachu/Documents/DA2-Materia/UADE-Ticket_Marketplace_Website/Back/src/main/java/com/ticketpass/business/services/ServicioPagos.java
+/home/nickNachu/Documents/DA2-Materia/UADE-Ticket_Marketplace_Website/Back/src/main/java/com/ticketpass/business/services/ServicioUsuarios.java
+/home/nickNachu/Documents/DA2-Materia/UADE-Ticket_Marketplace_Website/Back/src/main/java/com/ticketpass/business/services/ServicioVentas.java
+/home/nickNachu/Documents/DA2-Materia/UADE-Ticket_Marketplace_Website/Back/src/main/java/com/ticketpass/data/DataSeeder.java
+/home/nickNachu/Documents/DA2-Materia/UADE-Ticket_Marketplace_Website/Back/src/main/java/com/ticketpass/data/entity/Evento.java
+/home/nickNachu/Documents/DA2-Materia/UADE-Ticket_Marketplace_Website/Back/src/main/java/com/ticketpass/data/entity/Usuario.java
+/home/nickNachu/Documents/DA2-Materia/UADE-Ticket_Marketplace_Website/Back/src/main/java/com/ticketpass/data/entity/Venta.java
+/home/nickNachu/Documents/DA2-Materia/UADE-Ticket_Marketplace_Website/Back/src/main/java/com/ticketpass/data/repository/EventoRepository.java
+/home/nickNachu/Documents/DA2-Materia/UADE-Ticket_Marketplace_Website/Back/src/main/java/com/ticketpass/data/repository/UsuarioRepository.java
+/home/nickNachu/Documents/DA2-Materia/UADE-Ticket_Marketplace_Website/Back/src/main/java/com/ticketpass/data/repository/VentaRepository.java
+/home/nickNachu/Documents/DA2-Materia/UADE-Ticket_Marketplace_Website/Back/src/main/java/com/ticketpass/dto/AuthResponse.java
+/home/nickNachu/Documents/DA2-Materia/UADE-Ticket_Marketplace_Website/Back/src/main/java/com/ticketpass/dto/CompraRequest.java
+/home/nickNachu/Documents/DA2-Materia/UADE-Ticket_Marketplace_Website/Back/src/main/java/com/ticketpass/dto/EventoResponse.java
+/home/nickNachu/Documents/DA2-Materia/UADE-Ticket_Marketplace_Website/Back/src/main/java/com/ticketpass/dto/LoginRequest.java
+/home/nickNachu/Documents/DA2-Materia/UADE-Ticket_Marketplace_Website/Back/src/main/java/com/ticketpass/dto/RegistroRequest.java
+/home/nickNachu/Documents/DA2-Materia/UADE-Ticket_Marketplace_Website/Back/src/main/java/com/ticketpass/dto/VentaResponse.java
+/home/nickNachu/Documents/DA2-Materia/UADE-Ticket_Marketplace_Website/Back/src/main/java/com/ticketpass/presentacion/AdminController.java
+/home/nickNachu/Documents/DA2-Materia/UADE-Ticket_Marketplace_Website/Back/src/main/java/com/ticketpass/presentacion/AuthController.java
+/home/nickNachu/Documents/DA2-Materia/UADE-Ticket_Marketplace_Website/Back/src/main/java/com/ticketpass/presentacion/EventController.java
+/home/nickNachu/Documents/DA2-Materia/UADE-Ticket_Marketplace_Website/Back/src/main/java/com/ticketpass/presentacion/PagoController.java
+/home/nickNachu/Documents/DA2-Materia/UADE-Ticket_Marketplace_Website/Back/src/main/java/com/ticketpass/presentacion/VentaController.java
+/home/nickNachu/Documents/DA2-Materia/UADE-Ticket_Marketplace_Website/Back/src/main/java/com/ticketpass/security/JwtAuthenticationFilter.java
+/home/nickNachu/Documents/DA2-Materia/UADE-Ticket_Marketplace_Website/Back/src/main/java/com/ticketpass/security/JwtService.java
+/home/nickNachu/Documents/DA2-Materia/UADE-Ticket_Marketplace_Website/Back/src/main/java/com/ticketpass/security/SecurityConfig.java

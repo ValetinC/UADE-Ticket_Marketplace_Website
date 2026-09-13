@@ -14,6 +14,7 @@ import Perfil from "./pages/Perfil";
 import Auth from "./pages/Auth";
 import * as api from "./api";
 
+
 let reviewCounter = 10;
 let devCounter = 10;
 
@@ -25,11 +26,13 @@ export default function App() {
   const [reviews, setReviews] = useState<Review[]>(INITIAL_REVIEWS);
   const [devoluciones, setDevoluciones] = useState<Devolucion[]>(INITIAL_DEVOLUCIONES);
   const [notifications, setNotifications] = useState<Notification[]>(NOTIFICATIONS);
+  const [email, setEmail] = useState<string>("");
 
   async function handleLogin(email: string, password: string) {
     const session = await api.login(email, password);
     localStorage.setItem("ticketpass_token", session.token);
     setIsAuthenticated(true);
+    setEmail(email);
     setPage("home");
   }
 
@@ -46,6 +49,13 @@ export default function App() {
 
     setIsAuthenticated(true);
     setPage("home");
+  }
+
+  async function handleCheckout(
+    carritoItem: CartItem,
+    payMethod:string
+  ){
+    const response = await api.comprar(localStorage.getItem("ticketpass_token"),email,carritoItem.eventId,carritoItem.quantity,payMethod)
   }
 
   function handleLogout() {
@@ -199,6 +209,7 @@ export default function App() {
               onNavigate={navigate}
               onRemoveFromCart={removeFromCart}
               onClearCart={() => setCart([])}
+              onConfirm={handleCheckout}
             />
           )}
 

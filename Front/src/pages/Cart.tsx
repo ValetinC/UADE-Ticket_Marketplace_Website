@@ -6,6 +6,7 @@ interface Props {
   onNavigate: (page: Page) => void;
   onRemoveFromCart: (eventId: string) => void;
   onClearCart: () => void;
+  onConfirm: (carritoItem:CartItem,payMethod:string)=>void
 }
 
 const paymentMethods = [
@@ -15,7 +16,7 @@ const paymentMethods = [
   { id: "creditos", label: "Créditos TicketPass", icon: "⚡" },
 ];
 
-export default function Cart({ cart, onNavigate, onRemoveFromCart, onClearCart }: Props) {
+export default function Cart({ cart, onNavigate, onRemoveFromCart, onClearCart ,onConfirm}: Props) {
   const [step, setStep] = useState<"cart" | "checkout" | "confirm">("cart");
   const [payMethod, setPayMethod] = useState("tarjeta");
   const [card, setCard] = useState({ numero: "", nombre: "", expiry: "", cvv: "" });
@@ -41,6 +42,7 @@ export default function Cart({ cart, onNavigate, onRemoveFromCart, onClearCart }
 
   if (step === "confirm") {
     const orderId = `ORD-2026-${String(Math.floor(Math.random() * 9000) + 1000)}`;
+    
     return (
       <div className="min-h-screen pt-24 flex items-center justify-center" style={{ background: "#080810" }}>
         <div className="max-w-md w-full mx-4 text-center animate-fade-in">
@@ -230,7 +232,7 @@ export default function Cart({ cart, onNavigate, onRemoveFromCart, onClearCart }
                   </div>
                 </div>
                 <button
-                  onClick={() => setStep("confirm")}
+                  onClick={()=>{cart.forEach((carritoItem)=>onConfirm(carritoItem,payMethod));setStep("confirm")}}
                   className="w-full py-4 rounded-xl font-bold mb-3"
                   style={{ background: "linear-gradient(135deg, #7c3aed, #a855f7)", color: "#fff" }}
                 >
