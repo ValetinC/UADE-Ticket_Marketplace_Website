@@ -1,0 +1,4 @@
+ALTER TABLE eventos ADD COLUMN IF NOT EXISTS imagen_id VARCHAR(255);
+ALTER TABLE eventos ADD COLUMN IF NOT EXISTS rating DECIMAL(3,2) DEFAULT 0;
+ALTER TABLE eventos ADD COLUMN IF NOT EXISTS cantidad_resenas INT DEFAULT 0;
+UPDATE eventos SET cantidad_resenas = 0 WHERE cantidad_resenas IS NULL;

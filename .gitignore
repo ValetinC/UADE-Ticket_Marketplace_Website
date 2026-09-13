@@ -1,5 +1,8 @@
 node_modules/
 dist/
+Back/data/
+Back/target/
+Front/dist/
 build/
 .cache/
 .env*
