@@ -42,6 +42,16 @@ export function comprar(auth:string|null,email:string, eventoId: string,cantidad
   return request<VentaResponse>("/ventas", {method: "POST",headers:{Authorization: `Bearer ${auth}`}, body: JSON.stringify({email,eventoId,cantidad,metodoPago})})
 }
 
+
+/** Actualmente sin funcion Debido a discrepancias entre datos en DB y datos mostrados en la pagina MisTickets
+ * que requieren reescritura del codigo en cada capa
+ *    CAMPOS DISCREPANTES DISPONIBLES: {eventId,eventTitle,eventDate,venue} disponibles en el objeto EVENT de VentaResponse, 
+ *    CAMPOS FALTANTES: seat, section, orderId, status
+*/
+export function fetchCompras(auth:string|null){  
+  return request <VentaResponse[]>("/ventas/mis-compras", {method: "GET",headers:{Authorization: `Bearer ${auth}`}})
+}
+
 interface ApiEvent {
   id: number;
   titulo: string;
