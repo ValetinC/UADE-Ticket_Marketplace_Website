@@ -1,5 +1,6 @@
 package com.ticketpass.business.services;
 
+import com.ticketpass.business.ReglaNegocioException;
 import com.ticketpass.business.pricing.CalculadoraPrecio;
 import com.ticketpass.business.pricing.Sector;
 import com.ticketpass.data.entity.Venta;
@@ -10,18 +11,26 @@ import com.ticketpass.dto.CompraRequest;
 import com.ticketpass.messaging.EventPublisher;
 import com.ticketpass.messaging.eventos.CompraRealizada;
 import com.ticketpass.messaging.eventos.PagoAprobado;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.List;
 
 @Service
 public class ServicioVentas {
+    static final ZoneId ZONA = ZoneId.of("America/Argentina/Buenos_Aires");
     private final VentaRepository ventas; private final EventoRepository eventos; private final UsuarioRepository usuarios; private final ServicioPagos pagos; private final EventPublisher publisher; private final CalculadoraPrecio precios;
     public ServicioVentas(VentaRepository ventas, EventoRepository eventos, UsuarioRepository usuarios, ServicioPagos pagos, EventPublisher publisher, CalculadoraPrecio precios) { this.ventas=ventas; this.eventos=eventos; this.usuarios=usuarios; this.pagos=pagos; this.publisher=publisher; this.precios=precios; }
     @Transactional
     public Venta comprar(String email, CompraRequest request) {
 
         var usuario = usuarios.findByEmail(email).orElseThrow(); var evento = eventos.findById(request.eventoId()).orElseThrow();
+
+        if (evento.getFecha().isBefore(LocalDate.now(ZONA)))
+            throw new ReglaNegocioException(HttpStatus.CONFLICT, "evento-finalizado", "Evento finalizado",
+                "El evento " + evento.getTitulo() + " ya se realizó el " + evento.getFecha() + "; no se pueden comprar entradas.");
 
         if (evento.getStock() < request.cantidad()) throw new IllegalArgumentException("Stock insuficiente");
 

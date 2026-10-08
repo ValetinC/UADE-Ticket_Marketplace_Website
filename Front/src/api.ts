@@ -1,4 +1,5 @@
 import type { Event, Ticket } from "./types";
+import { eventoFinalizado } from "./fechas";
 
 const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:8080/api/v1";
 
@@ -53,6 +54,22 @@ export interface VentaResponse{
   fecha:string
 }
 
+export interface Usuario {
+  id: number;
+  nombre: string;
+  email: string;
+  rol: string;
+  fechaRegistro: string | null;
+}
+
+export function obtenerPerfil(auth: string | null) {
+  return request<Usuario>("/usuarios/me", { method: "GET", headers: { Authorization: `Bearer ${auth}` } });
+}
+
+export function actualizarNombre(auth: string | null, nombre: string) {
+  return request<Usuario>("/usuarios/me", { method: "PATCH", headers: { Authorization: `Bearer ${auth}` }, body: JSON.stringify({ nombre }) });
+}
+
 export function login(email: string, password: string) {
   return request<AuthResponse>("/auth/login", { method: "POST", body: JSON.stringify({ email, password }) });
 }
@@ -72,7 +89,6 @@ export function fetchCompras(auth:string|null){
 
 /** Cada venta es un ticket: el estado sale de la fecha del evento (no hay asientos ni check-in en el sistema). */
 export async function fetchMisTickets(auth: string | null): Promise<Ticket[]> {
-  const hoy = new Date().toLocaleDateString("en-CA"); // YYYY-MM-DD en hora local
   const ventas = await fetchCompras(auth);
   return ventas.map((v) => ({
     id: String(v.id),
@@ -83,7 +99,7 @@ export async function fetchMisTickets(auth: string | null): Promise<Ticket[]> {
     venue: [v.venue, v.ciudad].filter(Boolean).join(", "),
     section: v.sector ?? "General",
     price: Number(v.total),
-    status: v.fechaEvento && v.fechaEvento < hoy ? "usado" : "activo",
+    status: eventoFinalizado(v.fechaEvento) ? "usado" : "activo",
     purchaseDate: v.fecha.slice(0, 10),
     orderId: `#${v.id}`,
     quantity: v.cantidad,

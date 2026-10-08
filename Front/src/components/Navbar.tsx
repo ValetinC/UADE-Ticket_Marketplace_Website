@@ -8,9 +8,10 @@ interface Props {
   cartCount: number;
   notifications: Notification[];
   onMarkNotificationsRead: () => void;
+  inicial: string;
 }
 
-export default function Navbar({ currentPage, onNavigate, cartCount, notifications, onMarkNotificationsRead }: Props) {
+export default function Navbar({ currentPage, onNavigate, cartCount, notifications, onMarkNotificationsRead, inicial }: Props) {
   const [showNotifications, setShowNotifications] = useState(false);
   const [showMenu, setShowMenu] = useState(false);
   const unread = notifications.filter((n) => !n.leida).length;
@@ -126,7 +127,7 @@ export default function Navbar({ currentPage, onNavigate, cartCount, notificatio
             className="w-9 h-9 rounded-lg flex items-center justify-center text-sm font-bold transition-colors"
             style={{ background: "linear-gradient(135deg, #7c3aed, #a855f7)", color: "#fff" }}
           >
-            U
+            {inicial}
           </button>
 
           {/* Mobile menu toggle */}

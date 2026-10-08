@@ -1,8 +1,10 @@
 import { useState } from "react";
+import type { Usuario } from "../api";
 import type { Review, Page } from "../types";
 import { EVENTS } from "../data";
 
 interface Props {
+  usuario: Usuario | null;
   reviews: Review[];
   onNavigate: (page: Page, id?: string) => void;
   onAddReview: (r: Omit<Review, "id" | "fecha" | "likes" | "reportada" | "valoraciones">) => void;
@@ -12,7 +14,6 @@ interface Props {
   onValorateReview: (usuarioId: string, resenaId: string, valor: "util" | "no-util") => void;
 }
 
-const MY_USER_ID = "u1";
 
 function Stars({ rating, interactive = false, onSet }: { rating: number; interactive?: boolean; onSet?: (r: number) => void }) {
   const [hover, setHover] = useState(0);
@@ -33,7 +34,9 @@ function Stars({ rating, interactive = false, onSet }: { rating: number; interac
   );
 }
 
-export default function Resenas({ reviews, onNavigate, onAddReview, onEditReview, onDeleteReview, onReportReview, onValorateReview }: Props) {
+export default function Resenas({ usuario, reviews, onNavigate, onAddReview, onEditReview, onDeleteReview, onReportReview, onValorateReview }: Props) {
+  const MY_USER_ID = usuario ? String(usuario.id) : "";
+  const MI_NOMBRE = usuario?.nombre ?? "Usuario";
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [reportingId, setReportingId] = useState<string | null>(null);
@@ -46,7 +49,7 @@ export default function Resenas({ reviews, onNavigate, onAddReview, onEditReview
 
   function handleCreate() {
     if (!form.comentario.trim()) return;
-    onAddReview({ usuarioId: MY_USER_ID, usuarioNombre: "Usuario Actual", productoId: form.productoId, ventaId: form.ventaId, comentario: form.comentario, rating: form.rating });
+    onAddReview({ usuarioId: MY_USER_ID, usuarioNombre: MI_NOMBRE, productoId: form.productoId, ventaId: form.ventaId, comentario: form.comentario, rating: form.rating });
     setForm({ productoId: "e1", ventaId: "ORD-2026-00821", comentario: "", rating: 5 });
     setShowForm(false);
   }

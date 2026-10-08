@@ -23,6 +23,13 @@ public class ServicioUsuarios {
         return usuarios.save(new Usuario(request.nombre(), request.email(), passwordEncoder.encode(request.password()), Usuario.Rol.CLIENTE));
     }
 
+    @Transactional
+    public Usuario actualizarNombre(String email, String nombre) {
+        var usuario = buscarPorEmail(email);
+        usuario.setNombre(nombre.trim());
+        return usuario;
+    }
+
     public Usuario buscarPorEmail(String email) {
         return usuarios.findByEmail(email).orElseThrow(() -> new IllegalArgumentException("Credenciales inválidas"));
     }

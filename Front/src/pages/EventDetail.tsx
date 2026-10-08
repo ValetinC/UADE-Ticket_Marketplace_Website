@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { fetchEvent } from "../api";
+import { fetchEvent, type Usuario } from "../api";
+import { eventoFinalizado } from "../fechas";
 import type { CartItem, Event, Page, Review } from "../types";
 
 interface Props {
@@ -8,6 +9,7 @@ interface Props {
   onAddToCart: (item: CartItem) => void;
   reviews: Review[];
   onAddReview: (r: Omit<Review, "id" | "fecha" | "likes" | "reportada" | "valoraciones">) => void;
+  usuario: Usuario | null;
 }
 
 const sections = [
@@ -40,7 +42,7 @@ function Stars({ rating, interactive = false, onSet }: { rating: number; interac
   );
 }
 
-export default function EventDetail({ eventId, onNavigate, onAddToCart, reviews, onAddReview }: Props) {
+export default function EventDetail({ eventId, onNavigate, onAddToCart, reviews, onAddReview, usuario }: Props) {
   const [event, setEvent] = useState<Event | null>(null);
   const [loading, setLoading] = useState(true);
   const [selectedSection, setSelectedSection] = useState(sections[0].id);
@@ -53,7 +55,14 @@ export default function EventDetail({ eventId, onNavigate, onAddToCart, reviews,
 
   useEffect(() => {
     setLoading(true);
-    fetchEvent(eventId).then(setEvent).catch(() => setEvent(null)).finally(() => setLoading(false));
+    fetchEvent(eventId)
+      .then((e) => {
+        setEvent(e);
+        // De un evento pasado lo que interesa son las resenas
+        if (eventoFinalizado(e.date)) setTab("resenas");
+      })
+      .catch(() => setEvent(null))
+      .finally(() => setLoading(false));
   }, [eventId]);
 
   if (loading) return <div className="min-h-screen flex items-center justify-center text-white">Cargando evento...</div>;
@@ -68,6 +77,7 @@ export default function EventDetail({ eventId, onNavigate, onAddToCart, reviews,
   );
 
   const ev = event;
+  const finalizado = eventoFinalizado(ev.date);
   const sec = sections.find((s) => s.id === selectedSection)!;
   const ticketPrice = Math.round(ev.price * sec.price);
   const total = ticketPrice * qty;
@@ -91,8 +101,8 @@ export default function EventDetail({ eventId, onNavigate, onAddToCart, reviews,
   function handleSubmitReview() {
     if (!newComment.trim()) return;
     onAddReview({
-      usuarioId: "u1",
-      usuarioNombre: "Usuario Actual",
+      usuarioId: usuario ? String(usuario.id) : "anonimo",
+      usuarioNombre: usuario?.nombre ?? "Usuario",
       productoId: ev.id,
       ventaId: "ORD-2026-00821",
       comentario: newComment,
@@ -256,6 +266,28 @@ export default function EventDetail({ eventId, onNavigate, onAddToCart, reviews,
           {/* Ticket purchase sidebar */}
           <div className="lg:col-span-1">
             <div className="sticky top-24 rounded-2xl border p-6" style={{ background: "#13131f", borderColor: "#1e1e32" }}>
+              {finalizado ? (
+                <>
+                  <span className="inline-block mb-4 px-2 py-0.5 rounded-full text-xs font-semibold" style={{ background: "rgba(74,74,106,0.25)", color: "#9090b0" }}>
+                    Evento finalizado
+                  </span>
+                  <h3 className="font-display font-bold text-xl text-white mb-3">Este evento ya se realizó</h3>
+                  <p className="text-sm mb-6" style={{ color: "#9090b0" }}>
+                    Fue el {ev.date} a las {ev.time}. Ya no hay entradas a la venta, pero podés leer lo que opinaron quienes fueron.
+                  </p>
+                  <button
+                    onClick={() => setTab("resenas")}
+                    className="w-full py-4 rounded-xl font-bold text-base mb-3"
+                    style={{ background: "linear-gradient(135deg, #7c3aed, #a855f7)", color: "#fff" }}
+                  >
+                    Ver reseñas
+                  </button>
+                  <button onClick={() => onNavigate("events")} className="w-full py-2 text-sm" style={{ color: "#4a4a6a" }}>
+                    ← Ver próximos eventos
+                  </button>
+                </>
+              ) : (
+              <>
               <h3 className="font-display font-bold text-xl text-white mb-6">Elegí tus entradas</h3>
 
               {/* Section selector */}
@@ -337,6 +369,8 @@ export default function EventDetail({ eventId, onNavigate, onAddToCart, reviews,
               <p className="text-xs text-center mt-3" style={{ color: "#4a4a6a" }}>
                 Compra segura · Garantía de devolución
               </p>
+              </>
+              )}
             </div>
           </div>
         </div>

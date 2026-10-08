@@ -20,6 +20,7 @@ let devCounter = 10;
 
 export default function App() {
   const [isAuthenticated, setIsAuthenticated] = useState<boolean>(false);
+  const [usuario, setUsuario] = useState<api.Usuario | null>(null);
   const [page, setPage] = useState<Page>("home");
   const [selectedEventId, setSelectedEventId] = useState<string>("");
   const [cart, setCart] = useState<CartItem[]>([]);
@@ -42,6 +43,7 @@ export default function App() {
   async function handleLogin(email: string, password: string) {
     const session = await api.login(email, password);
     localStorage.setItem("ticketpass_token", session.token);
+    await cargarUsuario(session);
     setIsAuthenticated(true);
     setPage("home");
   }
@@ -56,6 +58,7 @@ export default function App() {
 
     const session = await api.register(name, email, password);
     localStorage.setItem("ticketpass_token", session.token);
+    await cargarUsuario(session);
 
     setIsAuthenticated(true);
     setPage("home");
@@ -65,8 +68,27 @@ export default function App() {
     return api.comprar(localStorage.getItem("ticketpass_token"), carritoItem.eventId, carritoItem.quantity, payMethod, carritoItem.sectionId);
   }
 
+  async function cargarUsuario(session: api.AuthResponse) {
+    // Con el login ya se conoce nombre y email; el perfil agrega la fecha de registro
+    setUsuario({ id: session.usuarioId, nombre: session.nombre, email: session.email, rol: session.rol, fechaRegistro: null });
+    try {
+      setUsuario(await api.obtenerPerfil(session.token));
+    } catch {
+      // si falla, se queda con los datos del login
+    }
+  }
+
+  async function handleCambiarNombre(nombre: string) {
+    if (!usuario) return;
+    const actualizado = await api.actualizarNombre(localStorage.getItem("ticketpass_token"), nombre);
+    setUsuario(actualizado);
+    // Las resenas ya escritas por el usuario pasan a mostrar el nombre nuevo
+    setReviews((prev) => prev.map((r) => r.usuarioId === String(actualizado.id) ? { ...r, usuarioNombre: actualizado.nombre } : r));
+  }
+
   function handleLogout() {
     localStorage.removeItem("ticketpass_token");
+    setUsuario(null);
     setIsAuthenticated(false);
     setPage("login");
   }
@@ -184,6 +206,7 @@ export default function App() {
               0
             )}
             notifications={notifications}
+            inicial={(usuario?.nombre ?? "U").charAt(0).toUpperCase()}
             onMarkNotificationsRead={
               markNotificationsRead
             }
@@ -207,6 +230,7 @@ export default function App() {
               onAddToCart={addToCart}
               reviews={reviews}
               onAddReview={crearResena}
+              usuario={usuario}
             />
           )}
 
@@ -230,6 +254,7 @@ export default function App() {
 
           {page === "resenas" && (
             <Resenas
+              usuario={usuario}
               reviews={reviews}
               onNavigate={navigate}
               onAddReview={crearResena}
@@ -257,6 +282,8 @@ export default function App() {
           {page === "perfil" && (
             <Perfil
               tickets={tickets ?? []}
+              usuario={usuario}
+              onCambiarNombre={handleCambiarNombre}
               notifications={notifications}
               onNavigate={navigate}
               onLogout={handleLogout}

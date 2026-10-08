@@ -2,6 +2,7 @@ import type { Event, CartItem } from "../types";
 import type { Page } from "../types";
 import { useEffect, useState } from "react";
 import { fetchEvents } from "../api";
+import { eventoFinalizado } from "../fechas";
 
 interface Props {
   onNavigate: (page: Page, eventId?: string) => void;
@@ -101,8 +102,10 @@ export default function Home({ onNavigate }: Props) {
     fetchEvents().then(setEvents).catch(() => undefined);
   }, []);
 
-  const featured = events[0];
-  const rest = events.slice(1);
+  // Los eventos pasados no se ofrecen en el inicio: se ven en Eventos > Eventos pasados
+  const proximos = events.filter((e) => !eventoFinalizado(e.date)).sort((a, b) => a.date.localeCompare(b.date));
+  const featured = proximos[0];
+  const rest = proximos.slice(1);
 
   if (!featured) return <div className="min-h-screen pt-32 text-center text-white">Cargando eventos...</div>;
 

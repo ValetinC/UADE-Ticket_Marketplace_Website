@@ -1,6 +1,7 @@
 package com.ticketpass.data.entity;
 
 import jakarta.persistence.*;
+import java.time.LocalDate;
 
 @Entity
 @Table(name = "usuarios")
@@ -11,9 +12,10 @@ public class Usuario {
     @Column(nullable = false, unique = true) private String email;
     @Column(nullable = false) private String password;
     @Enumerated(EnumType.STRING) @Column(nullable = false) private Rol rol = Rol.CLIENTE;
+    private LocalDate fechaRegistro;
 
     public Usuario() {}
-    public Usuario(String nombre, String email, String password, Rol rol) { this.nombre = nombre; this.email = email; this.password = password; this.rol = rol; }
+    public Usuario(String nombre, String email, String password, Rol rol) { this.nombre = nombre; this.email = email; this.password = password; this.rol = rol; this.fechaRegistro = LocalDate.now(); }
     public Long getId() { return id; }
     public String getNombre() { return nombre; }
     public void setNombre(String nombre) { this.nombre = nombre; }
@@ -23,5 +25,6 @@ public class Usuario {
     public void setPassword(String password) { this.password = password; }
     public Rol getRol() { return rol; }
     public void setRol(Rol rol) { this.rol = rol; }
+    public LocalDate getFechaRegistro() { return fechaRegistro; }
     public enum Rol { CLIENTE, ADMIN }
 }
