@@ -26,4 +26,28 @@ export default defineConfig({
     host: '0.0.0.0',
     port: 8443,
   },
+  manifest: {
+    name:'fauvicons',
+    short_name:'fauv',
+    description:'fauvicons',
+    icons:[
+      {
+        src: './public/favicon_io/android-chrome-192x192.png',
+        sizes:'192x192',
+        type: 'image/png'
+      },
+      {
+        src: './public/favicon_io/android-chrome-512x512.png',
+        sizes:'512x512',
+        type: 'image/png',
+        purpose: 'any'
+      },{
+        src: './public/favicon_io/android-chrome-512x512.png',
+        sizes:'512x512',
+        type: 'image/png',
+        purpose: 'maskable'
+      },
+
+    ]
+  }
 })
