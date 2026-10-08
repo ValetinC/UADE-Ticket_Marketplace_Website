@@ -1,19 +1,20 @@
 import type { Ticket, Page } from "../types";
 
 interface Props {
-  tickets: Ticket[];
+  tickets: Ticket[] | null;
+  error: string | null;
   onNavigate: (page: Page) => void;
 }
 
 const statusStyle: Record<string, { label: string; color: string; bg: string }> = {
   activo: { label: "Activo", color: "#10b981", bg: "rgba(16,185,129,0.15)" },
-  usado: { label: "Usado", color: "#4a4a6a", bg: "rgba(74,74,106,0.2)" },
+  usado: { label: "Finalizado", color: "#9090b0", bg: "rgba(74,74,106,0.2)" },
   devuelto: { label: "Devuelto", color: "#f43f5e", bg: "rgba(244,63,94,0.15)" },
 };
 
-export default function MisTickets({ tickets, onNavigate }: Props) {
-  const activos = tickets.filter((t) => t.status === "activo");
-  const historial = tickets.filter((t) => t.status !== "activo");
+export default function MisTickets({ tickets, error, onNavigate }: Props) {
+  const activos = (tickets ?? []).filter((t) => t.status === "activo");
+  const historial = (tickets ?? []).filter((t) => t.status !== "activo");
 
   function TicketCard({ ticket }: { ticket: Ticket }) {
     const st = statusStyle[ticket.status];
@@ -33,22 +34,22 @@ export default function MisTickets({ tickets, onNavigate }: Props) {
           <div className="grid grid-cols-3 gap-3 mb-4">
             <div className="p-3 rounded-xl" style={{ background: "#080810" }}>
               <p className="text-xs mb-1" style={{ color: "#4a4a6a" }}>Fecha</p>
-              <p className="text-xs font-semibold text-white">{ticket.eventDate}</p>
+              <p className="text-xs font-semibold text-white">{ticket.eventDate}{ticket.eventTime && ` · ${ticket.eventTime}`}</p>
             </div>
             <div className="p-3 rounded-xl" style={{ background: "#080810" }}>
               <p className="text-xs mb-1" style={{ color: "#4a4a6a" }}>Sector</p>
               <p className="text-xs font-semibold text-white truncate">{ticket.section}</p>
             </div>
             <div className="p-3 rounded-xl" style={{ background: "#080810" }}>
-              <p className="text-xs mb-1" style={{ color: "#4a4a6a" }}>Asiento</p>
-              <p className="text-xs font-semibold text-white font-mono">{ticket.seat}</p>
+              <p className="text-xs mb-1" style={{ color: "#4a4a6a" }}>Entradas</p>
+              <p className="text-xs font-semibold text-white">{ticket.quantity ?? 1}</p>
             </div>
           </div>
 
           <div className="flex items-center justify-between border-t pt-4" style={{ borderColor: "#1e1e32" }}>
             <div>
-              <p className="text-xs" style={{ color: "#4a4a6a" }}>Orden</p>
-              <p className="font-mono text-xs text-white">{ticket.orderId}</p>
+              <p className="text-xs" style={{ color: "#4a4a6a" }}>Compra {ticket.orderId} · {ticket.purchaseDate}</p>
+              {ticket.paymentRef && <p className="font-mono text-xs text-white break-all">Ref. {ticket.paymentRef}</p>}
             </div>
             <div className="text-right">
               <p className="text-xs" style={{ color: "#4a4a6a" }}>Precio pagado</p>
@@ -86,7 +87,14 @@ export default function MisTickets({ tickets, onNavigate }: Props) {
         <p className="text-sm font-semibold mb-2" style={{ color: "#a855f7" }}>Mi cuenta</p>
         <h1 className="font-display font-black text-4xl md:text-5xl text-white mb-10">Mis Tickets</h1>
 
-        {tickets.length === 0 ? (
+        {error && (
+          <div className="mb-6 p-4 rounded-xl text-sm" style={{ background: "rgba(239,68,68,0.1)", border: "1px solid rgba(239,68,68,0.4)", color: "#fca5a5" }}>
+            {error}
+          </div>
+        )}
+        {tickets === null ? (
+          <p className="text-center py-24" style={{ color: "#9090b0" }}>Cargando tus tickets...</p>
+        ) : tickets.length === 0 ? (
           <div className="text-center py-24">
             <p className="text-6xl mb-6">🎟</p>
             <h2 className="font-display font-bold text-2xl text-white mb-3">No tenés tickets todavía</h2>

@@ -1,4 +1,4 @@
-import type { Event } from "./types";
+import type { Event, Ticket } from "./types";
 
 const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:8080/api/v1";
 
@@ -39,14 +39,18 @@ export interface VentaResponse{
   id:number,
   eventoId: number,
   evento:string,
-  sector:string,
+  fechaEvento:string,
+  horaEvento:string,
+  venue:string,
+  ciudad:string,
+  sector:string|null,
   cantidad:number,
   precioUnitario:number,
   cargoServicio:number,
   total:number,
   metodoPago:string,
   referenciaPago:string,
-  fecha:Date
+  fecha:string
 }
 
 export function login(email: string, password: string) {
@@ -62,13 +66,29 @@ export function comprar(auth:string|null, eventoId: string, cantidad: number, me
 }
 
 
-/** Actualmente sin funcion Debido a discrepancias entre datos en DB y datos mostrados en la pagina MisTickets
- * que requieren reescritura del codigo en cada capa
- *    CAMPOS DISCREPANTES DISPONIBLES: {eventId,eventTitle,eventDate,venue} disponibles en el objeto EVENT de VentaResponse, 
- *    CAMPOS FALTANTES: seat, section, orderId, status
-*/
-export function fetchCompras(auth:string|null){  
+export function fetchCompras(auth:string|null){
   return request <VentaResponse[]>("/ventas/mis-compras", {method: "GET",headers:{Authorization: `Bearer ${auth}`}})
+}
+
+/** Cada venta es un ticket: el estado sale de la fecha del evento (no hay asientos ni check-in en el sistema). */
+export async function fetchMisTickets(auth: string | null): Promise<Ticket[]> {
+  const hoy = new Date().toLocaleDateString("en-CA"); // YYYY-MM-DD en hora local
+  const ventas = await fetchCompras(auth);
+  return ventas.map((v) => ({
+    id: String(v.id),
+    eventId: String(v.eventoId),
+    eventTitle: v.evento,
+    eventDate: v.fechaEvento,
+    eventTime: v.horaEvento,
+    venue: `${v.venue}, ${v.ciudad}`,
+    section: v.sector ?? "General",
+    price: Number(v.total),
+    status: v.fechaEvento < hoy ? "usado" : "activo",
+    purchaseDate: v.fecha.slice(0, 10),
+    orderId: `#${v.id}`,
+    quantity: v.cantidad,
+    paymentRef: v.referenciaPago,
+  }));
 }
 
 interface ApiEvent {

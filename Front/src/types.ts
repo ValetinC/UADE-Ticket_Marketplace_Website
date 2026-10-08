@@ -25,11 +25,14 @@ export interface Ticket {
   eventDate: string;
   venue: string;
   section: string;
-  seat: string;
+  seat?: string;
   price: number;
   status: "activo" | "usado" | "devuelto";
   purchaseDate: string;
   orderId: string;
+  eventTime?: string;
+  quantity?: number;
+  paymentRef?: string;
 }
 
 export interface Review {

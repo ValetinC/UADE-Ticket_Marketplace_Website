@@ -1,5 +1,5 @@
-import { useState } from "react";
-import type { Page, Review, Devolucion, CartItem, Notification } from "./types";
+import { useEffect, useState } from "react";
+import type { Page, Review, Devolucion, CartItem, Notification, Ticket } from "./types";
 import { INITIAL_REVIEWS, INITIAL_DEVOLUCIONES, MY_TICKETS, NOTIFICATIONS } from "./data";
 import Navbar from "./components/Navbar";
 import Home from "./pages/Home";
@@ -26,6 +26,18 @@ export default function App() {
   const [reviews, setReviews] = useState<Review[]>(INITIAL_REVIEWS);
   const [devoluciones, setDevoluciones] = useState<Devolucion[]>(INITIAL_DEVOLUCIONES);
   const [notifications, setNotifications] = useState<Notification[]>(NOTIFICATIONS);
+  // null mientras se cargan las compras del usuario desde el backend
+  const [tickets, setTickets] = useState<Ticket[] | null>(null);
+  const [ticketsError, setTicketsError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!isAuthenticated || (page !== "mis-tickets" && page !== "perfil")) return;
+    setTickets(null);
+    setTicketsError(null);
+    api.fetchMisTickets(localStorage.getItem("ticketpass_token"))
+      .then(setTickets)
+      .catch(() => { setTickets([]); setTicketsError("No pudimos cargar tus tickets. Intentá de nuevo en unos minutos."); });
+  }, [page, isAuthenticated]);
 
   async function handleLogin(email: string, password: string) {
     const session = await api.login(email, password);
@@ -210,7 +222,8 @@ export default function App() {
 
           {page === "mis-tickets" && (
             <MisTickets
-              tickets={MY_TICKETS}
+              tickets={tickets}
+              error={ticketsError}
               onNavigate={navigate}
             />
           )}
@@ -243,7 +256,7 @@ export default function App() {
 
           {page === "perfil" && (
             <Perfil
-              tickets={MY_TICKETS}
+              tickets={tickets ?? []}
               notifications={notifications}
               onNavigate={navigate}
               onLogout={handleLogout}
