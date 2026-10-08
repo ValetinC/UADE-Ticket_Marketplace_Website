@@ -4,15 +4,15 @@ API Spring Boot 3 + JPA/JDBC SQL. En desarrollo usa H2 en archivo (`./data/ticke
 
 ## Componentes desplegados
 
-- Usuarios/autenticacion: `POST /api/auth/registro`, `POST /api/auth/login`.
-- Eventos: `GET /api/eventos` y `GET /api/eventos/{id}`.
-- Ventas: `POST /api/ventas` y `GET /api/ventas/mis-compras`.
+- Usuarios/autenticacion: `POST /api/v1/auth/registro`, `POST /api/v1/auth/login`.
+- Eventos: `GET /api/v1/eventos` y `GET /api/v1/eventos/{id}`.
+- Ventas: `POST /api/v1/ventas` y `GET /api/v1/ventas/mis-compras`. El precio lo calcula el servidor: precio base x multiplicador del sector (`campo-vip` 1,4; `campo-general` 1,0; `platea-baja` 1,2; `platea-alta` 0,8) + 8% de cargo por servicio.
 
 ## Arquitectura y patrones
 
 Cada componente sigue Controller -> Service -> Repository -> Entity/DTO. Los repositorios son el patron DAO, `ServicioVentas` funciona como Facade, `PaymentStrategy` aplica Strategy y `NotificationFactory` aplica Factory. `CarritoComponent` es stateful por sesion y usa `@PostConstruct`/`@PreDestroy`; `ServicioNotificaciones` es stateless y tambien evidencia callbacks administrados por Spring.
 
-La seguridad usa JWT stateless, BCrypt y autorizacion declarativa por rol: `/api/admin/**` requiere `ROLE_ADMIN`.
+La seguridad usa JWT stateless, BCrypt y autorizacion declarativa por rol: `/api/v1/admin/**` requiere `ROLE_ADMIN`.
 
 ## SOAP y mensajeria
 

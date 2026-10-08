@@ -34,8 +34,8 @@ public class NotificationWorker {
         if (!CompraRealizada.TIPO.equals(tipo)) return;
 
         var compra = json.readValue(payload, CompraRealizada.class);
-        var mensaje = "Tu compra #%d de %d entrada(s) para %s fue confirmada. Total: $%s. Referencia de pago: %s"
-            .formatted(compra.compraId(), compra.cantidad(), compra.evento(), compra.importe().toPlainString(), compra.referenciaPago());
+        var mensaje = "Tu compra #%d de %d entrada(s) para %s (%s) fue confirmada. Total: $%s. Referencia de pago: %s"
+            .formatted(compra.compraId(), compra.cantidad(), compra.evento(), compra.sector(), compra.importe().toPlainString(), compra.referenciaPago());
 
         NotificacionResponse respuesta;
         try { respuesta = notificaciones.enviarNotificacion(compra.email(), "EMAIL", "Compra confirmada", mensaje); }

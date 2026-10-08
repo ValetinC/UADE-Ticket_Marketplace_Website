@@ -82,6 +82,7 @@ export default function EventDetail({ eventId, onNavigate, onAddToCart, reviews,
       quantity: qty,
       price: ticketPrice,
       section: sec.label,
+      sectionId: sec.id,
     });
     setAddedToCart(true);
     setTimeout(() => setAddedToCart(false), 2000);

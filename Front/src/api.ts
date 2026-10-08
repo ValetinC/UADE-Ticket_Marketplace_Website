@@ -2,12 +2,28 @@ import type { Event } from "./types";
 
 const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:8080/api/v1";
 
+export class ApiError extends Error {
+  constructor(public status: number, message: string) {
+    super(message);
+  }
+}
+
 async function request<T>(path: string, options?: RequestInit): Promise<T> {
   const response = await fetch(`${API_URL}${path}`, {
     ...options,
     headers: { "Content-Type": "application/json", ...(options?.headers ?? {}) },
   });
-  if (!response.ok) throw new Error(await response.text());
+  if (!response.ok) {
+    const body = await response.text();
+    let message = body;
+    try {
+      const json = JSON.parse(body);
+      message = json.detail ?? json.message ?? json.error ?? body;
+    } catch {
+      // la respuesta no es JSON: se usa el texto tal cual
+    }
+    throw new ApiError(response.status, message);
+  }
   return response.json() as Promise<T>;
 }
 
@@ -23,7 +39,10 @@ export interface VentaResponse{
   id:number,
   eventoId: number,
   evento:string,
+  sector:string,
   cantidad:number,
+  precioUnitario:number,
+  cargoServicio:number,
   total:number,
   metodoPago:string,
   referenciaPago:string,
@@ -38,8 +57,8 @@ export function register(nombre: string, email: string, password: string) {
   return request<AuthResponse>("/auth/registro", { method: "POST", body: JSON.stringify({ nombre, email, password }) });
 }
 
-export function comprar(auth:string|null,email:string, eventoId: string,cantidad: number, metodoPago:string){
-  return request<VentaResponse>("/ventas", {method: "POST",headers:{Authorization: `Bearer ${auth}`}, body: JSON.stringify({email,eventoId,cantidad,metodoPago})})
+export function comprar(auth:string|null, eventoId: string, cantidad: number, metodoPago:string, sector:string){
+  return request<VentaResponse>("/ventas", {method: "POST",headers:{Authorization: `Bearer ${auth}`}, body: JSON.stringify({eventoId,cantidad,metodoPago,sector})})
 }
 
 

@@ -5,5 +5,5 @@ import org.springframework.stereotype.Component;
 
 @Component("mercadopago")
 public class MercadoPagoStrategy implements PaymentStrategy {
-    public String pagar(BigDecimal importe) { return "MP-" + importe.toPlainString(); }
+    public String pagar(BigDecimal importe) { return PaymentStrategy.nuevaReferencia("MP"); }
 }

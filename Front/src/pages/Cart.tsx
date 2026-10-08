@@ -1,12 +1,22 @@
 import { useState } from "react";
 import type { CartItem, Page } from "../types";
+import { ApiError, type VentaResponse } from "../api";
 
 interface Props {
   cart: CartItem[];
   onNavigate: (page: Page) => void;
-  onRemoveFromCart: (eventId: string) => void;
+  onRemoveFromCart: (eventId: string, section?: string) => void;
   onClearCart: () => void;
-  onConfirm: (carritoItem:CartItem,payMethod:string)=>void
+  onConfirm: (carritoItem: CartItem, payMethod: string) => Promise<VentaResponse>;
+}
+
+function mensajeDeError(error: unknown) {
+  if (error instanceof ApiError) {
+    if (error.status === 401 || error.status === 403) return "Tu sesión expiró. Volvé a iniciar sesión para comprar.";
+    if (error.status >= 500) return "No pudimos procesar el pago. Intentá de nuevo en unos minutos.";
+    return error.message;
+  }
+  return "No pudimos conectarnos con el servidor. Revisá tu conexión e intentá de nuevo.";
 }
 
 const paymentMethods = [
@@ -20,10 +30,34 @@ export default function Cart({ cart, onNavigate, onRemoveFromCart, onClearCart ,
   const [step, setStep] = useState<"cart" | "checkout" | "confirm">("cart");
   const [payMethod, setPayMethod] = useState("tarjeta");
   const [card, setCard] = useState({ numero: "", nombre: "", expiry: "", cvv: "" });
+  const [procesando, setProcesando] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [ventas, setVentas] = useState<VentaResponse[]>([]);
 
+  // El backend registra una venta por item y cobra 8% de servicio sobre cada una: se calcula igual para que coincida
   const subtotal = cart.reduce((s, i) => s + i.price * i.quantity, 0);
-  const service = Math.round(subtotal * 0.08);
+  const service = cart.reduce((s, i) => s + Math.round(i.price * i.quantity * 0.08), 0);
   const total = subtotal + service;
+
+  async function confirmarPago() {
+    setProcesando(true);
+    setError(null);
+    const confirmadas: VentaResponse[] = [];
+    try {
+      for (const item of cart) {
+        confirmadas.push(await onConfirm(item, payMethod));
+        onRemoveFromCart(item.eventId, item.section);
+      }
+      setVentas(confirmadas);
+      setStep("confirm");
+    } catch (e) {
+      // Los items ya comprados se sacan del carrito; el que fallo queda para reintentar
+      if (confirmadas.length > 0) setVentas(confirmadas);
+      setError(mensajeDeError(e));
+    } finally {
+      setProcesando(false);
+    }
+  }
 
   if (cart.length === 0 && step !== "confirm") {
     return (
@@ -41,8 +75,8 @@ export default function Cart({ cart, onNavigate, onRemoveFromCart, onClearCart ,
   }
 
   if (step === "confirm") {
-    const orderId = `ORD-2026-${String(Math.floor(Math.random() * 9000) + 1000)}`;
-    
+    const totalPagado = ventas.reduce((s, v) => s + Number(v.total), 0);
+
     return (
       <div className="min-h-screen pt-24 flex items-center justify-center" style={{ background: "#080810" }}>
         <div className="max-w-md w-full mx-4 text-center animate-fade-in">
@@ -50,12 +84,18 @@ export default function Cart({ cart, onNavigate, onRemoveFromCart, onClearCart ,
             <svg width="36" height="36" fill="none" stroke="#10b981" strokeWidth="2" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M4.5 12.75l6 6 9-13.5" /></svg>
           </div>
           <h2 className="font-display font-bold text-3xl text-white mb-3">¡Compra confirmada!</h2>
-          <p className="text-base mb-2" style={{ color: "#9090b0" }}>Tu orden fue procesada exitosamente.</p>
-          <p className="font-mono text-sm mb-8" style={{ color: "#a855f7" }}>{orderId}</p>
+          <p className="text-base mb-8" style={{ color: "#9090b0" }}>Tu orden fue procesada exitosamente.</p>
           <div className="p-5 rounded-2xl border text-left mb-8" style={{ background: "#13131f", borderColor: "#1e1e32" }}>
             <p className="text-xs font-semibold mb-3" style={{ color: "#4a4a6a" }}>RESUMEN DE COMPRA</p>
-            <p className="text-sm text-white mb-1">Total pagado: <span className="font-bold" style={{ color: "#a855f7" }}>${total.toLocaleString("es-AR")}</span></p>
-            <p className="text-sm" style={{ color: "#9090b0" }}>Las entradas ya están disponibles en Mis Tickets.</p>
+            {ventas.map((v) => (
+              <div key={v.id} className="mb-3 pb-3 border-b" style={{ borderColor: "#1e1e32" }}>
+                <p className="text-sm text-white">Compra #{v.id} · {v.evento}</p>
+                <p className="text-xs" style={{ color: "#9090b0" }}>{v.cantidad}x {v.sector} · ${Number(v.total).toLocaleString("es-AR")}</p>
+                <p className="font-mono text-xs break-all" style={{ color: "#a855f7" }}>Ref. de pago: {v.referenciaPago}</p>
+              </div>
+            ))}
+            <p className="text-sm text-white mb-1">Total pagado: <span className="font-bold" style={{ color: "#a855f7" }}>${totalPagado.toLocaleString("es-AR")}</span></p>
+            <p className="text-sm" style={{ color: "#9090b0" }}>Te enviamos la confirmación por email.</p>
           </div>
           <div className="flex gap-3">
             <button onClick={() => { onClearCart(); onNavigate("mis-tickets"); }} className="flex-1 py-3 rounded-xl font-semibold" style={{ background: "linear-gradient(135deg, #7c3aed, #a855f7)", color: "#fff" }}>
@@ -231,12 +271,19 @@ export default function Cart({ cart, onNavigate, onRemoveFromCart, onClearCart ,
                     <span className="font-bold" style={{ color: "#a855f7" }}>${total.toLocaleString("es-AR")}</span>
                   </div>
                 </div>
+                {error && (
+                  <div className="mb-3 p-3 rounded-xl text-sm" style={{ background: "rgba(239,68,68,0.1)", border: "1px solid rgba(239,68,68,0.4)", color: "#fca5a5" }}>
+                    {error}
+                    {ventas.length > 0 && <p className="mt-1" style={{ color: "#9090b0" }}>Las compras anteriores ({ventas.map((v) => `#${v.id}`).join(", ")}) sí se registraron.</p>}
+                  </div>
+                )}
                 <button
-                  onClick={()=>{cart.forEach((carritoItem)=>onConfirm(carritoItem,payMethod));setStep("confirm")}}
-                  className="w-full py-4 rounded-xl font-bold mb-3"
+                  onClick={confirmarPago}
+                  disabled={procesando}
+                  className="w-full py-4 rounded-xl font-bold mb-3 disabled:opacity-60"
                   style={{ background: "linear-gradient(135deg, #7c3aed, #a855f7)", color: "#fff" }}
                 >
-                  Confirmar pago
+                  {procesando ? "Procesando pago..." : "Confirmar pago"}
                 </button>
                 <button onClick={() => setStep("cart")} className="w-full py-2 text-sm" style={{ color: "#4a4a6a" }}>
                   ← Volver al carrito

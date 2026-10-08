@@ -68,6 +68,7 @@ export interface CartItem {
   quantity: number;
   price: number;
   section: string;
+  sectionId: string;
 }
 
 export interface Notification {

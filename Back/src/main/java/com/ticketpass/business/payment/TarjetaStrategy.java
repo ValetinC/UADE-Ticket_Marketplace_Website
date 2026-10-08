@@ -5,5 +5,5 @@ import org.springframework.stereotype.Component;
 
 @Component("tarjeta")
 public class TarjetaStrategy implements PaymentStrategy {
-    public String pagar(BigDecimal importe) { return "CC-" + importe.toPlainString(); }
+    public String pagar(BigDecimal importe) { return PaymentStrategy.nuevaReferencia("CC"); }
 }

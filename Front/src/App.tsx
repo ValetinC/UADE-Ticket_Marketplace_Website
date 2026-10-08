@@ -26,13 +26,11 @@ export default function App() {
   const [reviews, setReviews] = useState<Review[]>(INITIAL_REVIEWS);
   const [devoluciones, setDevoluciones] = useState<Devolucion[]>(INITIAL_DEVOLUCIONES);
   const [notifications, setNotifications] = useState<Notification[]>(NOTIFICATIONS);
-  const [email, setEmail] = useState<string>("");
 
   async function handleLogin(email: string, password: string) {
     const session = await api.login(email, password);
     localStorage.setItem("ticketpass_token", session.token);
     setIsAuthenticated(true);
-    setEmail(email);
     setPage("home");
   }
 
@@ -51,11 +49,8 @@ export default function App() {
     setPage("home");
   }
 
-  async function handleCheckout(
-    carritoItem: CartItem,
-    payMethod:string
-  ){
-    const response = await api.comprar(localStorage.getItem("ticketpass_token"),email,carritoItem.eventId,carritoItem.quantity,payMethod)
+  function handleCheckout(carritoItem: CartItem, payMethod: string) {
+    return api.comprar(localStorage.getItem("ticketpass_token"), carritoItem.eventId, carritoItem.quantity, payMethod, carritoItem.sectionId);
   }
 
   function handleLogout() {
@@ -80,8 +75,8 @@ export default function App() {
     addNotification({ tipo: "compra", titulo: "Entrada agregada al carrito", mensaje: `${item.title} — ${item.section} fue agregada a tu carrito.` });
   }
 
-  function removeFromCart(eventId: string) {
-    setCart((prev) => prev.filter((i) => i.eventId !== eventId));
+  function removeFromCart(eventId: string, section?: string) {
+    setCart((prev) => prev.filter((i) => !(i.eventId === eventId && (section === undefined || i.section === section))));
   }
 
   // Reviews — InterfazReseñas
