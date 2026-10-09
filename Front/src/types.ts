@@ -1,4 +1,4 @@
-export type Page = "login" | "home" | "events" | "event-detail" | "cart" | "mis-tickets" | "resenas" | "devoluciones" | "perfil" | "servicios";
+export type Page = "login" | "home" | "events" | "event-detail" | "cart" | "mis-tickets" | "resenas" | "devoluciones" | "perfil";
 
 export interface Event {
   id: string;

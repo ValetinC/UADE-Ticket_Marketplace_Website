@@ -112,34 +112,6 @@ export default function Home({ onNavigate }: Props) {
           <ListaEventos eventos={rest} onNavigate={onNavigate} />
         </section>
 
-        {/* Arquitectura (presentacion del trabajo practico) */}
-        <section aria-labelledby="titulo-servicios" className="pb-28">
-          <p className={`${etiqueta} mb-4`}>Cómo está construida</p>
-          <h2 id="titulo-servicios" className="font-display m-0 mb-10" style={{ fontSize: "clamp(56px, 6vw, 94px)", lineHeight: 0.85, color: "#f29ebd" }}>Ocho servicios</h2>
-          <div className="grid gap-x-10 border-t-2" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 300px), 1fr))", borderColor: "#fce5df" }}>
-            {[
-              { label: "ServicioUsuarios", desc: "Registro, perfiles y permisos" },
-              { label: "ServicioProductos", desc: "Catálogo, stock y precios" },
-              { label: "ServicioVentas", desc: "Carrito, checkout y órdenes" },
-              { label: "ServicioPagos", desc: "Transacciones y facturas" },
-              { label: "ServicioEnvios", desc: "Logística y seguimiento" },
-              { label: "ServicioReseñas", desc: "Publicar y consultar reseñas" },
-              { label: "ServicioDevoluciones", desc: "Solicitudes y reintegros" },
-              { label: "ServicioNotificaciones", desc: "Alertas por mail, push, SMS" },
-            ].map((s) => (
-              <button
-                key={s.label}
-                type="button"
-                onClick={() => onNavigate("servicios")}
-                className="text-left py-5 bg-transparent border-0 cursor-pointer group"
-                style={{ borderBottom: "2px solid #fce5df", color: "#00522d" }}
-              >
-                <span className="block text-lg font-bold group-hover:underline" style={{ textDecorationColor: "#db3c8a" }}>{s.label}</span>
-                <span className="block text-base mt-1" style={{ color: "#2b6449" }}>{s.desc}</span>
-              </button>
-            ))}
-          </div>
-        </section>
       </div>
 
       <footer style={{ borderTop: "2px solid #fce5df" }} className="overflow-hidden">

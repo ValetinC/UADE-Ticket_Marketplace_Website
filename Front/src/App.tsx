@@ -9,7 +9,6 @@ import Cart from "./pages/Cart";
 import MisTickets from "./pages/MisTickets";
 import Resenas from "./pages/Resenas";
 import Devoluciones from "./pages/Devoluciones";
-import Servicios from "./pages/Servicios";
 import Perfil from "./pages/Perfil";
 import Auth from "./pages/Auth";
 import * as api from "./api";
@@ -53,8 +52,6 @@ export default function App() {
     email: string,
     password: string
   ) {
-  // En una implementación real:
-  // Presentación → ServicioUsuarios → Base de Datos
 
     const session = await api.register(name, email, password);
     localStorage.setItem("ticketpass_token", session.token);
@@ -113,7 +110,7 @@ export default function App() {
     setCart((prev) => prev.filter((i) => !(i.eventId === eventId && (section === undefined || i.section === section))));
   }
 
-  // Reviews — InterfazReseñas
+  // Reseñas
   function crearResena(r: Omit<Review, "id" | "fecha" | "likes" | "reportada" | "valoraciones">) {
     const newR: Review = { ...r, id: `r${++reviewCounter}`, fecha: new Date().toISOString().split("T")[0], likes: 0, reportada: false, valoraciones: [] };
     setReviews((prev) => [newR, ...prev]);
@@ -140,7 +137,7 @@ export default function App() {
     }));
   }
 
-  // Devoluciones — InterfazDevolucion
+  // Devoluciones
   function solicitarDevolucion(usuarioId: string, ventaId: string, productoId: string, motivo: string) {
     const ticket = MY_TICKETS.find((t) => t.orderId === ventaId);
     const newD: Devolucion = {
@@ -275,9 +272,6 @@ export default function App() {
             />
           )}
 
-          {page === "servicios" && (
-            <Servicios onNavigate={navigate} />
-          )}
 
           {page === "perfil" && (
             <Perfil

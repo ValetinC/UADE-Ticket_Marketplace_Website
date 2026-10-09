@@ -24,7 +24,6 @@ export default function Navbar({ currentPage, onNavigate, cartCount, notificatio
     { label: "Mis Tickets", page: "mis-tickets" },
     { label: "Reseñas", page: "resenas" },
     { label: "Devoluciones", page: "devoluciones" },
-    { label: "Servicios", page: "servicios" },
   ];
 
   return (

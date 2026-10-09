@@ -85,7 +85,7 @@ export default function Resenas({ usuario, reviews, onNavigate, onAddReview, onE
         {/* Header */}
         <div className="flex items-start justify-between mb-10">
           <div>
-            <p className="text-sm font-semibold mb-2" style={{ color: "#db3c8a" }}>ServicioReseñas</p>
+            <p className="text-sm font-semibold mb-2" style={{ color: "#db3c8a" }}>Opiniones de la comunidad</p>
             <h1 className="font-display" style={{ fontSize: "clamp(72px, 10vw, 160px)", lineHeight: 0.88, color: "#db3c8a" }}>Reseñas</h1>
           </div>
           <button
@@ -98,7 +98,7 @@ export default function Resenas({ usuario, reviews, onNavigate, onAddReview, onE
         </div>
 
         {/* Stats */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+        <div className="mb-8">
           <div className="p-6 rounded-2xl border" style={{ background: "#fce5df", borderColor: "#f2c6ba" }}>
             <div className="flex items-center gap-6">
               <div>
@@ -120,30 +120,13 @@ export default function Resenas({ usuario, reviews, onNavigate, onAddReview, onE
             </div>
           </div>
 
-          {/* API interface reference */}
-          <div className="p-6 rounded-2xl border" style={{ background: "#fce5df", borderColor: "#f2c6ba" }}>
-            <p className="text-xs font-semibold mb-3" style={{ color: "#db3c8a" }}>InterfazReseñas — métodos</p>
-            <div className="space-y-1.5 font-mono text-xs" style={{ color: "#4a7260" }}>
-              {[
-                "crearResena(usuarioId, productoId, ventaId, comentario, rating)",
-                "editarResena(resenaId, usuarioId, comentario, rating)",
-                "eliminarResena(resenaId, usuarioId)",
-                "listarReseñas(productoId)",
-                "reportarReseñas(resenaId, motivo)",
-                "valorarReseñas(usuarioId, resenaId, valoración)",
-              ].map((m) => (
-                <p key={m} className="leading-relaxed" style={{ color: "#2b6449" }}>
-                  <span style={{ color: "#db3c8a" }}>·</span> {m}
-                </p>
-              ))}
-            </div>
-          </div>
+
         </div>
 
         {/* New review form */}
         {showForm && (
           <div className="mb-8 p-6 rounded-2xl border animate-fade-in" style={{ background: "#fce5df", borderColor: "#db3c8a" }}>
-            <h3 className="font-semibold text-[#00522d] mb-4">Nueva reseña — crearResena()</h3>
+            <h3 className="font-semibold text-[#00522d] mb-4">Nueva reseña</h3>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
               <div>
                 <label className="text-xs font-semibold block mb-2" style={{ color: "#2b6449" }}>Evento (productoId)</label>

@@ -56,7 +56,7 @@ export default function Devoluciones({ devoluciones, onSolicitar, onSetMetodo, o
         {/* Header */}
         <div className="flex items-start justify-between mb-10">
           <div>
-            <p className="text-sm font-semibold mb-2" style={{ color: "#db3c8a" }}>ServicioDevoluciones</p>
+            <p className="text-sm font-semibold mb-2" style={{ color: "#db3c8a" }}>Tus solicitudes de reintegro</p>
             <h1 className="font-display" style={{ fontSize: "clamp(72px, 10vw, 160px)", lineHeight: 0.88, color: "#db3c8a" }}>Devoluciones</h1>
           </div>
           <button
@@ -68,43 +68,10 @@ export default function Devoluciones({ devoluciones, onSolicitar, onSetMetodo, o
           </button>
         </div>
 
-        {/* API interface reference */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-8">
-          <div className="p-5 rounded-2xl border" style={{ background: "#fce5df", borderColor: "#f2c6ba" }}>
-            <p className="text-xs font-semibold mb-3" style={{ color: "#db3c8a" }}>InterfazDevolucion — métodos</p>
-            <div className="space-y-1.5 font-mono text-xs" style={{ color: "#2b6449" }}>
-              {[
-                "solicitarDevolucion(usuarioId, ventaId, productoId, motivo)",
-                "metodoDevolucion(devolucionId, método)",
-                "resolverDevolucion(devolucionId, motivo)",
-                "consultarEstadoDevolucion(devolucionId)",
-              ].map((m) => (
-                <p key={m} className="leading-relaxed"><span style={{ color: "#db3c8a" }}>·</span> {m}</p>
-              ))}
-            </div>
-          </div>
-          <div className="p-5 rounded-2xl border" style={{ background: "#fce5df", borderColor: "#f2c6ba" }}>
-            <p className="text-xs font-semibold mb-3" style={{ color: "#2b6449" }}>Dependencias del servicio</p>
-            <div className="space-y-2">
-              {[
-                { svc: "ServicioUsuarios", rel: "Valida identidad del solicitante" },
-                { svc: "ServicioVentas", rel: "Verifica orden, fecha y estado" },
-                { svc: "ServicioPagos", rel: "Gestiona reintegros y anulaciones" },
-                { svc: "ServicioEnvios", rel: "Coordina retiro y etiqueta logística" },
-              ].map((d) => (
-                <div key={d.svc} className="flex items-start gap-2">
-                  <span className="font-mono text-xs mt-0.5" style={{ color: "#db3c8a" }}>{d.svc}</span>
-                  <span className="text-xs" style={{ color: "#4a7260" }}>→ {d.rel}</span>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-
         {/* New return form */}
         {showForm && (
           <div className="mb-8 p-6 rounded-2xl border animate-fade-in" style={{ background: "#fce5df", borderColor: "#db3c8a" }}>
-            <h3 className="font-semibold text-[#00522d] mb-6">solicitarDevolucion()</h3>
+            <h3 className="font-semibold text-[#00522d] mb-6">Nueva solicitud de devolución</h3>
             <div className="space-y-4">
               <div>
                 <label className="text-xs font-semibold block mb-2" style={{ color: "#2b6449" }}>Ticket / Evento</label>
@@ -236,7 +203,7 @@ export default function Devoluciones({ devoluciones, onSolicitar, onSetMetodo, o
                       </button>
                     )}
                     <span className="px-4 py-2 rounded-xl text-xs" style={{ color: "#4a7260" }}>
-                      consultarEstado: <span style={{ color: st.color }}>{d.estado}</span>
+                      Estado: <span style={{ color: st.color }}>{d.estado}</span>
                     </span>
                   </div>
                 </div>
@@ -249,7 +216,7 @@ export default function Devoluciones({ devoluciones, onSolicitar, onSetMetodo, o
         {showMetodoModal && selectedDev && (
           <div className="fixed inset-0 z-50 flex items-center justify-center px-4" style={{ background: "rgba(0,82,45,0.35)" }}>
             <div className="w-full max-w-md rounded-2xl border p-6 animate-fade-in" style={{ background: "#fce5df", borderColor: "#f2c6ba" }}>
-              <h3 className="font-display mb-2" style={{ fontSize: 36, lineHeight: 0.88, color: "#db3c8a" }}>metodoDevolucion()</h3>
+              <h3 className="font-display mb-2" style={{ fontSize: 36, lineHeight: 0.88, color: "#db3c8a" }}>¿Cómo querés el reintegro?</h3>
               <p className="text-sm mb-6" style={{ color: "#2b6449" }}>Elegí cómo querés recibir tu devolución</p>
               <div className="space-y-3 mb-6">
                 {[
@@ -282,7 +249,7 @@ export default function Devoluciones({ devoluciones, onSolicitar, onSetMetodo, o
         {showResolverModal && selectedDev && (
           <div className="fixed inset-0 z-50 flex items-center justify-center px-4" style={{ background: "rgba(0,82,45,0.35)" }}>
             <div className="w-full max-w-md rounded-2xl border p-6 animate-fade-in" style={{ background: "#fce5df", borderColor: "#f2c6ba" }}>
-              <h3 className="font-display mb-2" style={{ fontSize: 36, lineHeight: 0.88, color: "#db3c8a" }}>resolverDevolucion() — Panel admin</h3>
+              <h3 className="font-display mb-2" style={{ fontSize: 36, lineHeight: 0.88, color: "#db3c8a" }}>Resolver solicitud (administrador)</h3>
               <p className="text-sm mb-4" style={{ color: "#2b6449" }}>ID: <span className="font-mono" style={{ color: "#db3c8a" }}>{selectedDev.id}</span></p>
               <textarea
                 value={resolverMotivo}
