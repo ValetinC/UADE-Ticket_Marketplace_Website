@@ -20,6 +20,43 @@
   --color-danger: #b42318;     /* errores */
 }
 
+/* Colores del tema. Los componentes usan estas variables, asi el modo oscuro
+   solo redefine los valores. --tp-on-accent es el texto sobre botones rosas. */
+:root {
+  color-scheme: light;
+  --tp-bg: #fff8f6;
+  --tp-surface: #fce5df;
+  --tp-line: #f2c6ba;
+  --tp-display: #db3c8a;   /* titulos grandes */
+  --tp-accent: #bb2275;    /* botones, enlaces y texto chico: contraste AA con texto blanco */
+  --tp-echo: #dc5f98;
+  --tp-accent-2: #d0548f;
+  --tp-text: #00522d;
+  --tp-text-2: #2b6449;
+  --tp-text-3: #3f6655;
+  --tp-danger: #b42318;
+  --tp-on-accent: #fff8f6;
+  --tp-backdrop: rgba(0, 82, 45, 0.35);
+}
+
+/* Modo oscuro: fondo ciruela casi negro, texto verde menta y el mismo rosa de marca */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --tp-bg: #170d12;
+  --tp-surface: #26151e;
+  --tp-line: #45283a;
+  --tp-display: #ff6fae;
+  --tp-accent: #ff6fae;
+  --tp-echo: #b04d7d;
+  --tp-accent-2: #c0608f;
+  --tp-text: #bfe8cf;
+  --tp-text-2: #9fcfb2;
+  --tp-text-3: #86b39a;
+  --tp-danger: #ff8a80;
+  --tp-on-accent: #1a0710;
+  --tp-backdrop: rgba(0, 0, 0, 0.6);
+}
+
 * {
   scrollbar-width: none;
 }
@@ -28,8 +65,9 @@
 }
 
 body {
-  background-color: #fff8f6;
-  color: #00522d;
+  transition: background-color 0.2s ease, color 0.2s ease;
+  background-color: var(--tp-bg);
+  color: var(--tp-text);
   font-family: 'Familjen Grotesk', system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
 }
@@ -51,11 +89,11 @@ body {
 
 input::placeholder,
 textarea::placeholder {
-  color: #4a7260;
+  color: var(--tp-text-3);
 }
 
 a:hover {
-  text-decoration-color: #db3c8a;
+  text-decoration-color: var(--tp-accent);
 }
 
 @keyframes fade-in {
@@ -76,5 +114,5 @@ a:hover {
   clip-path: polygon(0 0, 100% 0, 100% 40%, 97% 50%, 100% 60%, 100% 100%, 0 100%, 0 60%, 3% 50%, 0 40%);
 }
 
-.star-filled { color: #db3c8a; }
-.star-empty { color: #f2c6ba; }
+.star-filled { color: var(--tp-accent); }
+.star-empty { color: var(--tp-line); }

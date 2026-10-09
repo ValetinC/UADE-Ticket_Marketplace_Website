@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import type { Page, Review, Devolucion, CartItem, Notification, Ticket } from "./types";
 import { INITIAL_REVIEWS, INITIAL_DEVOLUCIONES, MY_TICKETS, NOTIFICATIONS } from "./data";
 import Navbar from "./components/Navbar";
+import { aplicarTema, temaInicial, type Tema } from "./tema";
 import Home from "./pages/Home";
 import Events from "./pages/Events";
 import EventDetail from "./pages/EventDetail";
@@ -19,6 +20,9 @@ let devCounter = 10;
 
 export default function App() {
   const [isAuthenticated, setIsAuthenticated] = useState<boolean>(false);
+  const [tema, setTema] = useState<Tema>(temaInicial);
+  useEffect(() => aplicarTema(tema), [tema]);
+  const cambiarTema = () => setTema((t) => (t === "oscuro" ? "claro" : "oscuro"));
   const [usuario, setUsuario] = useState<api.Usuario | null>(null);
   const [page, setPage] = useState<Page>("home");
   const [selectedEventId, setSelectedEventId] = useState<string>("");
@@ -184,12 +188,14 @@ export default function App() {
     <div
       className="min-h-screen"
       style={{
-        background: "#fff8f6",
-        color: "#00522d",
+        background: "var(--tp-bg)",
+        color: "var(--tp-text)",
       }}
     >
       {!isAuthenticated ? (
         <Auth
+          tema={tema}
+          onCambiarTema={cambiarTema}
           onLogin={handleLogin}
           onRegister={handleRegister}
         />
@@ -204,6 +210,8 @@ export default function App() {
             )}
             notifications={notifications}
             inicial={(usuario?.nombre ?? "U").charAt(0).toUpperCase()}
+            tema={tema}
+            onCambiarTema={cambiarTema}
             onMarkNotificationsRead={
               markNotificationsRead
             }

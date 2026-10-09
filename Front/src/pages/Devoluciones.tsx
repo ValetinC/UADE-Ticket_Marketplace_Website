@@ -13,10 +13,10 @@ interface Props {
 const MY_USER_ID = "u1";
 
 const estadoStyle: Record<string, { label: string; color: string; bg: string }> = {
-  pendiente: { label: "Pendiente", color: "#db3c8a", bg: "rgba(219,60,138,0.15)" },
-  "en-revision": { label: "En revisión", color: "#db3c8a", bg: "rgba(219,60,138,0.15)" },
-  aceptada: { label: "Aceptada", color: "#00522d", bg: "rgba(0,82,45,0.15)" },
-  rechazada: { label: "Rechazada", color: "#b42318", bg: "rgba(180,35,24,0.15)" },
+  pendiente: { label: "Pendiente", color: "var(--tp-accent)", bg: "color-mix(in srgb, var(--tp-accent) 15%, transparent)" },
+  "en-revision": { label: "En revisión", color: "var(--tp-accent)", bg: "color-mix(in srgb, var(--tp-accent) 15%, transparent)" },
+  aceptada: { label: "Aceptada", color: "var(--tp-text)", bg: "color-mix(in srgb, var(--tp-text) 15%, transparent)" },
+  rechazada: { label: "Rechazada", color: "var(--tp-danger)", bg: "color-mix(in srgb, var(--tp-danger) 15%, transparent)" },
 };
 
 const metodosLabel: Record<string, string> = {
@@ -51,18 +51,18 @@ export default function Devoluciones({ devoluciones, onSolicitar, onSetMetodo, o
   const selectedDev = devoluciones.find((d) => d.id === selectedDevId);
 
   return (
-    <div className="min-h-screen pt-24 pb-20" style={{ background: "#fff8f6" }}>
+    <div className="min-h-screen pt-24 pb-20" style={{ background: "var(--tp-bg)" }}>
       <div className="max-w-5xl mx-auto px-4">
         {/* Header */}
         <div className="flex items-start justify-between mb-10">
           <div>
-            <p className="text-sm font-semibold mb-2" style={{ color: "#db3c8a" }}>Tus solicitudes de reintegro</p>
-            <h1 className="font-display" style={{ fontSize: "clamp(72px, 10vw, 160px)", lineHeight: 0.88, color: "#db3c8a" }}>Devoluciones</h1>
+            <p className="text-sm font-semibold mb-2" style={{ color: "var(--tp-accent)" }}>Tus solicitudes de reintegro</p>
+            <h1 className="font-display" style={{ fontSize: "clamp(72px, 10vw, 160px)", lineHeight: 0.88, color: "var(--tp-display)" }}>Devoluciones</h1>
           </div>
           <button
             onClick={() => setShowForm(!showForm)}
             className="px-5 py-3 rounded-xl font-semibold text-sm hidden md:block"
-            style={{ background: "#db3c8a", color: "#fff8f6" }}
+            style={{ background: "var(--tp-accent)", color: "var(--tp-on-accent)" }}
           >
             + Nueva solicitud
           </button>
@@ -70,16 +70,16 @@ export default function Devoluciones({ devoluciones, onSolicitar, onSetMetodo, o
 
         {/* New return form */}
         {showForm && (
-          <div className="mb-8 p-6 rounded-2xl border animate-fade-in" style={{ background: "#fce5df", borderColor: "#db3c8a" }}>
-            <h3 className="font-semibold text-[#00522d] mb-6">Nueva solicitud de devolución</h3>
+          <div className="mb-8 p-6 rounded-2xl border animate-fade-in" style={{ background: "var(--tp-surface)", borderColor: "var(--tp-accent)" }}>
+            <h3 className="font-semibold text-[var(--tp-text)] mb-6">Nueva solicitud de devolución</h3>
             <div className="space-y-4">
               <div>
-                <label className="text-xs font-semibold block mb-2" style={{ color: "#2b6449" }}>Ticket / Evento</label>
+                <label className="text-xs font-semibold block mb-2" style={{ color: "var(--tp-text-2)" }}>Ticket / Evento</label>
                 <select
                   value={selectedTicketId}
                   onChange={(e) => setSelectedTicketId(e.target.value)}
-                  className="w-full px-4 py-3 rounded-xl text-sm outline-none text-[#00522d]"
-                  style={{ background: "#fff8f6", border: "1px solid #f2c6ba" }}
+                  className="w-full px-4 py-3 rounded-xl text-sm outline-none text-[var(--tp-text)]"
+                  style={{ background: "var(--tp-bg)", border: "1px solid var(--tp-line)" }}
                 >
                   {myTickets.map((t) => (
                     <option key={t.id} value={t.id}>{t.eventTitle} — {t.section} — {t.orderId}</option>
@@ -87,7 +87,7 @@ export default function Devoluciones({ devoluciones, onSolicitar, onSetMetodo, o
                 </select>
               </div>
               <div>
-                <label className="text-xs font-semibold block mb-2" style={{ color: "#2b6449" }}>Motivo de la devolución</label>
+                <label className="text-xs font-semibold block mb-2" style={{ color: "var(--tp-text-2)" }}>Motivo de la devolución</label>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-2 mb-3">
                   {[
                     "El evento fue cancelado",
@@ -101,9 +101,9 @@ export default function Devoluciones({ devoluciones, onSolicitar, onSetMetodo, o
                       onClick={() => setMotivo(m === "Otro" ? "otro" : m)}
                       className="p-3 rounded-xl border text-sm text-left transition-all"
                       style={{
-                        borderColor: motivo === (m === "Otro" ? "otro" : m) ? "#db3c8a" : "#f2c6ba",
-                        background: motivo === (m === "Otro" ? "otro" : m) ? "rgba(219,60,138,0.1)" : "#fff8f6",
-                        color: "#2b6449",
+                        borderColor: motivo === (m === "Otro" ? "otro" : m) ? "var(--tp-accent)" : "var(--tp-line)",
+                        background: motivo === (m === "Otro" ? "otro" : m) ? "color-mix(in srgb, var(--tp-accent) 10%, transparent)" : "var(--tp-bg)",
+                        color: "var(--tp-text-2)",
                       }}
                     >
                       {m}
@@ -116,16 +116,16 @@ export default function Devoluciones({ devoluciones, onSolicitar, onSetMetodo, o
                     onChange={(e) => setMotivoCustom(e.target.value)}
                     rows={2}
                     placeholder="Describí el motivo…"
-                    className="w-full px-4 py-3 rounded-xl text-sm outline-none resize-none text-[#00522d] placeholder-[#4a7260]"
-                    style={{ background: "#fff8f6", border: "1px solid #f2c6ba" }}
+                    className="w-full px-4 py-3 rounded-xl text-sm outline-none resize-none text-[var(--tp-text)] placeholder-[var(--tp-text-3)]"
+                    style={{ background: "var(--tp-bg)", border: "1px solid var(--tp-line)" }}
                   />
                 )}
               </div>
               <div className="flex gap-3">
-                <button onClick={handleSolicitar} className="px-5 py-2.5 rounded-xl text-sm font-semibold" style={{ background: "#db3c8a", color: "#fff8f6" }}>
+                <button onClick={handleSolicitar} className="px-5 py-2.5 rounded-xl text-sm font-semibold" style={{ background: "var(--tp-accent)", color: "var(--tp-on-accent)" }}>
                   Enviar solicitud
                 </button>
-                <button onClick={() => setShowForm(false)} className="px-5 py-2.5 rounded-xl text-sm" style={{ color: "#2b6449" }}>
+                <button onClick={() => setShowForm(false)} className="px-5 py-2.5 rounded-xl text-sm" style={{ color: "var(--tp-text-2)" }}>
                   Cancelar
                 </button>
               </div>
@@ -134,11 +134,11 @@ export default function Devoluciones({ devoluciones, onSolicitar, onSetMetodo, o
         )}
 
         {/* Devolutions list */}
-        <h2 className="font-semibold text-lg text-[#00522d] mb-4">Mis solicitudes</h2>
+        <h2 className="font-semibold text-lg text-[var(--tp-text)] mb-4">Mis solicitudes</h2>
         {devoluciones.length === 0 ? (
-          <div className="text-center py-16" style={{ color: "#4a7260" }}>
+          <div className="text-center py-16" style={{ color: "var(--tp-text-3)" }}>
             <p className="text-4xl mb-4">↩️</p>
-            <p className="text-lg text-[#00522d]">No tenés solicitudes de devolución</p>
+            <p className="text-lg text-[var(--tp-text)]">No tenés solicitudes de devolución</p>
             <p className="text-sm mt-2">Si necesitás devolver una entrada, usá el botón de arriba.</p>
           </div>
         ) : (
@@ -146,11 +146,11 @@ export default function Devoluciones({ devoluciones, onSolicitar, onSetMetodo, o
             {devoluciones.map((d) => {
               const st = estadoStyle[d.estado];
               return (
-                <div key={d.id} className="p-5 rounded-2xl border" style={{ background: "#fce5df", borderColor: "#f2c6ba" }}>
+                <div key={d.id} className="p-5 rounded-2xl border" style={{ background: "var(--tp-surface)", borderColor: "var(--tp-line)" }}>
                   <div className="flex items-start justify-between mb-4">
                     <div>
-                      <h3 className="font-semibold text-[#00522d]">{d.productoNombre}</h3>
-                      <p className="text-xs mt-1 font-mono" style={{ color: "#4a7260" }}>{d.id} · {d.ventaId}</p>
+                      <h3 className="font-semibold text-[var(--tp-text)]">{d.productoNombre}</h3>
+                      <p className="text-xs mt-1 font-mono" style={{ color: "var(--tp-text-3)" }}>{d.id} · {d.ventaId}</p>
                     </div>
                     <span className="px-2 py-1 rounded-full text-xs font-semibold flex-shrink-0 ml-3" style={{ background: st.bg, color: st.color }}>
                       {st.label}
@@ -158,26 +158,26 @@ export default function Devoluciones({ devoluciones, onSolicitar, onSetMetodo, o
                   </div>
 
                   <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4">
-                    <div className="p-3 rounded-xl" style={{ background: "#fff8f6" }}>
-                      <p className="text-xs mb-1" style={{ color: "#4a7260" }}>Motivo</p>
-                      <p className="text-xs text-[#00522d] leading-snug">{d.motivo}</p>
+                    <div className="p-3 rounded-xl" style={{ background: "var(--tp-bg)" }}>
+                      <p className="text-xs mb-1" style={{ color: "var(--tp-text-3)" }}>Motivo</p>
+                      <p className="text-xs text-[var(--tp-text)] leading-snug">{d.motivo}</p>
                     </div>
-                    <div className="p-3 rounded-xl" style={{ background: "#fff8f6" }}>
-                      <p className="text-xs mb-1" style={{ color: "#4a7260" }}>Solicitado</p>
-                      <p className="text-xs text-[#00522d]">{d.fechaSolicitud}</p>
+                    <div className="p-3 rounded-xl" style={{ background: "var(--tp-bg)" }}>
+                      <p className="text-xs mb-1" style={{ color: "var(--tp-text-3)" }}>Solicitado</p>
+                      <p className="text-xs text-[var(--tp-text)]">{d.fechaSolicitud}</p>
                     </div>
-                    <div className="p-3 rounded-xl" style={{ background: "#fff8f6" }}>
-                      <p className="text-xs mb-1" style={{ color: "#4a7260" }}>Método</p>
-                      <p className="text-xs text-[#00522d]">{d.metodo ? metodosLabel[d.metodo] : "Sin definir"}</p>
+                    <div className="p-3 rounded-xl" style={{ background: "var(--tp-bg)" }}>
+                      <p className="text-xs mb-1" style={{ color: "var(--tp-text-3)" }}>Método</p>
+                      <p className="text-xs text-[var(--tp-text)]">{d.metodo ? metodosLabel[d.metodo] : "Sin definir"}</p>
                     </div>
-                    <div className="p-3 rounded-xl" style={{ background: "#fff8f6" }}>
-                      <p className="text-xs mb-1" style={{ color: "#4a7260" }}>Resolución</p>
-                      <p className="text-xs text-[#00522d]">{d.fechaResolucion || "Pendiente"}</p>
+                    <div className="p-3 rounded-xl" style={{ background: "var(--tp-bg)" }}>
+                      <p className="text-xs mb-1" style={{ color: "var(--tp-text-3)" }}>Resolución</p>
+                      <p className="text-xs text-[var(--tp-text)]">{d.fechaResolucion || "Pendiente"}</p>
                     </div>
                   </div>
 
                   {d.motivoResolucion && (
-                    <div className="px-4 py-3 rounded-xl mb-4 text-sm" style={{ background: d.estado === "aceptada" ? "rgba(0,82,45,0.1)" : "rgba(180,35,24,0.1)", color: d.estado === "aceptada" ? "#00522d" : "#b42318", border: `1px solid ${d.estado === "aceptada" ? "#00522d30" : "#b4231830"}` }}>
+                    <div className="px-4 py-3 rounded-xl mb-4 text-sm" style={{ background: d.estado === "aceptada" ? "color-mix(in srgb, var(--tp-text) 10%, transparent)" : "color-mix(in srgb, var(--tp-danger) 10%, transparent)", color: d.estado === "aceptada" ? "var(--tp-text)" : "var(--tp-danger)", border: `1px solid ${d.estado === "aceptada" ? "color-mix(in srgb, var(--tp-text) 19%, transparent)" : "color-mix(in srgb, var(--tp-danger) 19%, transparent)"}` }}>
                       {d.motivoResolucion}
                     </div>
                   )}
@@ -188,7 +188,7 @@ export default function Devoluciones({ devoluciones, onSolicitar, onSetMetodo, o
                       <button
                         onClick={() => { setSelectedDevId(d.id); setShowMetodoModal(true); }}
                         className="px-4 py-2 rounded-xl text-xs font-semibold"
-                        style={{ background: "rgba(219,60,138,0.2)", color: "#db3c8a", border: "1px solid rgba(219,60,138,0.3)" }}
+                        style={{ background: "var(--tp-surface)", color: "var(--tp-text)", border: "1px solid color-mix(in srgb, var(--tp-accent) 30%, transparent)" }}
                       >
                         Elegir método de devolución
                       </button>
@@ -197,12 +197,12 @@ export default function Devoluciones({ devoluciones, onSolicitar, onSetMetodo, o
                       <button
                         onClick={() => { setSelectedDevId(d.id); setShowResolverModal(true); }}
                         className="px-4 py-2 rounded-xl text-xs font-semibold"
-                        style={{ background: "rgba(219,60,138,0.2)", color: "#db3c8a", border: "1px solid rgba(219,60,138,0.3)" }}
+                        style={{ background: "var(--tp-surface)", color: "var(--tp-text)", border: "1px solid color-mix(in srgb, var(--tp-accent) 30%, transparent)" }}
                       >
                         Resolver (admin)
                       </button>
                     )}
-                    <span className="px-4 py-2 rounded-xl text-xs" style={{ color: "#4a7260" }}>
+                    <span className="px-4 py-2 rounded-xl text-xs" style={{ color: "var(--tp-text-3)" }}>
                       Estado: <span style={{ color: st.color }}>{d.estado}</span>
                     </span>
                   </div>
@@ -214,10 +214,10 @@ export default function Devoluciones({ devoluciones, onSolicitar, onSetMetodo, o
 
         {/* Metodo modal */}
         {showMetodoModal && selectedDev && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center px-4" style={{ background: "rgba(0,82,45,0.35)" }}>
-            <div className="w-full max-w-md rounded-2xl border p-6 animate-fade-in" style={{ background: "#fce5df", borderColor: "#f2c6ba" }}>
-              <h3 className="font-display mb-2" style={{ fontSize: 36, lineHeight: 0.88, color: "#db3c8a" }}>¿Cómo querés el reintegro?</h3>
-              <p className="text-sm mb-6" style={{ color: "#2b6449" }}>Elegí cómo querés recibir tu devolución</p>
+          <div className="fixed inset-0 z-50 flex items-center justify-center px-4" style={{ background: "var(--tp-backdrop)" }}>
+            <div className="w-full max-w-md rounded-2xl border p-6 animate-fade-in" style={{ background: "var(--tp-surface)", borderColor: "var(--tp-line)" }}>
+              <h3 className="font-display mb-2" style={{ fontSize: 36, lineHeight: 0.88, color: "var(--tp-display)" }}>¿Cómo querés el reintegro?</h3>
+              <p className="text-sm mb-6" style={{ color: "var(--tp-text-2)" }}>Elegí cómo querés recibir tu devolución</p>
               <div className="space-y-3 mb-6">
                 {[
                   { id: "creditos", label: "Créditos TicketPass", desc: "Acreditación inmediata para usar en futuros eventos", icon: "⚡" },
@@ -227,55 +227,55 @@ export default function Devoluciones({ devoluciones, onSolicitar, onSetMetodo, o
                   <button
                     key={m.id}
                     onClick={() => { onSetMetodo(selectedDev.id, m.id as "creditos" | "reintegro" | "cambio"); setShowMetodoModal(false); }}
-                    className="w-full p-4 rounded-xl border text-left transition-all hover:border-[#db3c8a]"
-                    style={{ borderColor: "#f2c6ba", background: "#fff8f6" }}
+                    className="w-full p-4 rounded-xl border text-left transition-all hover:border-[var(--tp-accent)]"
+                    style={{ borderColor: "var(--tp-line)", background: "var(--tp-bg)" }}
                   >
                     <div className="flex items-center gap-3">
                       <span className="text-xl">{m.icon}</span>
                       <div>
-                        <p className="text-sm font-semibold text-[#00522d]">{m.label}</p>
-                        <p className="text-xs mt-0.5" style={{ color: "#4a7260" }}>{m.desc}</p>
+                        <p className="text-sm font-semibold text-[var(--tp-text)]">{m.label}</p>
+                        <p className="text-xs mt-0.5" style={{ color: "var(--tp-text-3)" }}>{m.desc}</p>
                       </div>
                     </div>
                   </button>
                 ))}
               </div>
-              <button onClick={() => setShowMetodoModal(false)} className="w-full py-2 text-sm" style={{ color: "#4a7260" }}>Cancelar</button>
+              <button onClick={() => setShowMetodoModal(false)} className="w-full py-2 text-sm" style={{ color: "var(--tp-text-3)" }}>Cancelar</button>
             </div>
           </div>
         )}
 
         {/* Resolver modal */}
         {showResolverModal && selectedDev && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center px-4" style={{ background: "rgba(0,82,45,0.35)" }}>
-            <div className="w-full max-w-md rounded-2xl border p-6 animate-fade-in" style={{ background: "#fce5df", borderColor: "#f2c6ba" }}>
-              <h3 className="font-display mb-2" style={{ fontSize: 36, lineHeight: 0.88, color: "#db3c8a" }}>Resolver solicitud (administrador)</h3>
-              <p className="text-sm mb-4" style={{ color: "#2b6449" }}>ID: <span className="font-mono" style={{ color: "#db3c8a" }}>{selectedDev.id}</span></p>
+          <div className="fixed inset-0 z-50 flex items-center justify-center px-4" style={{ background: "var(--tp-backdrop)" }}>
+            <div className="w-full max-w-md rounded-2xl border p-6 animate-fade-in" style={{ background: "var(--tp-surface)", borderColor: "var(--tp-line)" }}>
+              <h3 className="font-display mb-2" style={{ fontSize: 36, lineHeight: 0.88, color: "var(--tp-display)" }}>Resolver solicitud (administrador)</h3>
+              <p className="text-sm mb-4" style={{ color: "var(--tp-text-2)" }}>ID: <span className="font-mono" style={{ color: "var(--tp-accent)" }}>{selectedDev.id}</span></p>
               <textarea
                 value={resolverMotivo}
                 onChange={(e) => setResolverMotivo(e.target.value)}
                 rows={3}
                 placeholder="Motivo de la resolución…"
-                className="w-full px-4 py-3 rounded-xl text-sm outline-none resize-none text-[#00522d] placeholder-[#4a7260] mb-4"
-                style={{ background: "#fff8f6", border: "1px solid #f2c6ba" }}
+                className="w-full px-4 py-3 rounded-xl text-sm outline-none resize-none text-[var(--tp-text)] placeholder-[var(--tp-text-3)] mb-4"
+                style={{ background: "var(--tp-bg)", border: "1px solid var(--tp-line)" }}
               />
               <div className="flex gap-3">
                 <button
                   onClick={() => { onResolver(selectedDev.id, resolverMotivo, "aceptar"); setShowResolverModal(false); setResolverMotivo(""); }}
                   className="flex-1 py-3 rounded-xl font-semibold text-sm"
-                  style={{ background: "rgba(0,82,45,0.2)", color: "#00522d", border: "1px solid rgba(0,82,45,0.3)" }}
+                  style={{ background: "color-mix(in srgb, var(--tp-text) 20%, transparent)", color: "var(--tp-text)", border: "1px solid color-mix(in srgb, var(--tp-text) 30%, transparent)" }}
                 >
                   ✓ Aceptar devolución
                 </button>
                 <button
                   onClick={() => { onResolver(selectedDev.id, resolverMotivo, "rechazar"); setShowResolverModal(false); setResolverMotivo(""); }}
                   className="flex-1 py-3 rounded-xl font-semibold text-sm"
-                  style={{ background: "rgba(180,35,24,0.2)", color: "#b42318", border: "1px solid rgba(180,35,24,0.3)" }}
+                  style={{ background: "color-mix(in srgb, var(--tp-danger) 20%, transparent)", color: "var(--tp-danger)", border: "1px solid color-mix(in srgb, var(--tp-danger) 30%, transparent)" }}
                 >
                   ✗ Rechazar
                 </button>
               </div>
-              <button onClick={() => setShowResolverModal(false)} className="w-full py-2 text-sm mt-2" style={{ color: "#4a7260" }}>Cancelar</button>
+              <button onClick={() => setShowResolverModal(false)} className="w-full py-2 text-sm mt-2" style={{ color: "var(--tp-text-3)" }}>Cancelar</button>
             </div>
           </div>
         )}

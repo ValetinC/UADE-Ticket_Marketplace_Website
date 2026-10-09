@@ -29,7 +29,7 @@ function Stars({ rating, interactive = false, onSet }: { rating: number; interac
           width="18"
           height="18"
           viewBox="0 0 20 20"
-          fill={s <= (interactive ? (hover || rating) : Math.round(rating)) ? "#db3c8a" : "#f2c6ba"}
+          style={{ fill: s <= (interactive ? (hover || rating) : Math.round(rating)) ? "var(--tp-accent)" : "var(--tp-line)" }}
           className={interactive ? "cursor-pointer" : ""}
           onMouseEnter={() => interactive && setHover(s)}
           onMouseLeave={() => interactive && setHover(0)}
@@ -65,13 +65,13 @@ export default function EventDetail({ eventId, onNavigate, onAddToCart, reviews,
       .finally(() => setLoading(false));
   }, [eventId]);
 
-  if (loading) return <div className="min-h-screen flex items-center justify-center text-[#00522d]">Cargando evento...</div>;
+  if (loading) return <div className="min-h-screen flex items-center justify-center text-[var(--tp-text)]">Cargando evento...</div>;
 
   if (!event) return (
-    <div className="min-h-screen flex items-center justify-center" style={{ background: "#fff8f6" }}>
+    <div className="min-h-screen flex items-center justify-center" style={{ background: "var(--tp-bg)" }}>
       <div className="text-center">
-        <p className="text-[#00522d] text-xl mb-4">Evento no encontrado</p>
-        <button onClick={() => onNavigate("events")} style={{ color: "#db3c8a" }}>← Volver a eventos</button>
+        <p className="text-[var(--tp-text)] text-xl mb-4">Evento no encontrado</p>
+        <button onClick={() => onNavigate("events")} style={{ color: "var(--tp-accent)" }}>← Volver a eventos</button>
       </div>
     </div>
   );
@@ -114,24 +114,24 @@ export default function EventDetail({ eventId, onNavigate, onAddToCart, reviews,
   }
 
   return (
-    <div className="min-h-screen" style={{ background: "#fff8f6", color: "#00522d" }}>
+    <div className="min-h-screen" style={{ background: "var(--tp-bg)", color: "var(--tp-text)" }}>
       {/* Portada: el titulo es la imagen principal */}
       <div className="max-w-[1440px] mx-auto px-5 md:px-10 pt-32 pb-14">
         <button
           type="button"
           onClick={() => onNavigate("events")}
           className="bg-transparent border-0 cursor-pointer text-base font-medium hover:underline mb-14"
-          style={{ color: "#00522d", textDecorationColor: "#db3c8a" }}
+          style={{ color: "var(--tp-text)", textDecorationColor: "var(--tp-accent)" }}
         >
           ← Todos los eventos
         </button>
         <p className="text-sm font-medium uppercase tracking-[0.08em] mb-5">
           {finalizado ? "Evento finalizado" : "Próximo evento"} · {ev.date} · {ev.time}
         </p>
-        <h1 className="font-display m-0" style={{ fontSize: "clamp(72px, 11vw, 180px)", lineHeight: 0.85, color: finalizado ? "#e878b2" : "#db3c8a" }}>
+        <h1 className="font-display m-0" style={{ fontSize: "clamp(72px, 11vw, 180px)", lineHeight: 0.85, color: finalizado ? "var(--tp-accent-2)" : "var(--tp-display)" }}>
           {ev.title}
         </h1>
-        <p className="font-display mt-3 mb-0" style={{ fontSize: "clamp(36px, 4.5vw, 64px)", lineHeight: 0.9, color: "#f29ebd" }}>
+        <p className="font-display mt-3 mb-0" style={{ fontSize: "clamp(36px, 4.5vw, 64px)", lineHeight: 0.9, color: "var(--tp-echo)" }}>
           {ev.artist}
         </p>
       </div>
@@ -149,23 +149,23 @@ export default function EventDetail({ eventId, onNavigate, onAddToCart, reviews,
           <div className="lg:col-span-2">
             <div className="mb-10 flex flex-wrap gap-2.5">
               {ev.tags.map((t) => (
-                <span key={t} className="rounded-full px-4 py-1.5 text-[13px] font-medium" style={{ background: "#fce5df" }}>{t}</span>
+                <span key={t} className="rounded-full px-4 py-1.5 text-[13px] font-medium" style={{ background: "var(--tp-surface)" }}>{t}</span>
               ))}
-              <span className="rounded-full px-4 py-1.5 text-[13px] font-medium" style={{ background: "#fce5df" }}>{ev.venue}, {ev.city}</span>
-              <span className="rounded-full px-4 py-1.5 text-[13px] font-medium" style={{ background: "#fce5df" }}>★ {ev.rating} · {ev.reviewCount} reseñas</span>
+              <span className="rounded-full px-4 py-1.5 text-[13px] font-medium" style={{ background: "var(--tp-surface)" }}>{ev.venue}, {ev.city}</span>
+              <span className="rounded-full px-4 py-1.5 text-[13px] font-medium" style={{ background: "var(--tp-surface)" }}>★ {ev.rating} · {ev.reviewCount} reseñas</span>
             </div>
 
             {/* Tabs */}
-            <div className="flex gap-6 mb-8" style={{ borderBottom: "2px solid #fce5df" }}>
+            <div className="flex gap-6 mb-8" style={{ borderBottom: "2px solid var(--tp-surface)" }}>
               {(["info", "resenas"] as const).map((t) => (
                 <button
                   key={t}
                   onClick={() => setTab(t)}
                   className="py-3 text-lg font-bold relative bg-transparent border-0 cursor-pointer"
-                  style={{ color: tab === t ? "#db3c8a" : "#00522d" }}
+                  style={{ color: tab === t ? "var(--tp-accent)" : "var(--tp-text)" }}
                 >
                   {t === "info" ? "Información" : `Reseñas (${eventReviews.length})`}
-                  {tab === t && <div className="absolute bottom-0 left-0 right-0 h-0.5 rounded-t" style={{ background: "#db3c8a" }} />}
+                  {tab === t && <div className="absolute bottom-0 left-0 right-0 h-0.5 rounded-t" style={{ background: "var(--tp-accent)" }} />}
                 </button>
               ))}
             </div>
@@ -180,9 +180,9 @@ export default function EventDetail({ eventId, onNavigate, onAddToCart, reviews,
                     { label: "Disponibles", value: `${ev.stock} entradas` },
                     { label: "Ciudad", value: ev.city },
                   ].map((d) => (
-                    <div key={d.label} className="p-4 rounded-xl" style={{ background: "#fce5df", border: "1px solid #f2c6ba" }}>
-                      <p className="text-xs mb-1" style={{ color: "#4a7260" }}>{d.label}</p>
-                      <p className="text-sm font-semibold text-[#00522d]">{d.value}</p>
+                    <div key={d.label} className="p-4 rounded-xl" style={{ background: "var(--tp-surface)", border: "1px solid var(--tp-line)" }}>
+                      <p className="text-xs mb-1" style={{ color: "var(--tp-text-3)" }}>{d.label}</p>
+                      <p className="text-sm font-semibold text-[var(--tp-text)]">{d.value}</p>
                     </div>
                   ))}
                 </div>
@@ -190,36 +190,36 @@ export default function EventDetail({ eventId, onNavigate, onAddToCart, reviews,
             ) : (
               <div>
                 <div className="flex items-center justify-between mb-6">
-                  <p className="text-sm" style={{ color: "#2b6449" }}>{eventReviews.length} reseñas verificadas</p>
+                  <p className="text-sm" style={{ color: "var(--tp-text-2)" }}>{eventReviews.length} reseñas verificadas</p>
                   <button
                     onClick={() => setShowReviewForm(!showReviewForm)}
                     className="px-4 py-2 rounded-xl text-sm font-semibold"
-                    style={{ background: "rgba(219,60,138,0.2)", color: "#db3c8a", border: "1px solid rgba(219,60,138,0.3)" }}
+                    style={{ background: "var(--tp-surface)", color: "var(--tp-text)", border: "1px solid color-mix(in srgb, var(--tp-accent) 30%, transparent)" }}
                   >
                     + Escribir reseña
                   </button>
                 </div>
 
                 {showReviewForm && (
-                  <div className="mb-6 p-5 rounded-2xl border animate-fade-in" style={{ background: "#fce5df", borderColor: "#f2c6ba" }}>
-                    <h4 className="font-semibold text-[#00522d] mb-4">Tu reseña</h4>
+                  <div className="mb-6 p-5 rounded-2xl border animate-fade-in" style={{ background: "var(--tp-surface)", borderColor: "var(--tp-line)" }}>
+                    <h4 className="font-semibold text-[var(--tp-text)] mb-4">Tu reseña</h4>
                     <div className="flex items-center gap-3 mb-4">
                       <Stars rating={newRating} interactive onSet={setNewRating} />
-                      <span className="text-sm" style={{ color: "#2b6449" }}>{newRating}/5</span>
+                      <span className="text-sm" style={{ color: "var(--tp-text-2)" }}>{newRating}/5</span>
                     </div>
                     <textarea
                       value={newComment}
                       onChange={(e) => setNewComment(e.target.value)}
                       placeholder="Compartí tu experiencia con este evento…"
                       rows={3}
-                      className="w-full px-4 py-3 rounded-xl text-sm outline-none resize-none text-[#00522d] placeholder-[#4a7260]"
-                      style={{ background: "#fff8f6", border: "1px solid #f2c6ba" }}
+                      className="w-full px-4 py-3 rounded-xl text-sm outline-none resize-none text-[var(--tp-text)] placeholder-[var(--tp-text-3)]"
+                      style={{ background: "var(--tp-bg)", border: "1px solid var(--tp-line)" }}
                     />
                     <div className="flex gap-3 mt-3">
-                      <button onClick={handleSubmitReview} className="px-4 py-2 rounded-xl text-sm font-semibold" style={{ background: "#db3c8a", color: "#fff8f6" }}>
+                      <button onClick={handleSubmitReview} className="px-4 py-2 rounded-xl text-sm font-semibold" style={{ background: "var(--tp-accent)", color: "var(--tp-on-accent)" }}>
                         Publicar reseña
                       </button>
-                      <button onClick={() => setShowReviewForm(false)} className="px-4 py-2 rounded-xl text-sm" style={{ color: "#2b6449" }}>
+                      <button onClick={() => setShowReviewForm(false)} className="px-4 py-2 rounded-xl text-sm" style={{ color: "var(--tp-text-2)" }}>
                         Cancelar
                       </button>
                     </div>
@@ -228,27 +228,27 @@ export default function EventDetail({ eventId, onNavigate, onAddToCart, reviews,
 
                 <div className="space-y-4">
                   {eventReviews.length === 0 ? (
-                    <p className="text-center py-12" style={{ color: "#4a7260" }}>Todavía no hay reseñas para este evento.</p>
+                    <p className="text-center py-12" style={{ color: "var(--tp-text-3)" }}>Todavía no hay reseñas para este evento.</p>
                   ) : eventReviews.map((r) => (
-                    <div key={r.id} className="p-5 rounded-2xl border" style={{ background: "#fce5df", borderColor: "#f2c6ba" }}>
+                    <div key={r.id} className="p-5 rounded-2xl border" style={{ background: "var(--tp-surface)", borderColor: "var(--tp-line)" }}>
                       <div className="flex items-start justify-between mb-3">
                         <div className="flex items-center gap-3">
-                          <div className="w-9 h-9 rounded-full flex items-center justify-center text-sm font-bold" style={{ background: "#db3c8a", color: "#fff8f6" }}>
+                          <div className="w-9 h-9 rounded-full flex items-center justify-center text-sm font-bold" style={{ background: "var(--tp-accent)", color: "var(--tp-on-accent)" }}>
                             {r.usuarioNombre.charAt(0)}
                           </div>
                           <div>
-                            <p className="text-sm font-semibold text-[#00522d]">{r.usuarioNombre}</p>
-                            <p className="text-xs" style={{ color: "#4a7260" }}>{r.fecha}</p>
+                            <p className="text-sm font-semibold text-[var(--tp-text)]">{r.usuarioNombre}</p>
+                            <p className="text-xs" style={{ color: "var(--tp-text-3)" }}>{r.fecha}</p>
                           </div>
                         </div>
                         <Stars rating={r.rating} />
                       </div>
-                      <p className="text-sm leading-relaxed" style={{ color: "#2b6449" }}>{r.comentario}</p>
+                      <p className="text-sm leading-relaxed" style={{ color: "var(--tp-text-2)" }}>{r.comentario}</p>
                       <div className="flex items-center gap-4 mt-3">
-                        <button className="flex items-center gap-1.5 text-xs transition-colors hover:text-[#00522d]" style={{ color: "#4a7260" }}>
+                        <button className="flex items-center gap-1.5 text-xs transition-colors hover:text-[var(--tp-text)]" style={{ color: "var(--tp-text-3)" }}>
                           👍 Útil ({r.likes})
                         </button>
-                        <button className="text-xs transition-colors hover:text-[#b42318]" style={{ color: "#4a7260" }}>
+                        <button className="text-xs transition-colors hover:text-[var(--tp-danger)]" style={{ color: "var(--tp-text-3)" }}>
                           Reportar
                         </button>
                       </div>
@@ -261,34 +261,34 @@ export default function EventDetail({ eventId, onNavigate, onAddToCart, reviews,
 
           {/* Ticket purchase sidebar */}
           <div className="lg:col-span-1">
-            <div className="sticky top-24 rounded-2xl border p-6" style={{ background: "#fce5df", borderColor: "#f2c6ba" }}>
+            <div className="sticky top-24 rounded-2xl border p-6" style={{ background: "var(--tp-surface)", borderColor: "var(--tp-line)" }}>
               {finalizado ? (
                 <>
-                  <span className="inline-block mb-4 px-2 py-0.5 rounded-full text-xs font-semibold" style={{ background: "rgba(0,82,45,0.25)", color: "#2b6449" }}>
+                  <span className="inline-block mb-4 px-2 py-0.5 rounded-full text-xs font-semibold" style={{ background: "var(--tp-surface)", color: "var(--tp-text)", border: "1px solid var(--tp-line)" }}>
                     Evento finalizado
                   </span>
-                  <h3 className="font-display mb-3" style={{ fontSize: 46, lineHeight: 0.9, color: "#e878b2" }}>Este evento ya se realizó</h3>
-                  <p className="text-sm mb-6" style={{ color: "#2b6449" }}>
+                  <h3 className="font-display mb-3" style={{ fontSize: 46, lineHeight: 0.9, color: "var(--tp-accent-2)" }}>Este evento ya se realizó</h3>
+                  <p className="text-sm mb-6" style={{ color: "var(--tp-text-2)" }}>
                     Fue el {ev.date} a las {ev.time}. Ya no hay entradas a la venta, pero podés leer lo que opinaron quienes fueron.
                   </p>
                   <button
                     onClick={() => setTab("resenas")}
                     className="w-full py-4 rounded-xl font-bold text-base mb-3"
-                    style={{ background: "#db3c8a", color: "#fff8f6" }}
+                    style={{ background: "var(--tp-accent)", color: "var(--tp-on-accent)" }}
                   >
                     Ver reseñas
                   </button>
-                  <button onClick={() => onNavigate("events")} className="w-full py-2 text-sm" style={{ color: "#4a7260" }}>
+                  <button onClick={() => onNavigate("events")} className="w-full py-2 text-sm" style={{ color: "var(--tp-text-3)" }}>
                     ← Ver próximos eventos
                   </button>
                 </>
               ) : (
               <>
-              <h3 className="font-display mb-6" style={{ fontSize: 46, lineHeight: 0.9, color: "#db3c8a" }}>Elegí tus entradas</h3>
+              <h3 className="font-display mb-6" style={{ fontSize: 46, lineHeight: 0.9, color: "var(--tp-display)" }}>Elegí tus entradas</h3>
 
               {/* Section selector */}
               <div className="mb-5">
-                <p className="text-xs font-semibold mb-3" style={{ color: "#2b6449" }}>Sector</p>
+                <p className="text-xs font-semibold mb-3" style={{ color: "var(--tp-text-2)" }}>Sector</p>
                 <div className="space-y-2">
                   {sections.map((s) => (
                     <button
@@ -296,17 +296,17 @@ export default function EventDetail({ eventId, onNavigate, onAddToCart, reviews,
                       onClick={() => setSelectedSection(s.id)}
                       className="w-full p-3 rounded-xl border text-left transition-all duration-200"
                       style={{
-                        borderColor: selectedSection === s.id ? "#db3c8a" : "#f2c6ba",
-                        background: selectedSection === s.id ? "rgba(219,60,138,0.1)" : "#fff8f6",
+                        borderColor: selectedSection === s.id ? "var(--tp-accent)" : "var(--tp-line)",
+                        background: selectedSection === s.id ? "var(--tp-bg)" : "var(--tp-bg)", borderWidth: 2,
                       }}
                     >
                       <div className="flex items-center justify-between">
-                        <span className="text-sm font-medium text-[#00522d]">{s.label}</span>
-                        <span className="text-sm font-bold" style={{ color: "#db3c8a" }}>
+                        <span className="text-sm font-medium text-[var(--tp-text)]">{s.label}</span>
+                        <span className="text-sm font-bold" style={{ color: "var(--tp-accent)" }}>
                           ${Math.round(ev.price * s.price).toLocaleString("es-AR")}
                         </span>
                       </div>
-                      <p className="text-xs mt-0.5" style={{ color: "#4a7260" }}>{s.desc}</p>
+                      <p className="text-xs mt-0.5" style={{ color: "var(--tp-text-3)" }}>{s.desc}</p>
                     </button>
                   ))}
                 </div>
@@ -314,40 +314,40 @@ export default function EventDetail({ eventId, onNavigate, onAddToCart, reviews,
 
               {/* Quantity */}
               <div className="mb-6">
-                <p className="text-xs font-semibold mb-3" style={{ color: "#2b6449" }}>Cantidad</p>
+                <p className="text-xs font-semibold mb-3" style={{ color: "var(--tp-text-2)" }}>Cantidad</p>
                 <div className="flex items-center gap-4">
                   <button
                     onClick={() => setQty(Math.max(1, qty - 1))}
                     className="w-9 h-9 rounded-lg text-lg font-bold transition-colors"
-                    style={{ background: "#fff8f6", border: "1px solid #f2c6ba", color: "#2b6449" }}
+                    style={{ background: "var(--tp-bg)", border: "1px solid var(--tp-line)", color: "var(--tp-text-2)" }}
                   >
                     −
                   </button>
-                  <span className="text-xl font-bold text-[#00522d] w-6 text-center">{qty}</span>
+                  <span className="text-xl font-bold text-[var(--tp-text)] w-6 text-center">{qty}</span>
                   <button
                     onClick={() => setQty(Math.min(8, qty + 1))}
                     className="w-9 h-9 rounded-lg text-lg font-bold transition-colors"
-                    style={{ background: "#fff8f6", border: "1px solid #f2c6ba", color: "#2b6449" }}
+                    style={{ background: "var(--tp-bg)", border: "1px solid var(--tp-line)", color: "var(--tp-text-2)" }}
                   >
                     +
                   </button>
-                  <span className="text-xs ml-2" style={{ color: "#4a7260" }}>máx. 8 por persona</span>
+                  <span className="text-xs ml-2" style={{ color: "var(--tp-text-3)" }}>máx. 8 por persona</span>
                 </div>
               </div>
 
               {/* Total */}
-              <div className="mb-6 p-4 rounded-xl" style={{ background: "#fff8f6", border: "1px solid #f2c6ba" }}>
+              <div className="mb-6 p-4 rounded-xl" style={{ background: "var(--tp-bg)", border: "1px solid var(--tp-line)" }}>
                 <div className="flex justify-between text-sm mb-2">
-                  <span style={{ color: "#2b6449" }}>{qty}x {sec.label}</span>
-                  <span className="text-[#00522d]">${(ticketPrice * qty).toLocaleString("es-AR")}</span>
+                  <span style={{ color: "var(--tp-text-2)" }}>{qty}x {sec.label}</span>
+                  <span className="text-[var(--tp-text)]">${(ticketPrice * qty).toLocaleString("es-AR")}</span>
                 </div>
                 <div className="flex justify-between text-sm mb-2">
-                  <span style={{ color: "#2b6449" }}>Cargo por servicio</span>
-                  <span className="text-[#00522d]">${Math.round(total * 0.08).toLocaleString("es-AR")}</span>
+                  <span style={{ color: "var(--tp-text-2)" }}>Cargo por servicio</span>
+                  <span className="text-[var(--tp-text)]">${Math.round(total * 0.08).toLocaleString("es-AR")}</span>
                 </div>
-                <div className="border-t pt-2 mt-2 flex justify-between" style={{ borderColor: "#f2c6ba" }}>
-                  <span className="font-semibold text-[#00522d]">Total</span>
-                  <span className="font-bold text-lg" style={{ color: "#db3c8a" }}>${Math.round(total * 1.08).toLocaleString("es-AR")}</span>
+                <div className="border-t pt-2 mt-2 flex justify-between" style={{ borderColor: "var(--tp-line)" }}>
+                  <span className="font-semibold text-[var(--tp-text)]">Total</span>
+                  <span className="font-bold text-lg" style={{ color: "var(--tp-accent)" }}>${Math.round(total * 1.08).toLocaleString("es-AR")}</span>
                 </div>
               </div>
 
@@ -355,14 +355,14 @@ export default function EventDetail({ eventId, onNavigate, onAddToCart, reviews,
                 onClick={handleAddToCart}
                 className="w-full py-4 rounded-xl font-bold text-base transition-all duration-200"
                 style={{
-                  background: addedToCart ? "#00522d" : "#db3c8a",
-                  color: "#fff8f6",
+                  background: addedToCart ? "var(--tp-text)" : "var(--tp-accent)",
+                  color: "var(--tp-bg)",
                 }}
               >
                 {addedToCart ? "✓ Agregado al carrito" : "Agregar al carrito"}
               </button>
 
-              <p className="text-xs text-center mt-3" style={{ color: "#4a7260" }}>
+              <p className="text-xs text-center mt-3" style={{ color: "var(--tp-text-3)" }}>
                 Compra segura · Garantía de devolución
               </p>
               </>

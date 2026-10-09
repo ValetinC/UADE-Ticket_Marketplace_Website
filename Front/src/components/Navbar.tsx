@@ -1,6 +1,8 @@
 import { useState } from "react";
 import type { Page } from "../types";
 import type { Notification } from "../types";
+import type { Tema } from "../tema";
+import BotonTema from "./BotonTema";
 
 interface Props {
   currentPage: Page;
@@ -9,11 +11,13 @@ interface Props {
   notifications: Notification[];
   onMarkNotificationsRead: () => void;
   inicial: string;
+  tema: Tema;
+  onCambiarTema: () => void;
 }
 
-const CIRCULO = { width: 50, height: 50, borderRadius: 9999, background: "#db3c8a", color: "#fff8f6" } as const;
+const CIRCULO = { width: 50, height: 50, borderRadius: 9999, background: "var(--tp-accent)", color: "var(--tp-on-accent)" } as const;
 
-export default function Navbar({ currentPage, onNavigate, cartCount, notifications, onMarkNotificationsRead, inicial }: Props) {
+export default function Navbar({ currentPage, onNavigate, cartCount, notifications, onMarkNotificationsRead, inicial, tema, onCambiarTema }: Props) {
   const [showNotifications, setShowNotifications] = useState(false);
   const [showMenu, setShowMenu] = useState(false);
   const unread = notifications.filter((n) => !n.leida).length;
@@ -27,7 +31,7 @@ export default function Navbar({ currentPage, onNavigate, cartCount, notificatio
   ];
 
   return (
-    <header className="fixed top-0 left-0 right-0 z-50" style={{ background: "#fff8f6", borderBottom: "2px solid #fce5df" }}>
+    <header className="fixed top-0 left-0 right-0 z-50" style={{ background: "var(--tp-bg)", borderBottom: "2px solid var(--tp-surface)" }}>
       <div className="max-w-[1440px] mx-auto px-5 md:px-10 flex items-center justify-between gap-6 h-20">
         <div className="flex items-center gap-8 min-w-0">
           {/* Marca: el circulo rosa con el rayo */}
@@ -47,7 +51,7 @@ export default function Navbar({ currentPage, onNavigate, cartCount, notificatio
                   onClick={() => onNavigate(item.page)}
                   aria-current={activa ? "page" : undefined}
                   className="bg-transparent border-0 cursor-pointer text-base font-medium hover:underline"
-                  style={{ color: "#00522d", textDecoration: activa ? "underline" : undefined, textDecorationColor: "#db3c8a", textDecorationThickness: 2, textUnderlineOffset: 6 }}
+                  style={{ color: "var(--tp-text)", textDecorationLine: activa ? "underline" : undefined, textDecorationColor: "var(--tp-accent)", textDecorationThickness: 2, textUnderlineOffset: 6 }}
                 >
                   {item.label}
                 </button>
@@ -57,40 +61,42 @@ export default function Navbar({ currentPage, onNavigate, cartCount, notificatio
         </div>
 
         <div className="flex items-center gap-3">
+          <BotonTema tema={tema} onCambiar={onCambiarTema} />
+
           {/* Notificaciones */}
           <div className="relative">
             <button
               type="button"
               aria-label={unread > 0 ? `Notificaciones, ${unread} sin leer` : "Notificaciones"}
               onClick={() => { setShowNotifications(!showNotifications); setShowMenu(false); }}
-              className="relative w-11 h-11 flex items-center justify-center bg-transparent border-0 cursor-pointer hover:text-[#db3c8a]"
-              style={{ color: showNotifications ? "#db3c8a" : "#00522d" }}
+              className="relative w-11 h-11 flex items-center justify-center bg-transparent border-0 cursor-pointer hover:text-[var(--tp-accent)]"
+              style={{ color: showNotifications ? "var(--tp-accent)" : "var(--tp-text)" }}
             >
               <svg width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.6" viewBox="0 0 24 24" aria-hidden="true">
                 <path strokeLinecap="round" strokeLinejoin="round" d="M14.857 17.082a23.848 23.848 0 005.454-1.31A8.967 8.967 0 0118 9.75V9A6 6 0 006 9v.75a8.967 8.967 0 01-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 01-5.714 0m5.714 0a3 3 0 11-5.714 0" />
               </svg>
               {unread > 0 && (
-                <span className="absolute top-0.5 right-0.5 min-w-5 h-5 px-1 rounded-full flex items-center justify-center font-bold" style={{ background: "#db3c8a", color: "#fff8f6", fontSize: 11 }}>
+                <span className="absolute top-0.5 right-0.5 min-w-5 h-5 px-1 rounded-full flex items-center justify-center font-bold" style={{ background: "var(--tp-accent)", color: "var(--tp-on-accent)", fontSize: 11 }}>
                   {unread}
                 </span>
               )}
             </button>
 
             {showNotifications && (
-              <div className="absolute right-0 top-14 w-80 rounded-[20px] overflow-hidden" style={{ background: "#fce5df", border: "2px solid #f2c6ba" }}>
-                <div className="flex items-center justify-between px-5 py-4" style={{ borderBottom: "2px solid #f2c6ba" }}>
-                  <span className="font-display text-2xl" style={{ color: "#db3c8a" }}>Notificaciones</span>
-                  <button type="button" onClick={onMarkNotificationsRead} className="text-sm font-medium bg-transparent border-0 cursor-pointer hover:underline" style={{ color: "#00522d" }}>Marcar leídas</button>
+              <div className="absolute right-0 top-14 w-80 rounded-[20px] overflow-hidden" style={{ background: "var(--tp-surface)", border: "2px solid var(--tp-line)" }}>
+                <div className="flex items-center justify-between px-5 py-4" style={{ borderBottom: "2px solid var(--tp-line)" }}>
+                  <span className="font-display text-2xl" style={{ color: "var(--tp-display)" }}>Notificaciones</span>
+                  <button type="button" onClick={onMarkNotificationsRead} className="text-sm font-medium bg-transparent border-0 cursor-pointer hover:underline" style={{ color: "var(--tp-text)" }}>Marcar leídas</button>
                 </div>
                 <div className="max-h-72 overflow-y-auto">
                   {notifications.map((n) => (
-                    <div key={n.id} className="px-5 py-3 flex gap-3" style={{ borderBottom: "1px solid #f2c6ba", background: n.leida ? "transparent" : "#fff8f6" }}>
+                    <div key={n.id} className="px-5 py-3 flex gap-3" style={{ borderBottom: "1px solid var(--tp-line)", background: n.leida ? "transparent" : "var(--tp-bg)" }}>
                       <div className="flex-1 min-w-0">
-                        <p className="text-sm font-bold truncate" style={{ color: "#00522d" }}>{n.titulo}</p>
-                        <p className="text-sm mt-0.5 leading-snug" style={{ color: "#2b6449" }}>{n.mensaje}</p>
-                        <p className="text-xs mt-1" style={{ color: "#4a7260" }}>{n.fecha}</p>
+                        <p className="text-sm font-bold truncate" style={{ color: "var(--tp-text)" }}>{n.titulo}</p>
+                        <p className="text-sm mt-0.5 leading-snug" style={{ color: "var(--tp-text-2)" }}>{n.mensaje}</p>
+                        <p className="text-xs mt-1" style={{ color: "var(--tp-text-3)" }}>{n.fecha}</p>
                       </div>
-                      {!n.leida && <span className="w-2.5 h-2.5 rounded-full mt-1.5 shrink-0" style={{ background: "#db3c8a" }} aria-label="Sin leer" />}
+                      {!n.leida && <span className="w-2.5 h-2.5 rounded-full mt-1.5 shrink-0" style={{ background: "var(--tp-accent)" }} aria-label="Sin leer" />}
                     </div>
                   ))}
                 </div>
@@ -103,14 +109,14 @@ export default function Navbar({ currentPage, onNavigate, cartCount, notificatio
             type="button"
             aria-label={cartCount > 0 ? `Carrito, ${cartCount} entradas` : "Carrito"}
             onClick={() => { onNavigate("cart"); setShowNotifications(false); }}
-            className="relative w-11 h-11 flex items-center justify-center bg-transparent border-0 cursor-pointer hover:text-[#db3c8a]"
-            style={{ color: currentPage === "cart" ? "#db3c8a" : "#00522d" }}
+            className="relative w-11 h-11 flex items-center justify-center bg-transparent border-0 cursor-pointer hover:text-[var(--tp-accent)]"
+            style={{ color: currentPage === "cart" ? "var(--tp-accent)" : "var(--tp-text)" }}
           >
             <svg width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.6" viewBox="0 0 24 24" aria-hidden="true">
               <path strokeLinecap="round" strokeLinejoin="round" d="M2.25 3h1.386c.51 0 .955.343 1.087.835l.383 1.437M7.5 14.25a3 3 0 00-3 3h15.75m-12.75-3h11.218c1.121-2.3 2.1-4.684 2.924-7.138a60.114 60.114 0 00-16.536-1.84M7.5 14.25L5.106 5.272M6 20.25a.75.75 0 11-1.5 0 .75.75 0 011.5 0zm12.75 0a.75.75 0 11-1.5 0 .75.75 0 011.5 0z" />
             </svg>
             {cartCount > 0 && (
-              <span className="absolute top-0.5 right-0.5 min-w-5 h-5 px-1 rounded-full flex items-center justify-center font-bold" style={{ background: "#db3c8a", color: "#fff8f6", fontSize: 11 }}>
+              <span className="absolute top-0.5 right-0.5 min-w-5 h-5 px-1 rounded-full flex items-center justify-center font-bold" style={{ background: "var(--tp-accent)", color: "var(--tp-on-accent)", fontSize: 11 }}>
                 {cartCount}
               </span>
             )}
@@ -133,7 +139,7 @@ export default function Navbar({ currentPage, onNavigate, cartCount, notificatio
             aria-label="Abrir menú"
             aria-expanded={showMenu}
             className="lg:hidden w-11 h-11 flex items-center justify-center bg-transparent border-0 cursor-pointer"
-            style={{ color: "#00522d" }}
+            style={{ color: "var(--tp-text)" }}
             onClick={() => setShowMenu(!showMenu)}
           >
             <svg width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" viewBox="0 0 24 24" aria-hidden="true">
@@ -144,14 +150,14 @@ export default function Navbar({ currentPage, onNavigate, cartCount, notificatio
       </div>
 
       {showMenu && (
-        <nav aria-label="Principal" className="lg:hidden px-5 pb-6 flex flex-col" style={{ background: "#fff8f6" }}>
+        <nav aria-label="Principal" className="lg:hidden px-5 pb-6 flex flex-col" style={{ background: "var(--tp-bg)" }}>
           {navItems.map((item) => (
             <button
               key={item.page}
               type="button"
               onClick={() => { onNavigate(item.page); setShowMenu(false); }}
               className="text-left py-3 font-display text-4xl bg-transparent border-0 cursor-pointer"
-              style={{ color: currentPage === item.page ? "#db3c8a" : "#f29ebd", borderBottom: "2px solid #fce5df" }}
+              style={{ color: currentPage === item.page ? "var(--tp-accent)" : "var(--tp-echo)", borderBottom: "2px solid var(--tp-surface)" }}
             >
               {item.label}
             </button>

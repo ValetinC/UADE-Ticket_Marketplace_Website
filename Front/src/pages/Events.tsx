@@ -41,11 +41,11 @@ export default function Events({ onNavigate }: Props) {
   if (sortBy === "fecha") pasados.reverse();
 
   return (
-    <div className="min-h-screen pt-40 pb-28" style={{ background: "#fff8f6", color: "#00522d" }}>
+    <div className="min-h-screen pt-40 pb-28" style={{ background: "var(--tp-bg)", color: "var(--tp-text)" }}>
       <div className="max-w-[1440px] mx-auto px-5 md:px-10">
         <p className={`${etiqueta} mb-5`}>Cartelera completa</p>
-        <h1 className="font-display m-0" style={{ fontSize: "clamp(88px, 13vw, 200px)", lineHeight: 0.82, color: "#db3c8a" }}>Eventos</h1>
-        <p className="font-display mt-2 mb-0" style={{ fontSize: "clamp(44px, 5.5vw, 80px)", lineHeight: 0.85, color: "#f29ebd" }}>
+        <h1 className="font-display m-0" style={{ fontSize: "clamp(88px, 13vw, 200px)", lineHeight: 0.82, color: "var(--tp-display)" }}>Eventos</h1>
+        <p className="font-display mt-2 mb-0" style={{ fontSize: "clamp(44px, 5.5vw, 80px)", lineHeight: 0.85, color: "var(--tp-echo)" }}>
           {proximos.length} por venir
         </p>
 
@@ -58,8 +58,8 @@ export default function Events({ onNavigate }: Props) {
               placeholder="Evento, artista o lugar"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="w-full px-4 py-3.5 rounded-[10px] text-base outline-none focus:border-[#db3c8a]"
-              style={{ background: "#fff8f6", border: "2px solid #f2c6ba", color: "#00522d" }}
+              className="w-full px-4 py-3.5 rounded-[10px] text-base outline-none focus:border-[var(--tp-accent)]"
+              style={{ background: "var(--tp-bg)", border: "2px solid var(--tp-line)", color: "var(--tp-text)" }}
             />
           </label>
           <label className="flex flex-col gap-2" style={{ flex: "1 1 220px" }}>
@@ -68,7 +68,7 @@ export default function Events({ onNavigate }: Props) {
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value)}
               className="px-4 py-3.5 rounded-[10px] text-base outline-none"
-              style={{ background: "#fff8f6", border: "2px solid #f2c6ba", color: "#00522d" }}
+              style={{ background: "var(--tp-bg)", border: "2px solid var(--tp-line)", color: "var(--tp-text)" }}
             >
               <option value="fecha">Por fecha</option>
               <option value="precio-asc">Menor precio</option>
@@ -88,7 +88,7 @@ export default function Events({ onNavigate }: Props) {
                 aria-pressed={activa}
                 onClick={() => setSelectedCat(c)}
                 className="px-[18px] py-2.5 rounded-full text-sm font-medium border-0 cursor-pointer"
-                style={{ background: activa ? "#00522d" : "#fce5df", color: activa ? "#fff8f6" : "#00522d" }}
+                style={{ background: activa ? "var(--tp-text)" : "var(--tp-surface)", color: activa ? "var(--tp-bg)" : "var(--tp-text)" }}
               >
                 {c}
               </button>
@@ -97,8 +97,8 @@ export default function Events({ onNavigate }: Props) {
         </div>
 
         {proximos.length === 0 ? (
-          <div className="py-20 border-t-2" style={{ borderColor: "#fce5df" }}>
-            <p className="font-display m-0" style={{ fontSize: "clamp(48px, 5vw, 80px)", color: "#f29ebd" }}>Sin resultados</p>
+          <div className="py-20 border-t-2" style={{ borderColor: "var(--tp-surface)" }}>
+            <p className="font-display m-0" style={{ fontSize: "clamp(48px, 5vw, 80px)", color: "var(--tp-echo)" }}>Sin resultados</p>
             <p className="mt-4 text-lg">No hay próximos eventos que coincidan. Probá con otra búsqueda o categoría.</p>
           </div>
         ) : (
@@ -108,7 +108,7 @@ export default function Events({ onNavigate }: Props) {
         {pasados.length > 0 && (
           <section aria-labelledby="titulo-pasados" className="mt-28">
             <p className={`${etiqueta} mb-4`}>Ya sucedieron · sin entradas a la venta</p>
-            <h2 id="titulo-pasados" className="font-display m-0 mb-10" style={{ fontSize: "clamp(72px, 8vw, 130px)", lineHeight: 0.82, color: "#f29ebd" }}>Pasados</h2>
+            <h2 id="titulo-pasados" className="font-display m-0 mb-10" style={{ fontSize: "clamp(72px, 8vw, 130px)", lineHeight: 0.82, color: "var(--tp-echo)" }}>Pasados</h2>
             <ListaEventos eventos={pasados} pasados onNavigate={onNavigate} />
           </section>
         )}

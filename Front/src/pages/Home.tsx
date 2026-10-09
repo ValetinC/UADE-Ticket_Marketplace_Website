@@ -39,25 +39,25 @@ export default function Home({ onNavigate }: Props) {
   const featured = proximos[0];
   const rest = proximos.slice(1);
 
-  if (!featured) return <div className="min-h-screen pt-32 px-10 font-display text-6xl" style={{ color: "#f29ebd" }}>Cargando eventos…</div>;
+  if (!featured) return <div className="min-h-screen pt-32 px-10 font-display text-6xl" style={{ color: "var(--tp-echo)" }}>Cargando eventos…</div>;
 
   return (
-    <div className="min-h-screen" style={{ background: "#fff8f6", color: "#00522d" }}>
+    <div className="min-h-screen" style={{ background: "var(--tp-bg)", color: "var(--tp-text)" }}>
       <div className="max-w-[1440px] mx-auto px-5 md:px-10">
         {/* Portada tipografica */}
         <section className="pt-40 pb-16">
           <p className={`${etiqueta} mb-5`}>Entradas para lo que viene · Buenos Aires</p>
-          <h1 className="font-display m-0" style={{ fontSize: "clamp(88px, 15.5vw, 230px)", lineHeight: 0.82, color: "#db3c8a" }}>
+          <h1 className="font-display m-0" style={{ fontSize: "clamp(88px, 15.5vw, 230px)", lineHeight: 0.82, color: "var(--tp-display)" }}>
             Tu próxima<br />noche
           </h1>
-          <p className="font-display mt-2 mb-0" style={{ fontSize: "clamp(56px, 9vw, 130px)", lineHeight: 0.82, color: "#f29ebd" }} aria-hidden="true">
+          <p className="font-display mt-2 mb-0" style={{ fontSize: "clamp(56px, 9vw, 130px)", lineHeight: 0.82, color: "var(--tp-echo)" }} aria-hidden="true">
             empieza acá
           </p>
           <div className="flex flex-wrap items-end gap-x-16 gap-y-6 mt-14">
             <p className="m-0 text-xl leading-snug max-w-[46ch]">
               Recitales, fútbol, teatro y festivales. Elegís el sector, pagás y tus entradas aparecen al instante en tu cuenta, con su QR.
             </p>
-            <button type="button" onClick={() => onNavigate("events")} className="bg-transparent border-0 cursor-pointer text-base font-bold hover:underline" style={{ color: "#00522d", textDecorationColor: "#db3c8a" }}>
+            <button type="button" onClick={() => onNavigate("events")} className="bg-transparent border-0 cursor-pointer text-base font-bold hover:underline" style={{ color: "var(--tp-text)", textDecorationColor: "var(--tp-accent)" }}>
               Ver los {proximos.length} próximos eventos →
             </button>
           </div>
@@ -67,25 +67,25 @@ export default function Home({ onNavigate }: Props) {
         <section aria-labelledby="destacado" className="py-16 grid gap-16 items-end" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 520px), 1fr))" }}>
           <div>
             <p className={`${etiqueta} mb-4`}>Lo más cercano · {fechaLarga(featured.date)}</p>
-            <h2 id="destacado" className="font-display m-0" style={{ fontSize: "clamp(64px, 8vw, 130px)", lineHeight: 0.85, color: "#db3c8a" }}>
+            <h2 id="destacado" className="font-display m-0" style={{ fontSize: "clamp(64px, 8vw, 130px)", lineHeight: 0.85, color: "var(--tp-display)" }}>
               {featured.title}
             </h2>
             <p className="mt-8 mb-0 text-xl leading-snug max-w-[40ch]">{featured.artist}. {featured.description}</p>
             <div className="flex flex-wrap gap-2.5 mt-6">
-              <span className="rounded-full px-4 py-1.5 text-[13px] font-medium" style={{ background: "#fce5df" }}>{categoryLabel[featured.category]}</span>
-              <span className="rounded-full px-4 py-1.5 text-[13px] font-medium" style={{ background: "#fce5df" }}>{featured.venue} · {featured.time}</span>
-              <span className="rounded-full px-4 py-1.5 text-[13px] font-medium" style={{ background: "#fce5df" }}>★ {featured.rating} · {featured.reviewCount} reseñas</span>
+              <span className="rounded-full px-4 py-1.5 text-[13px] font-medium" style={{ background: "var(--tp-surface)" }}>{categoryLabel[featured.category]}</span>
+              <span className="rounded-full px-4 py-1.5 text-[13px] font-medium" style={{ background: "var(--tp-surface)" }}>{featured.venue} · {featured.time}</span>
+              <span className="rounded-full px-4 py-1.5 text-[13px] font-medium" style={{ background: "var(--tp-surface)" }}>★ {featured.rating} · {featured.reviewCount} reseñas</span>
             </div>
             <div className="flex flex-wrap items-center gap-7 mt-10">
               <button
                 type="button"
                 onClick={() => onNavigate("event-detail", featured.id)}
                 className="border-0 cursor-pointer rounded-[10px] px-7 py-4 text-xl font-bold hover:opacity-90"
-                style={{ background: "#db3c8a", color: "#fff8f6" }}
+                style={{ background: "var(--tp-accent)", color: "var(--tp-on-accent)" }}
               >
                 Entradas desde ${featured.price.toLocaleString("es-AR")}
               </button>
-              <button type="button" onClick={() => onNavigate("event-detail", featured.id)} className="bg-transparent border-0 cursor-pointer text-base font-medium hover:underline" style={{ color: "#00522d", textDecorationColor: "#db3c8a" }}>
+              <button type="button" onClick={() => onNavigate("event-detail", featured.id)} className="bg-transparent border-0 cursor-pointer text-base font-medium hover:underline" style={{ color: "var(--tp-text)", textDecorationColor: "var(--tp-accent)" }}>
                 Ver detalle →
               </button>
             </div>
@@ -103,9 +103,9 @@ export default function Home({ onNavigate }: Props) {
           <div className="flex flex-wrap items-end justify-between gap-6 mb-10">
             <div>
               <p className={`${etiqueta} mb-4`}>Cartelera · {rest.length} eventos más</p>
-              <h2 id="titulo-proximos" className="font-display m-0" style={{ fontSize: "clamp(72px, 8vw, 130px)", lineHeight: 0.82, color: "#db3c8a" }}>Próximos</h2>
+              <h2 id="titulo-proximos" className="font-display m-0" style={{ fontSize: "clamp(72px, 8vw, 130px)", lineHeight: 0.82, color: "var(--tp-display)" }}>Próximos</h2>
             </div>
-            <button type="button" onClick={() => onNavigate("events")} className="bg-transparent border-0 cursor-pointer text-base font-bold hover:underline" style={{ color: "#00522d", textDecorationColor: "#db3c8a" }}>
+            <button type="button" onClick={() => onNavigate("events")} className="bg-transparent border-0 cursor-pointer text-base font-bold hover:underline" style={{ color: "var(--tp-text)", textDecorationColor: "var(--tp-accent)" }}>
               Buscar y filtrar eventos →
             </button>
           </div>
@@ -114,12 +114,12 @@ export default function Home({ onNavigate }: Props) {
 
       </div>
 
-      <footer style={{ borderTop: "2px solid #fce5df" }} className="overflow-hidden">
+      <footer style={{ borderTop: "2px solid var(--tp-surface)" }} className="overflow-hidden">
         <div className="max-w-[1440px] mx-auto px-5 md:px-10 pt-10 flex flex-wrap justify-between gap-5 text-sm">
           <span>Compra segura · Precio final calculado al pagar · Entradas con QR</span>
           <span>TicketPass · Trabajo práctico UADE · Grupo 8</span>
         </div>
-        <p aria-hidden="true" className="font-display m-0 mt-8 px-5 md:px-10 whitespace-nowrap" style={{ fontSize: "clamp(90px, 19vw, 280px)", lineHeight: 0.8, color: "#fce5df", marginBottom: "-0.12em" }}>
+        <p aria-hidden="true" className="font-display m-0 mt-8 px-5 md:px-10 whitespace-nowrap" style={{ fontSize: "clamp(90px, 19vw, 280px)", lineHeight: 0.8, color: "var(--tp-surface)", marginBottom: "-0.12em" }}>
           TicketPass
         </p>
       </footer>
