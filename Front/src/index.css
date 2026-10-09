@@ -1,25 +1,23 @@
-@import url('https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,700;0,9..144,900;1,9..144,700&display=swap');
-@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap');
-@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Anton&family=Familjen+Grotesk:wght@400;500;700&display=swap');
 @import 'tailwindcss';
 
+/* Estilo editorial: crema calido, rosa labial para los titulos y verde bosque para el texto.
+   Anton y Familjen Grotesk reemplazan a Beni y Clash Grotesk (no son gratuitas). */
 @theme {
-  --font-display: 'Fraunces', serif;
-  --font-sans: 'Outfit', sans-serif;
-  --font-mono: 'JetBrains Mono', monospace;
+  --font-display: 'Anton', 'Familjen Grotesk', sans-serif;
+  --font-sans: 'Familjen Grotesk', system-ui, sans-serif;
+  --font-mono: 'Familjen Grotesk', system-ui, sans-serif;
 
-  --color-bg: #080810;
-  --color-surface: #0f0f1a;
-  --color-card: #13131f;
-  --color-border: #1e1e32;
-  --color-violet: #7c3aed;
-  --color-violet-bright: #a855f7;
-  --color-neon: #c4b5fd;
-  --color-gold: #f59e0b;
-  --color-emerald: #10b981;
-  --color-rose: #f43f5e;
-  --color-muted: #4a4a6a;
-  --color-subtle: #9090b0;
+  --color-chalk: #fff8f6;      /* fondo de pagina */
+  --color-blush: #fce5df;      /* superficies suaves, etiquetas */
+  --color-line: #f2c6ba;       /* bordes y divisores */
+  --color-lipstick: #db3c8a;   /* titulos, botones principales */
+  --color-bubblegum: #f29ebd;  /* titulos "eco", acentos suaves */
+  --color-cotton: #e878b2;     /* superficie de acento */
+  --color-forest: #00522d;     /* texto */
+  --color-forest-2: #2b6449;   /* texto secundario */
+  --color-forest-3: #4a7260;   /* texto atenuado */
+  --color-danger: #b42318;     /* errores */
 }
 
 * {
@@ -30,23 +28,34 @@
 }
 
 body {
-  background-color: #080810;
-  color: #e8e8f8;
-  font-family: 'Outfit', sans-serif;
+  background-color: #fff8f6;
+  color: #00522d;
+  font-family: 'Familjen Grotesk', system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
 }
 
+/* Titulos: condensada, mayusculas e interlineado apretado */
 .font-display {
-  font-family: 'Fraunces', serif;
+  font-family: 'Anton', 'Familjen Grotesk', sans-serif;
+  font-weight: 400 !important;
+  text-transform: uppercase;
+  line-height: 0.9;
+  letter-spacing: 0;
 }
 
+/* Sin tipografia monoespaciada: numeros alineados con la de texto */
 .font-mono {
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'Familjen Grotesk', system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
 }
 
-@keyframes pulse-glow {
-  0%, 100% { box-shadow: 0 0 20px rgba(124, 58, 237, 0.3); }
-  50% { box-shadow: 0 0 40px rgba(124, 58, 237, 0.6); }
+input::placeholder,
+textarea::placeholder {
+  color: #4a7260;
+}
+
+a:hover {
+  text-decoration-color: #db3c8a;
 }
 
 @keyframes fade-in {
@@ -58,13 +67,14 @@ body {
   animation: fade-in 0.4s ease-out forwards;
 }
 
+/* El estilo es plano: sin brillos ni sombras */
 .glow-violet {
-  animation: pulse-glow 3s ease-in-out infinite;
+  animation: none;
 }
 
 .ticket-clip {
   clip-path: polygon(0 0, 100% 0, 100% 40%, 97% 50%, 100% 60%, 100% 100%, 0 100%, 0 60%, 3% 50%, 0 40%);
 }
 
-.star-filled { color: #f59e0b; }
-.star-empty { color: #2a2a40; }
+.star-filled { color: #db3c8a; }
+.star-empty { color: #f2c6ba; }

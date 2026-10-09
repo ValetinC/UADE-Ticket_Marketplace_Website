@@ -27,9 +27,9 @@ interface Entrada {
 }
 
 const statusStyle: Record<string, { label: string; color: string; bg: string }> = {
-  activo: { label: "Activo", color: "#10b981", bg: "rgba(16,185,129,0.15)" },
-  usado: { label: "Finalizado", color: "#9090b0", bg: "rgba(74,74,106,0.2)" },
-  devuelto: { label: "Devuelto", color: "#f43f5e", bg: "rgba(244,63,94,0.15)" },
+  activo: { label: "Activo", color: "#00522d", bg: "rgba(0,82,45,0.15)" },
+  usado: { label: "Finalizado", color: "#2b6449", bg: "rgba(0,82,45,0.2)" },
+  devuelto: { label: "Devuelto", color: "#b42318", bg: "rgba(180,35,24,0.15)" },
 };
 
 function agruparPorEvento(tickets: Ticket[]): GrupoEvento[] {
@@ -74,12 +74,12 @@ function EventoCard({ grupo, onNavigate }: { grupo: GrupoEvento; onNavigate: (pa
   const totalPagado = grupo.compras.reduce((s, c) => s + c.price, 0);
 
   return (
-    <div className="rounded-2xl border overflow-hidden" style={{ background: "#13131f", borderColor: "#1e1e32" }}>
+    <div className="rounded-2xl border overflow-hidden" style={{ background: "#fce5df", borderColor: "#f2c6ba" }}>
       <div className="p-5">
         <div className="flex items-start justify-between mb-4">
           <div>
-            <h3 className="font-display font-bold text-lg text-white leading-tight">{grupo.eventTitle}</h3>
-            <p className="text-sm mt-1" style={{ color: "#9090b0" }}>{grupo.venue}</p>
+            <h3 className="font-display leading-tight" style={{ fontSize: 40, lineHeight: 0.88, color: "#db3c8a" }}>{grupo.eventTitle}</h3>
+            <p className="text-sm mt-1" style={{ color: "#2b6449" }}>{grupo.venue}</p>
           </div>
           <span className="px-2 py-1 rounded-full text-xs font-semibold flex-shrink-0 ml-3" style={{ background: st.bg, color: st.color }}>
             {st.label}
@@ -87,49 +87,49 @@ function EventoCard({ grupo, onNavigate }: { grupo: GrupoEvento; onNavigate: (pa
         </div>
 
         <div className="grid grid-cols-3 gap-3 mb-4">
-          <div className="p-3 rounded-xl" style={{ background: "#080810" }}>
-            <p className="text-xs mb-1" style={{ color: "#4a4a6a" }}>Fecha</p>
-            <p className="text-xs font-semibold text-white">{grupo.eventDate}{grupo.eventTime && ` · ${grupo.eventTime}`}</p>
+          <div className="p-3 rounded-xl" style={{ background: "#fff8f6" }}>
+            <p className="text-xs mb-1" style={{ color: "#4a7260" }}>Fecha</p>
+            <p className="text-xs font-semibold text-[#00522d]">{grupo.eventDate}{grupo.eventTime && ` · ${grupo.eventTime}`}</p>
           </div>
-          <div className="p-3 rounded-xl" style={{ background: "#080810" }}>
-            <p className="text-xs mb-1" style={{ color: "#4a4a6a" }}>Sector</p>
-            <p className="text-xs font-semibold text-white">{resumenSectores(grupo.compras)}</p>
+          <div className="p-3 rounded-xl" style={{ background: "#fff8f6" }}>
+            <p className="text-xs mb-1" style={{ color: "#4a7260" }}>Sector</p>
+            <p className="text-xs font-semibold text-[#00522d]">{resumenSectores(grupo.compras)}</p>
           </div>
-          <div className="p-3 rounded-xl" style={{ background: "#080810" }}>
-            <p className="text-xs mb-1" style={{ color: "#4a4a6a" }}>Entradas</p>
-            <p className="text-xs font-semibold text-white">{entradas.length}</p>
+          <div className="p-3 rounded-xl" style={{ background: "#fff8f6" }}>
+            <p className="text-xs mb-1" style={{ color: "#4a7260" }}>Entradas</p>
+            <p className="text-xs font-semibold text-[#00522d]">{entradas.length}</p>
           </div>
         </div>
 
-        <div className="border-t pt-4 space-y-3" style={{ borderColor: "#1e1e32" }}>
+        <div className="border-t pt-4 space-y-3" style={{ borderColor: "#f2c6ba" }}>
           {grupo.compras.map((c) => (
             <div key={c.id} className="flex items-start justify-between gap-4">
               <div className="min-w-0">
-                <p className="text-xs" style={{ color: "#9090b0" }}>
+                <p className="text-xs" style={{ color: "#2b6449" }}>
                   Compra {c.orderId} · {c.purchaseDate} · {c.section} · {c.quantity ?? 1} {(c.quantity ?? 1) === 1 ? "entrada" : "entradas"}
                 </p>
-                {c.paymentRef && <p className="font-mono text-xs text-white break-all">Ref. {c.paymentRef}</p>}
+                {c.paymentRef && <p className="font-mono text-xs text-[#00522d] break-all">Ref. {c.paymentRef}</p>}
               </div>
-              <p className={`text-white flex-shrink-0 ${grupo.compras.length === 1 ? "font-bold" : "text-sm"}`}>${c.price.toLocaleString("es-AR")}</p>
+              <p className={`text-[#00522d] flex-shrink-0 ${grupo.compras.length === 1 ? "font-bold" : "text-sm"}`}>${c.price.toLocaleString("es-AR")}</p>
             </div>
           ))}
           {grupo.compras.length > 1 && (
-            <div className="flex justify-between border-t pt-3" style={{ borderColor: "#1e1e32" }}>
-              <p className="text-xs" style={{ color: "#4a4a6a" }}>Total pagado</p>
-              <p className="font-bold text-white">${totalPagado.toLocaleString("es-AR")}</p>
+            <div className="flex justify-between border-t pt-3" style={{ borderColor: "#f2c6ba" }}>
+              <p className="text-xs" style={{ color: "#4a7260" }}>Total pagado</p>
+              <p className="font-bold text-[#00522d]">${totalPagado.toLocaleString("es-AR")}</p>
             </div>
           )}
         </div>
       </div>
 
       {grupo.status === "activo" && verQr && entrada && (
-        <div className="border-t px-5 py-5 flex flex-col items-center gap-3" style={{ borderColor: "#1e1e32", background: "#0d0d18" }}>
+        <div className="border-t px-5 py-5 flex flex-col items-center gap-3" style={{ borderColor: "#f2c6ba", background: "#fff8f6" }}>
           {entradas.length > 1 && (
             <select
               value={entrada.codigo}
               onChange={(e) => setCodigoSeleccionado(e.target.value)}
-              className="w-full max-w-sm px-3 py-2 rounded-xl text-sm text-white outline-none"
-              style={{ background: "#13131f", border: "1px solid #1e1e32" }}
+              className="w-full max-w-sm px-3 py-2 rounded-xl text-sm text-[#00522d] outline-none"
+              style={{ background: "#fce5df", border: "1px solid #f2c6ba" }}
               aria-label="Elegí la entrada para ver su QR"
             >
               {entradas.map((e) => <option key={e.codigo} value={e.codigo}>{e.etiqueta}</option>)}
@@ -138,25 +138,25 @@ function EventoCard({ grupo, onNavigate }: { grupo: GrupoEvento; onNavigate: (pa
           <div className="p-3 rounded-xl" style={{ background: "#fff" }}>
             <QRCodeSVG value={entrada.valorQr} size={168} />
           </div>
-          <p className="text-xs text-center" style={{ color: "#9090b0" }}>{entrada.etiqueta}</p>
-          <p className="font-mono text-xs" style={{ color: "#a855f7" }}>{entrada.codigo}</p>
+          <p className="text-xs text-center" style={{ color: "#2b6449" }}>{entrada.etiqueta}</p>
+          <p className="font-mono text-xs" style={{ color: "#db3c8a" }}>{entrada.codigo}</p>
         </div>
       )}
 
       {grupo.status === "activo" && (
-        <div className="border-t px-5 py-3 flex items-center justify-between" style={{ borderColor: "#1e1e32", background: "rgba(124,58,237,0.05)" }}>
-          <button onClick={() => setVerQr((v) => !v)} className="text-sm font-semibold" style={{ color: "#a855f7" }}>
+        <div className="border-t px-5 py-3 flex items-center justify-between" style={{ borderColor: "#f2c6ba", background: "rgba(219,60,138,0.05)" }}>
+          <button onClick={() => setVerQr((v) => !v)} className="text-sm font-semibold" style={{ color: "#db3c8a" }}>
             {verQr ? "Ocultar QR" : entradas.length > 1 ? `Ver QR (${entradas.length} entradas)` : "Ver QR"}
           </button>
           <div className="flex gap-3">
             <button
               onClick={() => onNavigate("devoluciones")}
-              className="text-sm transition-colors hover:text-rose-400"
-              style={{ color: "#4a4a6a" }}
+              className="text-sm transition-colors hover:text-[#b42318]"
+              style={{ color: "#4a7260" }}
             >
               Solicitar devolución
             </button>
-            <button className="text-sm" style={{ color: "#4a4a6a" }}>
+            <button className="text-sm" style={{ color: "#4a7260" }}>
               Transferir
             </button>
           </div>
@@ -173,24 +173,24 @@ export default function MisTickets({ tickets, error, onNavigate }: Props) {
   const historial = grupos.filter((g) => g.status !== "activo").sort((a, b) => b.eventDate.localeCompare(a.eventDate));
 
   return (
-    <div className="min-h-screen pt-24 pb-20" style={{ background: "#080810" }}>
+    <div className="min-h-screen pt-24 pb-20" style={{ background: "#fff8f6" }}>
       <div className="max-w-4xl mx-auto px-4">
-        <p className="text-sm font-semibold mb-2" style={{ color: "#a855f7" }}>Mi cuenta</p>
-        <h1 className="font-display font-black text-4xl md:text-5xl text-white mb-10">Mis Tickets</h1>
+        <p className="text-sm font-semibold mb-2" style={{ color: "#db3c8a" }}>Mi cuenta</p>
+        <h1 className="font-display mb-10" style={{ fontSize: "clamp(72px, 10vw, 160px)", lineHeight: 0.88, color: "#db3c8a" }}>Mis Tickets</h1>
 
         {error && (
-          <div className="mb-6 p-4 rounded-xl text-sm" style={{ background: "rgba(239,68,68,0.1)", border: "1px solid rgba(239,68,68,0.4)", color: "#fca5a5" }}>
+          <div className="mb-6 p-4 rounded-xl text-sm" style={{ background: "rgba(180,35,24,0.1)", border: "1px solid rgba(180,35,24,0.4)", color: "#b42318" }}>
             {error}
           </div>
         )}
         {tickets === null ? (
-          <p className="text-center py-24" style={{ color: "#9090b0" }}>Cargando tus tickets...</p>
+          <p className="text-center py-24" style={{ color: "#2b6449" }}>Cargando tus tickets...</p>
         ) : tickets.length === 0 ? (
           <div className="text-center py-24">
             <p className="text-6xl mb-6">🎟</p>
-            <h2 className="font-display font-bold text-2xl text-white mb-3">No tenés tickets todavía</h2>
-            <p className="mb-8" style={{ color: "#9090b0" }}>Explorá los eventos disponibles y comprá tus entradas.</p>
-            <button onClick={() => onNavigate("events")} className="px-8 py-4 rounded-xl font-bold" style={{ background: "linear-gradient(135deg, #7c3aed, #a855f7)", color: "#fff" }}>
+            <h2 className="font-display mb-3" style={{ fontSize: 44, lineHeight: 0.88, color: "#db3c8a" }}>No tenés tickets todavía</h2>
+            <p className="mb-8" style={{ color: "#2b6449" }}>Explorá los eventos disponibles y comprá tus entradas.</p>
+            <button onClick={() => onNavigate("events")} className="px-8 py-4 rounded-xl font-bold" style={{ background: "#db3c8a", color: "#fff8f6" }}>
               Ver eventos
             </button>
           </div>
@@ -198,7 +198,7 @@ export default function MisTickets({ tickets, error, onNavigate }: Props) {
           <>
             {activos.length > 0 && (
               <div className="mb-10">
-                <h2 className="font-semibold text-lg text-white mb-4">Próximos eventos</h2>
+                <h2 className="font-semibold text-lg text-[#00522d] mb-4">Próximos eventos</h2>
                 <div className="space-y-4">
                   {activos.map((g) => <EventoCard key={g.eventId} grupo={g} onNavigate={onNavigate} />)}
                 </div>
@@ -206,7 +206,7 @@ export default function MisTickets({ tickets, error, onNavigate }: Props) {
             )}
             {historial.length > 0 && (
               <div>
-                <h2 className="font-semibold text-lg mb-4" style={{ color: "#9090b0" }}>Historial</h2>
+                <h2 className="font-semibold text-lg mb-4" style={{ color: "#2b6449" }}>Historial</h2>
                 <div className="space-y-4">
                   {historial.map((g) => <EventoCard key={g.eventId} grupo={g} onNavigate={onNavigate} />)}
                 </div>

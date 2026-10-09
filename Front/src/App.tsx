@@ -187,8 +187,8 @@ export default function App() {
     <div
       className="min-h-screen"
       style={{
-        background: "#080810",
-        color: "#e8e8f8",
+        background: "#fff8f6",
+        color: "#00522d",
       }}
     >
       {!isAuthenticated ? (

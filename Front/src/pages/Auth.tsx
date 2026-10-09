@@ -69,293 +69,117 @@ export default function Auth({
     setConfirmPassword("");
   }
 
+  const etiqueta = "block text-sm font-medium uppercase tracking-[0.08em] mb-2";
+  const campo = "w-full px-4 py-3.5 rounded-[10px] text-base outline-none focus:border-[#db3c8a]";
+  const estiloCampo = { background: "#fff8f6", border: "2px solid #f2c6ba", color: "#00522d" };
+
   return (
-    <main
-      className="min-h-screen flex items-center justify-center px-4 relative overflow-hidden"
-      style={{ background: "#080810" }}
-    >
-      {/* Background decoration */}
-      <div
-        className="absolute inset-0 pointer-events-none"
-        style={{
-          background:
-            "radial-gradient(circle at 50% 30%, rgba(124,58,237,0.16), transparent 45%)",
-        }}
-      />
-
-      <div
-        className="absolute w-96 h-96 rounded-full blur-3xl opacity-20 pointer-events-none"
-        style={{
-          background: "#7c3aed",
-          top: "-150px",
-          right: "-100px",
-        }}
-      />
-
-      <div
-        className="absolute w-80 h-80 rounded-full blur-3xl opacity-10 pointer-events-none"
-        style={{
-          background: "#a855f7",
-          bottom: "-150px",
-          left: "-100px",
-        }}
-      />
-
-      {/* Auth card */}
-      <section
-        className="relative w-full max-w-md rounded-3xl border p-8 md:p-10"
-        style={{
-          background: "rgba(15,15,26,0.96)",
-          borderColor: "#1e1e32",
-          boxShadow: "0 25px 80px rgba(0,0,0,0.55)",
-        }}
-      >
-        {/* Logo */}
-        <div className="flex flex-col items-center mb-8">
-          <div
-            className="w-12 h-12 rounded-xl flex items-center justify-center text-lg font-bold mb-4"
-            style={{
-              background:
-                "linear-gradient(135deg, #7c3aed, #a855f7)",
-              boxShadow: "0 0 30px rgba(124,58,237,0.35)",
-            }}
-          >
-            T
+    <main className="min-h-screen" style={{ background: "#fff8f6", color: "#00522d" }}>
+      <div className="max-w-[1440px] mx-auto px-5 md:px-10 py-10 min-h-screen flex flex-wrap items-center gap-x-20 gap-y-12">
+        {/* Portada tipografica */}
+        <div className="min-w-0" style={{ flex: "999 1 520px" }}>
+          <div className="flex items-center justify-center mb-14" style={{ width: 50, height: 50, borderRadius: 9999, background: "#db3c8a" }} aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#000000" strokeWidth="2" strokeLinejoin="round">
+              <path d="M13 2L4.5 13.5H11L10 22l8.5-11.5H12L13 2z" />
+            </svg>
           </div>
-
-          <h1 className="font-display font-black text-3xl text-white">
-            Tick<span style={{ color: "#a855f7" }}>et</span>Pass
+          <p className="text-sm font-medium uppercase tracking-[0.08em] mb-5">Entradas para lo que viene · Buenos Aires</p>
+          <h1 className="font-display m-0" style={{ fontSize: "clamp(80px, 12vw, 200px)", lineHeight: 0.82, color: "#db3c8a" }}>
+            TicketPass
           </h1>
-
-          <p
-            className="text-sm mt-2 text-center"
-            style={{ color: "#9090b0" }}
-          >
-            Tu plataforma para comprar y vender tickets
+          <p className="font-display mt-2 mb-0" style={{ fontSize: "clamp(44px, 5.5vw, 80px)", lineHeight: 0.85, color: "#f29ebd" }}>
+            Tu próxima noche
+          </p>
+          <p className="mt-10 mb-0 text-xl leading-snug max-w-[40ch]">
+            Recitales, fútbol, teatro y festivales. Comprá tus entradas y llevalas en el celular, con su QR.
           </p>
         </div>
 
-        {/* Tabs */}
-        <div
-          className="grid grid-cols-2 p-1 rounded-xl mb-7"
-          style={{ background: "#080810" }}
-        >
-          <button
-            type="button"
-            onClick={() => changeMode("login")}
-            className="py-2.5 rounded-lg text-sm font-semibold transition-all"
-            style={{
-              background:
-                mode === "login"
-                  ? "rgba(124,58,237,0.2)"
-                  : "transparent",
-              color: mode === "login" ? "#c4b5fd" : "#4a4a6a",
-            }}
-          >
-            Iniciar sesión
-          </button>
+        {/* Formulario */}
+        <section className="w-full rounded-[20px] p-[30px]" style={{ flex: "1 1 380px", maxWidth: 480, background: "#fce5df" }} aria-labelledby="titulo-form">
+          <div role="tablist" aria-label="Ingresar o registrarse" className="flex gap-2 mb-8">
+            {(["login", "register"] as const).map((m) => (
+              <button
+                key={m}
+                type="button"
+                role="tab"
+                aria-selected={mode === m}
+                onClick={() => changeMode(m)}
+                className="px-[18px] py-2.5 rounded-full text-sm font-medium border-0 cursor-pointer"
+                style={{ background: mode === m ? "#00522d" : "#fff8f6", color: mode === m ? "#fff8f6" : "#00522d" }}
+              >
+                {m === "login" ? "Iniciar sesión" : "Registrarse"}
+              </button>
+            ))}
+          </div>
 
-          <button
-            type="button"
-            onClick={() => changeMode("register")}
-            className="py-2.5 rounded-lg text-sm font-semibold transition-all"
-            style={{
-              background:
-                mode === "register"
-                  ? "rgba(124,58,237,0.2)"
-                  : "transparent",
-              color: mode === "register" ? "#c4b5fd" : "#4a4a6a",
-            }}
-          >
-            Registrarse
-          </button>
-        </div>
-
-        {/* Title */}
-        <div className="mb-6">
-          <h2 className="font-display font-bold text-2xl text-white">
-            {mode === "login"
-              ? "Bienvenido nuevamente"
-              : "Crear una cuenta"}
+          <h2 id="titulo-form" className="font-display m-0" style={{ fontSize: 46, lineHeight: 0.9, color: "#db3c8a" }}>
+            {mode === "login" ? "Bienvenido de nuevo" : "Creá tu cuenta"}
           </h2>
-
-          <p
-            className="text-sm mt-1"
-            style={{ color: "#9090b0" }}
-          >
-            {mode === "login"
-              ? "Ingresá para continuar con tus compras."
-              : "Registrate para comprar y vender tickets."}
-          </p>
-        </div>
-
-        <form onSubmit={handleSubmit} className="space-y-5">
-
-          {/* Nombre */}
-          {mode === "register" && (
-            <div>
-              <label
-                className="block text-sm font-medium mb-2"
-                style={{ color: "#c4b5fd" }}
-              >
-                Nombre completo
-              </label>
-
-              <input
-                type="text"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                placeholder="Valentin Caselli"
-                className="w-full px-4 py-3 rounded-xl outline-none transition-all"
-                style={{
-                  background: "#080810",
-                  border: "1px solid #1e1e32",
-                  color: "#fff",
-                }}
-              />
-            </div>
-          )}
-
-          {/* Email */}
-          <div>
-            <label
-              className="block text-sm font-medium mb-2"
-              style={{ color: "#c4b5fd" }}
-            >
-              Correo electrónico
-            </label>
-
-            <input
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="tu@email.com"
-              className="w-full px-4 py-3 rounded-xl outline-none transition-all"
-              style={{
-                background: "#080810",
-                border: "1px solid #1e1e32",
-                color: "#fff",
-              }}
-            />
-          </div>
-
-          {/* Password */}
-          <div>
-            <div className="flex justify-between items-center mb-2">
-              <label
-                className="text-sm font-medium"
-                style={{ color: "#c4b5fd" }}
-              >
-                Contraseña
-              </label>
-
-              {mode === "login" && (
-                <button
-                  type="button"
-                  className="text-xs"
-                  style={{ color: "#a855f7" }}
-                >
-                  ¿Olvidaste tu contraseña?
-                </button>
-              )}
-            </div>
-
-            <input
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="••••••••"
-              className="w-full px-4 py-3 rounded-xl outline-none transition-all"
-              style={{
-                background: "#080810",
-                border: "1px solid #1e1e32",
-                color: "#fff",
-              }}
-            />
-          </div>
-
-          {/* Confirm password */}
-          {mode === "register" && (
-            <div>
-              <label
-                className="block text-sm font-medium mb-2"
-                style={{ color: "#c4b5fd" }}
-              >
-                Confirmar contraseña
-              </label>
-
-              <input
-                type="password"
-                value={confirmPassword}
-                onChange={(e) =>
-                  setConfirmPassword(e.target.value)
-                }
-                placeholder="••••••••"
-                className="w-full px-4 py-3 rounded-xl outline-none"
-                style={{
-                  background: "#080810",
-                  border: "1px solid #1e1e32",
-                  color: "#fff",
-                }}
-              />
-            </div>
-          )}
-
-          {/* Error */}
-          {error && (
-            <div
-              className="px-4 py-3 rounded-xl text-sm"
-              style={{
-                background: "rgba(244,63,94,0.1)",
-                border: "1px solid rgba(244,63,94,0.25)",
-                color: "#fb7185",
-              }}
-            >
-              {error}
-            </div>
-          )}
-
-          {/* Submit */}
-          <button
-            type="submit"
-            className="w-full py-3.5 rounded-xl font-bold text-sm transition-all duration-200 hover:opacity-90"
-            style={{
-              background:
-                "linear-gradient(135deg, #7c3aed, #a855f7)",
-              color: "#fff",
-              boxShadow: "0 8px 30px rgba(124,58,237,0.25)",
-            }}
-          >
-            {mode === "login"
-              ? "Iniciar sesión"
-              : "Crear cuenta"}
-          </button>
-        </form>
-
-        {/* Footer */}
-        <div className="text-center mt-7">
-          <p className="text-xs" style={{ color: "#4a4a6a" }}>
-            {mode === "login"
-              ? "¿Todavía no tenés una cuenta?"
-              : "¿Ya tenés una cuenta?"}
+          <p className="text-base mt-2 mb-8">
+            {mode === "login" ? "Ingresá para seguir con tus compras." : "Registrate para comprar entradas."}
           </p>
 
-          <button
-            type="button"
-            onClick={() =>
-              changeMode(
-                mode === "login" ? "register" : "login"
-              )
-            }
-            className="text-sm font-semibold mt-1"
-            style={{ color: "#a855f7" }}
-          >
-            {mode === "login"
-              ? "Registrate ahora"
-              : "Iniciá sesión"}
-          </button>
-        </div>
-      </section>
+          <form onSubmit={handleSubmit} className="flex flex-col gap-5" noValidate>
+            {mode === "register" && (
+              <div>
+                <label htmlFor="auth-nombre" className={etiqueta}>Nombre</label>
+                <input id="auth-nombre" type="text" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} placeholder="Tu nombre" className={campo} style={estiloCampo} />
+              </div>
+            )}
+
+            <div>
+              <label htmlFor="auth-email" className={etiqueta}>Correo electrónico</label>
+              <input id="auth-email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="tu@email.com" className={campo} style={estiloCampo} />
+            </div>
+
+            <div>
+              <div className="flex justify-between items-baseline gap-3">
+                <label htmlFor="auth-password" className={etiqueta}>Contraseña</label>
+                {mode === "login" && (
+                  <button type="button" className="text-sm font-medium bg-transparent border-0 cursor-pointer hover:underline" style={{ color: "#00522d", textDecorationColor: "#db3c8a" }}>
+                    ¿Olvidaste tu contraseña?
+                  </button>
+                )}
+              </div>
+              <input id="auth-password" type="password" autoComplete={mode === "login" ? "current-password" : "new-password"} value={password} onChange={(e) => setPassword(e.target.value)} placeholder="••••••••" className={campo} style={estiloCampo} />
+            </div>
+
+            {mode === "register" && (
+              <div>
+                <label htmlFor="auth-confirmar" className={etiqueta}>Confirmar contraseña</label>
+                <input id="auth-confirmar" type="password" autoComplete="new-password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} placeholder="••••••••" className={campo} style={estiloCampo} />
+              </div>
+            )}
+
+            {error && (
+              <p role="alert" className="m-0 px-4 py-3 rounded-[10px] text-sm font-medium" style={{ background: "#fff8f6", border: "2px solid #b42318", color: "#b42318" }}>
+                {error}
+              </p>
+            )}
+
+            <button
+              type="submit"
+              className="w-full mt-2 py-4 rounded-[10px] text-xl font-bold border-0 cursor-pointer hover:opacity-90"
+              style={{ background: "#db3c8a", color: "#fff8f6" }}
+            >
+              {mode === "login" ? "Iniciar sesión" : "Crear cuenta"}
+            </button>
+          </form>
+
+          <p className="mt-8 mb-0 text-base">
+            {mode === "login" ? "¿Todavía no tenés cuenta? " : "¿Ya tenés cuenta? "}
+            <button
+              type="button"
+              onClick={() => changeMode(mode === "login" ? "register" : "login")}
+              className="font-bold bg-transparent border-0 cursor-pointer underline p-0"
+              style={{ color: "#00522d", textDecorationColor: "#db3c8a" }}
+            >
+              {mode === "login" ? "Registrate" : "Iniciá sesión"}
+            </button>
+          </p>
+        </section>
+      </div>
     </main>
   );
 }
