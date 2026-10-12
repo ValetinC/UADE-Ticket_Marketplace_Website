@@ -3,6 +3,14 @@ import { eventoFinalizado } from "./fechas";
 
 const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:8080/api/v1";
 
+export interface AsientoResponse {
+  id: string;
+  sector: string;
+  fila: string;
+  numero: number;
+  disponible: boolean;
+}
+
 export class ApiError extends Error {
   constructor(public status: number, message: string) {
     super(message);
@@ -51,7 +59,8 @@ export interface VentaResponse{
   total:number,
   metodoPago:string,
   referenciaPago:string,
-  fecha:string
+  fecha:string,
+  asientos: string[]
 }
 
 export interface Usuario {
@@ -78,10 +87,14 @@ export function register(nombre: string, email: string, password: string) {
   return request<AuthResponse>("/auth/registro", { method: "POST", body: JSON.stringify({ nombre, email, password }) });
 }
 
-export function comprar(auth:string|null, eventoId: string, cantidad: number, metodoPago:string, sector:string){
-  return request<VentaResponse>("/ventas", {method: "POST",headers:{Authorization: `Bearer ${auth}`}, body: JSON.stringify({eventoId,cantidad,metodoPago,sector})})
+export function comprar(auth:string|null, eventoId: string, cantidad: number, metodoPago:string, sector:string, asientos: string[] = []){
+  return request<VentaResponse>("/ventas", {method: "POST",headers:{Authorization: `Bearer ${auth}`}, body: JSON.stringify({eventoId,cantidad,metodoPago,sector,asientos})})
 }
 
+
+export function fetchAsientos(eventId: string) {
+  return request<AsientoResponse[]>(`/eventos/${eventId}/asientos`);
+}
 
 export function fetchCompras(auth:string|null){
   return request <VentaResponse[]>("/ventas/mis-compras", {method: "GET",headers:{Authorization: `Bearer ${auth}`}})
@@ -104,6 +117,7 @@ export async function fetchMisTickets(auth: string | null): Promise<Ticket[]> {
     orderId: `#${v.id}`,
     quantity: v.cantidad,
     paymentRef: v.referenciaPago,
+    seats: v.asientos ?? [],
   }));
 }
 
@@ -122,6 +136,7 @@ interface ApiEvent {
   imagenId: string;
   rating: number;
   cantidadResenas: number;
+  asientosNumerados: boolean;
 }
 
 function mapEvent(event: ApiEvent): Event {
@@ -130,6 +145,7 @@ function mapEvent(event: ApiEvent): Event {
     city: event.ciudad, date: event.fecha, time: event.hora, category: event.categoria,
     imageId: event.imagenId, price: event.precio, stock: event.stock,
     rating: event.rating, reviewCount: event.cantidadResenas, description: event.descripcion ?? "", tags: [],
+    hasAssignedSeats: event.asientosNumerados,
   };
 }
 

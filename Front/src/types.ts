@@ -16,6 +16,7 @@ export interface Event {
   reviewCount: number;
   description: string;
   tags: string[];
+  hasAssignedSeats?: boolean;
 }
 
 export interface Ticket {
@@ -33,6 +34,7 @@ export interface Ticket {
   eventTime?: string;
   quantity?: number;
   paymentRef?: string;
+  seats?: string[];
 }
 
 export interface Review {
@@ -72,6 +74,7 @@ export interface CartItem {
   price: number;
   section: string;
   sectionId: string;
+  seats?: string[];
 }
 
 export interface Notification {

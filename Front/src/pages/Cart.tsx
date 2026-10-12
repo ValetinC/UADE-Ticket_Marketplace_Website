@@ -91,6 +91,10 @@ export default function Cart({ cart, onNavigate, onRemoveFromCart, onClearCart ,
               <div key={v.id} className="mb-3 pb-3 border-b" style={{ borderColor: "#1e1e32" }}>
                 <p className="text-sm text-white">Compra #{v.id} · {v.evento}</p>
                 <p className="text-xs" style={{ color: "#9090b0" }}>{v.cantidad}x {v.sector} · ${Number(v.total).toLocaleString("es-AR")}</p>
+                {v.asientos?.length > 0 && <p className="text-xs" style={{ color: "#c4b5fd" }}>Asientos: {v.asientos.map((seat) => {
+                  const [fila, numero] = seat.split("-").slice(-2);
+                  return `Fila ${fila} · Asiento ${Number(numero)}`;
+                }).join(", ")}</p>}
                 <p className="font-mono text-xs break-all" style={{ color: "#a855f7" }}>Ref. de pago: {v.referenciaPago}</p>
               </div>
             ))}
@@ -138,16 +142,20 @@ export default function Cart({ cart, onNavigate, onRemoveFromCart, onClearCart ,
             <div className="lg:col-span-2 space-y-4">
               <h1 className="font-display font-bold text-3xl text-white mb-6">Tu carrito</h1>
               {cart.map((item) => (
-                <div key={item.eventId} className="p-5 rounded-2xl border flex items-start gap-4" style={{ background: "#13131f", borderColor: "#1e1e32" }}>
+                <div key={`${item.eventId}-${item.sectionId}`} className="p-5 rounded-2xl border flex items-start gap-4" style={{ background: "#13131f", borderColor: "#1e1e32" }}>
                   <div className="flex-1">
                     <p className="font-semibold text-white">{item.title}</p>
                     <p className="text-sm mt-1" style={{ color: "#9090b0" }}>{item.section} · {item.date} · {item.venue}</p>
                     <p className="text-sm mt-1" style={{ color: "#4a4a6a" }}>{item.quantity}x entrada</p>
+                    {item.seats?.length ? <p className="mt-2 text-xs" style={{ color: "#c4b5fd" }}>Asientos: {item.seats.map((seat) => {
+                      const [fila, numero] = seat.split("-").slice(-2);
+                      return `Fila ${fila} · Asiento ${Number(numero)}`;
+                    }).join(", ")}</p> : null}
                   </div>
                   <div className="text-right">
                     <p className="font-bold text-white">${(item.price * item.quantity).toLocaleString("es-AR")}</p>
                     <button
-                      onClick={() => onRemoveFromCart(item.eventId)}
+                      onClick={() => onRemoveFromCart(item.eventId, item.section)}
                       className="text-xs mt-2 transition-colors hover:text-rose-400"
                       style={{ color: "#4a4a6a" }}
                     >

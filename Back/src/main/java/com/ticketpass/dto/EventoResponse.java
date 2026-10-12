@@ -4,6 +4,6 @@ import com.ticketpass.data.entity.Evento;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 
-public record EventoResponse(Long id, String titulo, String artista, String venue, String ciudad, LocalDate fecha, String hora, String categoria, BigDecimal precio, int stock, String descripcion, String imagenId, BigDecimal rating, Integer cantidadResenas) {
-    public static EventoResponse from(Evento e) { return new EventoResponse(e.getId(), e.getTitulo(), e.getArtista(), e.getVenue(), e.getCiudad(), e.getFecha(), e.getHora(), e.getCategoria(), e.getPrecio(), e.getStock(), e.getDescripcion(), e.getImagenId(), e.getRating(), e.getCantidadResenas()); }
+public record EventoResponse(Long id, String titulo, String artista, String venue, String ciudad, LocalDate fecha, String hora, String categoria, BigDecimal precio, int stock, String descripcion, String imagenId, BigDecimal rating, Integer cantidadResenas, boolean asientosNumerados) {
+    public static EventoResponse from(Evento e) { return new EventoResponse(e.getId(), e.getTitulo(), e.getArtista(), e.getVenue(), e.getCiudad(), e.getFecha(), e.getHora(), e.getCategoria(), e.getPrecio(), e.getStock(), e.getDescripcion(), e.getImagenId(), e.getRating(), e.getCantidadResenas(), e.isAsientosNumerados()); }
 }

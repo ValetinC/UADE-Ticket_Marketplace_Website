@@ -49,11 +49,16 @@ function entradasDe(grupo: GrupoEvento): Entrada[] {
     const cantidad = compra.quantity ?? 1;
     return Array.from({ length: cantidad }, (_, i) => {
       const numero = i + 1;
+      const asiento = compra.seats?.[i];
+      const ubicacionAsiento = asiento?.split("-").slice(-2);
+      const etiquetaAsiento = asiento
+        ? ` · Fila ${ubicacionAsiento?.[0]} · Asiento ${Number(ubicacionAsiento?.[1])}`
+        : "";
       const codigo = `TP-${compra.id}-${numero}`;
       const etiqueta = cantidad > 1
-        ? `${compra.section} · Entrada ${numero} de ${cantidad} · Compra ${compra.orderId}`
-        : `${compra.section} · Compra ${compra.orderId}`;
-      const valorQr = `TICKETPASS|${codigo}|evento=${grupo.eventId}|sector=${compra.section}|ref=${compra.paymentRef ?? ""}`;
+        ? `${compra.section}${etiquetaAsiento} · Entrada ${numero} de ${cantidad} · Compra ${compra.orderId}`
+        : `${compra.section}${etiquetaAsiento} · Compra ${compra.orderId}`;
+      const valorQr = `TICKETPASS|${codigo}|evento=${grupo.eventId}|sector=${compra.section}|asiento=${asiento ?? ""}|ref=${compra.paymentRef ?? ""}`;
       return { codigo, etiqueta, valorQr };
     });
   });
@@ -108,6 +113,10 @@ function EventoCard({ grupo, onNavigate }: { grupo: GrupoEvento; onNavigate: (pa
                 <p className="text-xs" style={{ color: "#9090b0" }}>
                   Compra {c.orderId} · {c.purchaseDate} · {c.section} · {c.quantity ?? 1} {(c.quantity ?? 1) === 1 ? "entrada" : "entradas"}
                 </p>
+                {c.seats?.length ? <p className="mt-1 text-xs" style={{ color: "#c4b5fd" }}>Asientos: {c.seats.map((seat) => {
+                  const [fila, numero] = seat.split("-").slice(-2);
+                  return `Fila ${fila} · Asiento ${Number(numero)}`;
+                }).join(", ")}</p> : null}
                 {c.paymentRef && <p className="font-mono text-xs text-white break-all">Ref. {c.paymentRef}</p>}
               </div>
               <p className={`text-white flex-shrink-0 ${grupo.compras.length === 1 ? "font-bold" : "text-sm"}`}>${c.price.toLocaleString("es-AR")}</p>
