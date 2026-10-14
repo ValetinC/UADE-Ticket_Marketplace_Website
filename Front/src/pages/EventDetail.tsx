@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { fetchAsientos, fetchEvent, type AsientoResponse, type Usuario } from "../api";
 import { describirAsientos } from "../asientos";
+import MapaAsientosModal from "../components/MapaAsientosModal";
 import { eventoFinalizado } from "../fechas";
 import type { CartItem, Event, Page, Review } from "../types";
 
@@ -51,6 +52,7 @@ export default function EventDetail({ eventId, onNavigate, onAddToCart, cartItem
   const [seatMap, setSeatMap] = useState<AsientoResponse[]>([]);
   const [seatMapError, setSeatMapError] = useState("");
   const [selectedSeats, setSelectedSeats] = useState<string[]>([]);
+  const [mapaAbierto, setMapaAbierto] = useState(false);
   const [qty, setQty] = useState(1);
   const [tab, setTab] = useState<"info" | "resenas">("info");
   const [showReviewForm, setShowReviewForm] = useState(false);
@@ -64,6 +66,7 @@ export default function EventDetail({ eventId, onNavigate, onAddToCart, cartItem
     setSeatMap([]);
     setSeatMapError("");
     setSelectedSeats([]);
+    setMapaAbierto(false);
     fetchEvent(eventId)
       .then((e) => {
         if (cancelled) return;
@@ -112,7 +115,6 @@ export default function EventDetail({ eventId, onNavigate, onAddToCart, cartItem
   const cantidadEnCarrito = cartItems
     .filter((item) => item.eventId === ev.id && item.sectionId === sec.id)
     .reduce((cantidad, item) => cantidad + item.quantity, 0);
-  const filasDelSector = [...new Set(seatMap.filter((seat) => seat.sector === sec.id).map((seat) => seat.fila))];
   const sinAsientosElegidos = Boolean(ev.hasAssignedSeats) && selectedSeats.length === 0;
 
   function handleAddToCart() {
@@ -137,7 +139,7 @@ export default function EventDetail({ eventId, onNavigate, onAddToCart, cartItem
     setSelectedSeats((current) => {
       if (current.includes(asiento)) return current.filter((selected) => selected !== asiento);
       if (current.length >= Math.max(0, 8 - cantidadEnCarrito)) return current;
-      return [...current, asiento];
+      return [...current, asiento].sort(); // "platea-baja-C-04": el orden alfabetico ya ordena por fila y numero
     });
   }
 
@@ -337,8 +339,9 @@ export default function EventDetail({ eventId, onNavigate, onAddToCart, cartItem
                     <button
                       key={s.id}
                       onClick={() => {
+                        if (s.id !== selectedSection) setSelectedSeats([]);
                         setSelectedSection(s.id);
-                        setSelectedSeats([]);
+                        if (ev.hasAssignedSeats) setMapaAbierto(true);
                       }}
                       className="w-full p-3 rounded-xl border text-left transition-all duration-200"
                       style={{
@@ -358,61 +361,45 @@ export default function EventDetail({ eventId, onNavigate, onAddToCart, cartItem
                 </div>
               </div>
 
-              {/* Mapa de asientos: solo en eventos con asientos numerados */}
+              {/* Eventos con asientos: resumen de lo elegido y acceso al mapa en grande */}
               {ev.hasAssignedSeats && (
                 <div className="mb-6 rounded-[20px] p-4" style={{ background: "var(--tp-bg)", border: "2px solid var(--tp-line)" }}>
-                  <div className="mx-auto mb-5 max-w-xs rounded-t-[50%] border-t-4 py-2 text-center text-xs font-bold tracking-[0.25em]" style={{ borderColor: "var(--tp-accent)", color: "var(--tp-text)" }}>
-                    ESCENARIO
-                  </div>
-                  {seatMapError ? (
-                    <p role="alert" className="py-4 text-center text-sm font-medium" style={{ color: "var(--tp-danger)" }}>{seatMapError}</p>
-                  ) : seatMap.length === 0 ? (
-                    <p className="py-4 text-center text-sm" style={{ color: "var(--tp-text-2)" }}>Cargando mapa de asientos…</p>
+                  {selectedSeats.length > 0 ? (
+                    <>
+                      <p className="m-0 text-xs font-semibold uppercase tracking-[0.08em]" style={{ color: "var(--tp-text-2)" }}>Asientos elegidos</p>
+                      <p className="m-0 mt-1 text-base font-medium" style={{ color: "var(--tp-text)" }}>{describirAsientos(selectedSeats)}</p>
+                    </>
                   ) : (
-                    <div className="space-y-2 overflow-x-auto" role="group" aria-label={`Asientos de ${sec.label}`}>
-                      {filasDelSector.map((fila) => (
-                        <div key={fila} className="flex min-w-max items-center justify-center gap-1.5">
-                          <span className="w-5 text-xs font-bold text-center" style={{ color: "var(--tp-text-2)" }} aria-hidden="true">{fila}</span>
-                          {seatMap.filter((seat) => seat.sector === sec.id && seat.fila === fila).map((seat) => {
-                            const selected = selectedSeats.includes(seat.id);
-                            const alreadyInCart = cartSeatIds.has(seat.id);
-                            const disabled = !seat.disponible || alreadyInCart;
-                            return (
-                              <button
-                                key={seat.id}
-                                type="button"
-                                disabled={disabled}
-                                aria-label={`Fila ${fila}, asiento ${seat.numero}${!seat.disponible ? ", ocupado" : ""}${alreadyInCart ? ", en el carrito" : ""}`}
-                                aria-pressed={selected}
-                                title={alreadyInCart ? "Ya está en tu carrito" : !seat.disponible ? "Ocupado" : `Fila ${fila} · Asiento ${seat.numero}`}
-                                onClick={() => toggleSeat(seat.id)}
-                                className="h-8 w-8 rounded-md text-[11px] font-bold cursor-pointer disabled:cursor-not-allowed"
-                                style={{
-                                  background: selected ? "var(--tp-accent)" : disabled ? "transparent" : "var(--tp-surface)",
-                                  border: `2px solid ${selected ? "var(--tp-accent)" : disabled ? "var(--tp-line)" : "var(--tp-text-3)"}`,
-                                  color: selected ? "var(--tp-on-accent)" : disabled ? "var(--tp-text-3)" : "var(--tp-text)",
-                                }}
-                              >
-                                {disabled ? "×" : seat.numero}
-                              </button>
-                            );
-                          })}
-                          <span className="w-5 text-xs font-bold text-center" style={{ color: "var(--tp-text-2)" }} aria-hidden="true">{fila}</span>
-                        </div>
-                      ))}
-                    </div>
+                    <p className="m-0 text-sm" style={{ color: "var(--tp-text)" }}>
+                      Este evento tiene asientos numerados. Elegí un sector para ver el mapa.
+                    </p>
                   )}
-                  <div className="mt-4 flex flex-wrap justify-center gap-x-4 gap-y-2 text-xs" style={{ color: "var(--tp-text-2)" }}>
-                    <span className="flex items-center gap-1.5"><i className="h-3.5 w-3.5 rounded-sm" style={{ background: "var(--tp-surface)", border: "2px solid var(--tp-text-3)" }} />Disponible</span>
-                    <span className="flex items-center gap-1.5"><i className="h-3.5 w-3.5 rounded-sm" style={{ background: "var(--tp-accent)", border: "2px solid var(--tp-accent)" }} />Elegido</span>
-                    <span className="flex items-center gap-1.5"><i className="h-3.5 w-3.5 rounded-sm flex items-center justify-center not-italic text-[9px] font-bold" style={{ border: "2px solid var(--tp-line)", color: "var(--tp-text-3)" }}>×</i>Ocupado o en el carrito</span>
-                  </div>
-                  <p className="mt-3 mb-0 text-center text-sm font-medium" style={{ color: "var(--tp-text)" }} aria-live="polite">
-                    {selectedSeats.length
-                      ? describirAsientos(selectedSeats)
-                      : `Elegí hasta ${Math.max(0, 8 - cantidadEnCarrito)} asientos en el mapa`}
-                  </p>
+                  <button
+                    type="button"
+                    onClick={() => setMapaAbierto(true)}
+                    className="mt-3 w-full py-3 rounded-[10px] text-base font-bold cursor-pointer bg-transparent"
+                    style={{ border: "2px solid var(--tp-text)", color: "var(--tp-text)" }}
+                  >
+                    {selectedSeats.length > 0 ? "Cambiar asientos" : `Ver mapa de ${sec.label}`}
+                  </button>
                 </div>
+              )}
+
+              {ev.hasAssignedSeats && mapaAbierto && (
+                <MapaAsientosModal
+                  evento={ev.title}
+                  sector={sec.label}
+                  precioUnitario={ticketPrice}
+                  asientos={seatMap.filter((seat) => seat.sector === sec.id)}
+                  cargando={seatMap.length === 0 && !seatMapError}
+                  error={seatMapError}
+                  seleccion={selectedSeats}
+                  enCarrito={cartSeatIds}
+                  maximo={Math.max(0, 8 - cantidadEnCarrito)}
+                  onAlternar={toggleSeat}
+                  onAgregar={() => { handleAddToCart(); setMapaAbierto(false); }}
+                  onCerrar={() => setMapaAbierto(false)}
+                />
               )}
 
               {/* Quantity */}

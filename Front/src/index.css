@@ -37,6 +37,8 @@
   --tp-danger: #b42318;
   --tp-on-accent: #fff8f6;
   --tp-backdrop: rgba(0, 82, 45, 0.35);
+  --tp-seat-off: #e2dcd9;       /* asiento ocupado: gris, no seleccionable */
+  --tp-seat-off-text: #6b6562;
 }
 
 /* Modo oscuro: fondo ciruela casi negro, texto verde menta y el mismo rosa de marca */
@@ -55,6 +57,8 @@
   --tp-danger: #ff8a80;
   --tp-on-accent: #1a0710;
   --tp-backdrop: rgba(0, 0, 0, 0.6);
+  --tp-seat-off: #3a3237;
+  --tp-seat-off-text: #958c91;
 }
 
 * {
