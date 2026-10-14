@@ -4,25 +4,11 @@ import { useEffect, useState } from "react";
 import { fetchEvents } from "../api";
 import { eventoFinalizado } from "../fechas";
 import ListaEventos from "../components/ListaEventos";
+import CarruselEventos from "../components/CarruselEventos";
 
 interface Props {
   onNavigate: (page: Page, eventId?: string) => void;
   onAddToCart: (item: CartItem) => void;
-}
-
-const categoryLabel: Record<string, string> = {
-  concert: "Concierto",
-  sports: "Deporte",
-  theater: "Teatro",
-  festival: "Festival",
-};
-
-const DIAS = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
-const MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
-
-function fechaLarga(fecha: string) {
-  const d = new Date(`${fecha}T00:00:00`);
-  return `${DIAS[d.getDay()]} ${d.getDate()} de ${MESES[d.getMonth()]}`;
 }
 
 const etiqueta = "text-sm font-medium uppercase tracking-[0.08em]";
@@ -36,80 +22,45 @@ export default function Home({ onNavigate }: Props) {
 
   // Los eventos pasados no se ofrecen en el inicio: se ven en Eventos > Eventos pasados
   const proximos = events.filter((e) => !eventoFinalizado(e.date)).sort((a, b) => a.date.localeCompare(b.date));
-  const featured = proximos[0];
-  const rest = proximos.slice(1);
-
-  if (!featured) return <div className="min-h-screen pt-32 px-10 font-display text-6xl" style={{ color: "var(--tp-echo)" }}>Cargando eventos…</div>;
+  if (proximos.length === 0) return <div className="min-h-screen pt-32 px-10 font-display text-6xl" style={{ color: "var(--tp-echo)" }}>Cargando eventos…</div>;
 
   return (
     <div className="min-h-screen" style={{ background: "var(--tp-bg)", color: "var(--tp-text)" }}>
       <div className="max-w-[1440px] mx-auto px-5 md:px-10">
         {/* Portada tipografica */}
-        <section className="pt-40 pb-16">
-          <p className={`${etiqueta} mb-5`}>Entradas para lo que viene · Buenos Aires</p>
-          <h1 className="font-display m-0" style={{ fontSize: "clamp(88px, 15.5vw, 230px)", lineHeight: 0.82, color: "var(--tp-display)" }}>
-            Tu próxima<br />noche
+        <section className="pt-40 pb-10">
+          <p className={`${etiqueta} mb-5`}>Entradas para eventos en Argentina</p>
+          <h1 className="font-display m-0" style={{ fontSize: "clamp(64px, 10vw, 150px)", lineHeight: 0.86, color: "var(--tp-display)" }}>
+            Tus entradas,<br />en un solo lugar
           </h1>
-          <p className="font-display mt-2 mb-0" style={{ fontSize: "clamp(56px, 9vw, 130px)", lineHeight: 0.82, color: "var(--tp-echo)" }} aria-hidden="true">
-            empieza acá
+          <p className="font-display mt-3 mb-0" style={{ fontSize: "clamp(32px, 4.5vw, 64px)", lineHeight: 0.9, color: "var(--tp-echo)" }}>
+            Recitales · Deportes · Teatro · Festivales
           </p>
-          <div className="flex flex-wrap items-end gap-x-16 gap-y-6 mt-14">
+          <div className="flex flex-wrap items-end gap-x-16 gap-y-6 mt-12">
             <p className="m-0 text-xl leading-snug max-w-[46ch]">
-              Recitales, fútbol, teatro y festivales. Elegís el sector, pagás y tus entradas aparecen al instante en tu cuenta, con su QR.
+              Elegís el evento y el sector, pagás y tus entradas aparecen al instante en tu cuenta, cada una con su QR.
             </p>
-            <button type="button" onClick={() => onNavigate("events")} className="bg-transparent border-0 cursor-pointer text-base font-bold hover:underline" style={{ color: "var(--tp-text)", textDecorationColor: "var(--tp-accent)" }}>
-              Ver los {proximos.length} próximos eventos →
-            </button>
+            <a href="#titulo-proximos" className="text-base font-bold hover:underline" style={{ color: "var(--tp-text)", textDecorationColor: "var(--tp-accent)" }}>
+              Ver la lista completa ↓
+            </a>
           </div>
         </section>
 
-        {/* Evento destacado: el mas cercano */}
-        <section aria-labelledby="destacado" className="py-16 grid gap-16 items-end" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 520px), 1fr))" }}>
-          <div>
-            <p className={`${etiqueta} mb-4`}>Lo más cercano · {fechaLarga(featured.date)}</p>
-            <h2 id="destacado" className="font-display m-0" style={{ fontSize: "clamp(64px, 8vw, 130px)", lineHeight: 0.85, color: "var(--tp-display)" }}>
-              {featured.title}
-            </h2>
-            <p className="mt-8 mb-0 text-xl leading-snug max-w-[40ch]">{featured.artist}. {featured.description}</p>
-            <div className="flex flex-wrap gap-2.5 mt-6">
-              <span className="rounded-full px-4 py-1.5 text-[13px] font-medium" style={{ background: "var(--tp-surface)" }}>{categoryLabel[featured.category]}</span>
-              <span className="rounded-full px-4 py-1.5 text-[13px] font-medium" style={{ background: "var(--tp-surface)" }}>{featured.venue} · {featured.time}</span>
-              <span className="rounded-full px-4 py-1.5 text-[13px] font-medium" style={{ background: "var(--tp-surface)" }}>★ {featured.rating} · {featured.reviewCount} reseñas</span>
-            </div>
-            <div className="flex flex-wrap items-center gap-7 mt-10">
-              <button
-                type="button"
-                onClick={() => onNavigate("event-detail", featured.id)}
-                className="border-0 cursor-pointer rounded-[10px] px-7 py-4 text-xl font-bold hover:opacity-90"
-                style={{ background: "var(--tp-accent)", color: "var(--tp-on-accent)" }}
-              >
-                Entradas desde ${featured.price.toLocaleString("es-AR")}
-              </button>
-              <button type="button" onClick={() => onNavigate("event-detail", featured.id)} className="bg-transparent border-0 cursor-pointer text-base font-medium hover:underline" style={{ color: "var(--tp-text)", textDecorationColor: "var(--tp-accent)" }}>
-                Ver detalle →
-              </button>
-            </div>
-          </div>
-          <img
-            src={`https://images.unsplash.com/photo-${featured.imageId}?w=1200&h=900&fit=crop&auto=format`}
-            alt={featured.title}
-            className="w-full object-cover block"
-            style={{ height: 560 }}
-          />
-        </section>
+        {/* Un evento por pantalla, deslizando hacia la derecha */}
+        <CarruselEventos eventos={proximos} onNavigate={onNavigate} />
 
         {/* Cartelera */}
         <section aria-labelledby="titulo-proximos" className="pt-16 pb-28">
           <div className="flex flex-wrap items-end justify-between gap-6 mb-10">
             <div>
-              <p className={`${etiqueta} mb-4`}>Cartelera · {rest.length} eventos más</p>
-              <h2 id="titulo-proximos" className="font-display m-0" style={{ fontSize: "clamp(72px, 8vw, 130px)", lineHeight: 0.82, color: "var(--tp-display)" }}>Próximos</h2>
+              <p className={`${etiqueta} mb-4`}>Lista completa · {proximos.length} eventos</p>
+              <h2 id="titulo-proximos" className="font-display m-0 scroll-mt-40" style={{ fontSize: "clamp(72px, 8vw, 130px)", lineHeight: 0.82, color: "var(--tp-display)" }}>Próximos</h2>
             </div>
             <button type="button" onClick={() => onNavigate("events")} className="bg-transparent border-0 cursor-pointer text-base font-bold hover:underline" style={{ color: "var(--tp-text)", textDecorationColor: "var(--tp-accent)" }}>
               Buscar y filtrar eventos →
             </button>
           </div>
-          <ListaEventos eventos={rest} onNavigate={onNavigate} />
+          <ListaEventos eventos={proximos} onNavigate={onNavigate} />
         </section>
 
       </div>

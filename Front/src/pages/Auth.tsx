@@ -92,12 +92,12 @@ export default function Auth({
               <path d="M13 2L4.5 13.5H11L10 22l8.5-11.5H12L13 2z" />
             </svg>
           </div>
-          <p className="text-sm font-medium uppercase tracking-[0.08em] mb-5">Entradas para lo que viene · Buenos Aires</p>
+          <p className="text-sm font-medium uppercase tracking-[0.08em] mb-5">Entradas para eventos en Argentina</p>
           <h1 className="font-display m-0" style={{ fontSize: "clamp(80px, 12vw, 200px)", lineHeight: 0.82, color: "var(--tp-display)" }}>
             TicketPass
           </h1>
           <p className="font-display mt-2 mb-0" style={{ fontSize: "clamp(44px, 5.5vw, 80px)", lineHeight: 0.85, color: "var(--tp-echo)" }}>
-            Tu próxima noche
+            Tus entradas, en un solo lugar
           </p>
           <p className="mt-10 mb-0 text-xl leading-snug max-w-[40ch]">
             Recitales, fútbol, teatro y festivales. Comprá tus entradas y llevalas en el celular, con su QR.
