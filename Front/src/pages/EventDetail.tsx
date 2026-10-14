@@ -16,6 +16,8 @@ interface Props {
   usuario: Usuario | null;
 }
 
+/** Como se llama a quienes se presentan, segun el tipo de evento. */
+const ETIQUETA_ARTISTAS: Record<string, string> = { festival: "Line-up", sports: "Partido", theater: "Elenco" };
 const CATEGORIAS: Record<string, string> = { concert: "Concierto", sports: "Deporte", theater: "Teatro", festival: "Festival" };
 const DIAS = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
 const MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
@@ -241,7 +243,7 @@ export default function EventDetail({ eventId, onNavigate, onAddToCart, cartItem
                     <Dato etiqueta="Fecha">{fechaLarga(ev.date)}</Dato>
                     <Dato etiqueta="Hora">{ev.time} h</Dato>
                     <Dato etiqueta="Categoría">{CATEGORIAS[ev.category] ?? ev.category}</Dato>
-                    <Dato etiqueta={{ festival: "Line-up", sports: "Partido", theater: "Elenco" }[ev.category] ?? "Artistas"}>{ev.artist}</Dato>
+                    <Dato etiqueta={ETIQUETA_ARTISTAS[ev.category] ?? "Artistas"}>{ev.artist}</Dato>
                     <Dato etiqueta="Ubicaciones">{ev.hasAssignedSeats ? "Numeradas: elegís tu asiento en las plateas" : "Por sector, sin numerar"}</Dato>
                     <Dato etiqueta="Entradas">{finalizado ? "Evento finalizado" : `Desde $${Math.round(ev.price * Math.min(...availableSections.map((x) => x.price))).toLocaleString("es-AR")} · ${ev.stock} disponibles`}</Dato>
                   </dl>
