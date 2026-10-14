@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { fetchAsientos, fetchEvent, type AsientoResponse, type Usuario } from "../api";
 import { describirAsientos } from "../asientos";
 import MapaAsientosModal from "../components/MapaAsientosModal";
+import { enlaceMapa, recintoDe } from "../recintos";
 import { eventoFinalizado } from "../fechas";
 import type { CartItem, Event, Page, Review } from "../types";
 
@@ -13,6 +14,21 @@ interface Props {
   reviews: Review[];
   onAddReview: (r: Omit<Review, "id" | "fecha" | "likes" | "reportada" | "valoraciones">) => void;
   usuario: Usuario | null;
+}
+
+const CATEGORIAS: Record<string, string> = { concert: "Concierto", sports: "Deporte", theater: "Teatro", festival: "Festival" };
+const DIAS = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
+const MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
+const fechaLarga = (fecha: string) => { const d = new Date(`${fecha}T00:00:00`); return `${DIAS[d.getDay()]} ${d.getDate()} de ${MESES[d.getMonth()]} de ${d.getFullYear()}`; };
+
+/** Un dato de la ficha: etiqueta chica arriba, valor abajo. */
+function Dato({ etiqueta, children }: { etiqueta: string; children: React.ReactNode }) {
+  return (
+    <div className="py-4" style={{ borderTop: "2px solid var(--tp-surface)" }}>
+      <dt className="text-xs font-semibold uppercase tracking-[0.08em]" style={{ color: "var(--tp-text-2)" }}>{etiqueta}</dt>
+      <dd className="m-0 mt-1 text-lg" style={{ color: "var(--tp-text)" }}>{children}</dd>
+    </div>
+  );
 }
 
 const sections = [
@@ -216,21 +232,50 @@ export default function EventDetail({ eventId, onNavigate, onAddToCart, cartItem
             </div>
 
             {tab === "info" ? (
-              <div>
-                <p className="text-2xl leading-snug mb-12 max-w-[40ch]">{ev.description}</p>
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                  {[
-                    { label: "Fecha", value: ev.date },
-                    { label: "Hora", value: ev.time },
-                    { label: "Disponibles", value: `${ev.stock} entradas` },
-                    { label: "Ciudad", value: ev.city },
-                  ].map((d) => (
-                    <div key={d.label} className="p-4 rounded-xl" style={{ background: "var(--tp-surface)", border: "1px solid var(--tp-line)" }}>
-                      <p className="text-xs mb-1" style={{ color: "var(--tp-text-3)" }}>{d.label}</p>
-                      <p className="text-sm font-semibold text-[var(--tp-text)]">{d.value}</p>
-                    </div>
-                  ))}
-                </div>
+              <div className="flex flex-col gap-16">
+                {/* El evento */}
+                <section aria-labelledby="titulo-sobre-evento">
+                  <h2 id="titulo-sobre-evento" className="font-display m-0 mb-6" style={{ fontSize: 46, lineHeight: 0.9, color: "var(--tp-display)" }}>El evento</h2>
+                  <p className="text-2xl leading-snug m-0 mb-8 max-w-[40ch]">{ev.description}</p>
+                  <dl className="m-0 grid gap-x-10" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 240px), 1fr))" }}>
+                    <Dato etiqueta="Fecha">{fechaLarga(ev.date)}</Dato>
+                    <Dato etiqueta="Hora">{ev.time} h</Dato>
+                    <Dato etiqueta="Categoría">{CATEGORIAS[ev.category] ?? ev.category}</Dato>
+                    <Dato etiqueta={{ festival: "Line-up", sports: "Partido", theater: "Elenco" }[ev.category] ?? "Artistas"}>{ev.artist}</Dato>
+                    <Dato etiqueta="Ubicaciones">{ev.hasAssignedSeats ? "Numeradas: elegís tu asiento en las plateas" : "Por sector, sin numerar"}</Dato>
+                    <Dato etiqueta="Entradas">{finalizado ? "Evento finalizado" : `Desde $${Math.round(ev.price * Math.min(...availableSections.map((x) => x.price))).toLocaleString("es-AR")} · ${ev.stock} disponibles`}</Dato>
+                  </dl>
+                </section>
+
+                {/* El recinto */}
+                {(() => {
+                  const recinto = recintoDe(ev.venue, ev.city);
+                  return (
+                    <section aria-labelledby="titulo-recinto">
+                      <h2 id="titulo-recinto" className="font-display m-0 mb-2" style={{ fontSize: 46, lineHeight: 0.9, color: "var(--tp-display)" }}>El recinto</h2>
+                      <p className="font-display m-0 mb-6" style={{ fontSize: 32, lineHeight: 0.95, color: "var(--tp-echo)" }}>{ev.venue}</p>
+                      <div className="flex flex-wrap gap-2.5 mb-6">
+                        <span className="rounded-full px-4 py-1.5 text-[13px] font-medium" style={{ background: "var(--tp-surface)" }}>{recinto.tipo}</span>
+                        {ev.hasAssignedSeats && <span className="rounded-full px-4 py-1.5 text-[13px] font-medium" style={{ background: "var(--tp-surface)" }}>Plateas numeradas</span>}
+                      </div>
+                      {recinto.descripcion && <p className="text-xl leading-snug m-0 mb-8 max-w-[46ch]">{recinto.descripcion}</p>}
+                      <dl className="m-0 grid gap-x-10" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 240px), 1fr))" }}>
+                        {recinto.direccion && <Dato etiqueta="Dirección">{recinto.direccion}</Dato>}
+                        <Dato etiqueta="Zona">{recinto.zona}</Dato>
+                        {recinto.capacidad && <Dato etiqueta="Capacidad">{recinto.capacidad}</Dato>}
+                      </dl>
+                      <a
+                        href={enlaceMapa(ev.venue, recinto)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-block mt-6 text-base font-bold underline"
+                        style={{ color: "var(--tp-text)", textDecorationColor: "var(--tp-accent)" }}
+                      >
+                        Ver en Google Maps ↗<span className="sr-only"> (se abre en otra pestaña)</span>
+                      </a>
+                    </section>
+                  );
+                })()}
               </div>
             ) : (
               <div>
@@ -341,7 +386,6 @@ export default function EventDetail({ eventId, onNavigate, onAddToCart, cartItem
                       onClick={() => {
                         if (s.id !== selectedSection) setSelectedSeats([]);
                         setSelectedSection(s.id);
-                        if (ev.hasAssignedSeats) setMapaAbierto(true);
                       }}
                       className="w-full p-3 rounded-xl border text-left transition-all duration-200"
                       style={{
@@ -361,26 +405,18 @@ export default function EventDetail({ eventId, onNavigate, onAddToCart, cartItem
                 </div>
               </div>
 
-              {/* Eventos con asientos: resumen de lo elegido y acceso al mapa en grande */}
-              {ev.hasAssignedSeats && (
+              {/* Eventos con asientos: lo elegido, con opcion de volver al mapa */}
+              {ev.hasAssignedSeats && selectedSeats.length > 0 && (
                 <div className="mb-6 rounded-[20px] p-4" style={{ background: "var(--tp-bg)", border: "2px solid var(--tp-line)" }}>
-                  {selectedSeats.length > 0 ? (
-                    <>
-                      <p className="m-0 text-xs font-semibold uppercase tracking-[0.08em]" style={{ color: "var(--tp-text-2)" }}>Asientos elegidos</p>
-                      <p className="m-0 mt-1 text-base font-medium" style={{ color: "var(--tp-text)" }}>{describirAsientos(selectedSeats)}</p>
-                    </>
-                  ) : (
-                    <p className="m-0 text-sm" style={{ color: "var(--tp-text)" }}>
-                      Este evento tiene asientos numerados. Elegí un sector para ver el mapa.
-                    </p>
-                  )}
+                  <p className="m-0 text-xs font-semibold uppercase tracking-[0.08em]" style={{ color: "var(--tp-text-2)" }}>Asientos elegidos</p>
+                  <p className="m-0 mt-1 text-base font-medium" style={{ color: "var(--tp-text)" }}>{describirAsientos(selectedSeats)}</p>
                   <button
                     type="button"
                     onClick={() => setMapaAbierto(true)}
-                    className="mt-3 w-full py-3 rounded-[10px] text-base font-bold cursor-pointer bg-transparent"
-                    style={{ border: "2px solid var(--tp-text)", color: "var(--tp-text)" }}
+                    className="mt-2 p-0 text-base font-bold cursor-pointer bg-transparent border-0 underline"
+                    style={{ color: "var(--tp-text)", textDecorationColor: "var(--tp-accent)" }}
                   >
-                    {selectedSeats.length > 0 ? "Cambiar asientos" : `Ver mapa de ${sec.label}`}
+                    Cambiar asientos
                   </button>
                 </div>
               )}
@@ -444,15 +480,14 @@ export default function EventDetail({ eventId, onNavigate, onAddToCart, cartItem
               </div>
 
               <button
-                onClick={handleAddToCart}
-                disabled={Boolean(ev.hasAssignedSeats) && (selectedSeats.length === 0 || seatMap.length === 0 || Boolean(seatMapError))}
-                className="w-full py-4 rounded-xl font-bold text-base transition-all duration-200 cursor-pointer disabled:cursor-not-allowed"
+                onClick={sinAsientosElegidos ? () => setMapaAbierto(true) : handleAddToCart}
+                className="w-full py-4 rounded-xl font-bold text-base transition-all duration-200 cursor-pointer"
                 style={{
-                  background: addedToCart ? "var(--tp-text)" : sinAsientosElegidos ? "var(--tp-line)" : "var(--tp-accent)",
-                  color: sinAsientosElegidos && !addedToCart ? "var(--tp-text)" : "var(--tp-bg)",
+                  background: addedToCart ? "var(--tp-text)" : "var(--tp-accent)",
+                  color: "var(--tp-bg)",
                 }}
               >
-                {addedToCart ? "✓ Agregado al carrito" : sinAsientosElegidos ? "Elegí tus asientos" : "Agregar al carrito"}
+                {addedToCart ? "✓ Agregado al carrito" : sinAsientosElegidos ? `Elegí tus asientos en ${sec.label}` : "Agregar al carrito"}
               </button>
 
               <p className="text-xs text-center mt-3" style={{ color: "var(--tp-text-3)" }}>

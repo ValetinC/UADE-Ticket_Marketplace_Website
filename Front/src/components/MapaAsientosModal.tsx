@@ -1,4 +1,5 @@
 import { useEffect, useRef, type KeyboardEvent } from "react";
+import { createPortal } from "react-dom";
 import type { AsientoResponse } from "../api";
 import { describirAsiento } from "../asientos";
 
@@ -49,8 +50,9 @@ export default function MapaAsientosModal({ evento, sector, precioUnitario, asie
     else if (!e.shiftKey && document.activeElement === ultimo) { e.preventDefault(); primero.focus(); }
   }
 
-  return (
-    <div className="fixed inset-0 z-[60] flex items-center justify-center sm:p-6" style={{ background: "var(--tp-backdrop)" }} onClick={onCerrar}>
+  // Portal: se dibuja sobre <body>, fuera del panel lateral (sticky), para quedar por encima de la barra superior
+  return createPortal(
+    <div className="fixed inset-0 z-[100] flex items-center justify-center sm:p-6" style={{ background: "var(--tp-backdrop)" }} onClick={onCerrar}>
       <div
         ref={dialogo}
         role="dialog"
@@ -185,6 +187,7 @@ export default function MapaAsientosModal({ evento, sector, precioUnitario, asie
           </aside>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }
