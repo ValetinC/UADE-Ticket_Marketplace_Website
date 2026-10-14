@@ -16,7 +16,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 @Service
 public class ServicioVentas {
@@ -26,18 +28,36 @@ public class ServicioVentas {
     @Transactional
     public Venta comprar(String email, CompraRequest request) {
 
-        var usuario = usuarios.findByEmail(email).orElseThrow(); var evento = eventos.findById(request.eventoId()).orElseThrow();
+        var usuario = usuarios.findByEmail(email).orElseThrow(); var evento = eventos.findByIdForUpdate(request.eventoId()).orElseThrow();
 
         if (evento.getFecha().isBefore(LocalDate.now(ZONA)))
             throw new ReglaNegocioException(HttpStatus.CONFLICT, "evento-finalizado", "Evento finalizado",
                 "El evento " + evento.getTitulo() + " ya se realizó el " + evento.getFecha() + "; no se pueden comprar entradas.");
 
+        var sector = Sector.desdeId(request.sector());
+        List<String> asientos = request.asientos() == null ? List.of() : request.asientos();
+        if (evento.isAsientosNumerados()) {
+            Set<String> mapa = Set.copyOf(MapaAsientos.generar());
+            if (asientos.size() != request.cantidad() || new HashSet<>(asientos).size() != asientos.size())
+                throw new IllegalArgumentException("Elegí un asiento distinto para cada entrada.");
+            if (asientos.stream().anyMatch(asiento -> !mapa.contains(asiento) || !MapaAsientos.perteneceASector(asiento, sector)))
+                throw new IllegalArgumentException("Los asientos elegidos no pertenecen al sector seleccionado.");
+            Set<String> ocupados = ventas.findByEventoId(evento.getId()).stream()
+                .flatMap(venta -> venta.getAsientos().stream())
+                .collect(java.util.stream.Collectors.toSet());
+            if (asientos.stream().anyMatch(ocupados::contains))
+                throw new ReglaNegocioException(HttpStatus.CONFLICT, "asiento-no-disponible", "Asiento no disponible",
+                    "Uno o más asientos fueron ocupados. Actualizá el mapa y elegí otros.");
+        } else if (!asientos.isEmpty()) {
+            throw new IllegalArgumentException("Este evento vende entradas por área, sin asientos numerados.");
+        }
+
         if (evento.getStock() < request.cantidad()) throw new IllegalArgumentException("Stock insuficiente");
 
         // El precio se calcula en el servidor segun el sector elegido; el cliente solo indica que quiere comprar.
-        var sector = Sector.desdeId(request.sector()); var precio = precios.calcular(evento.getPrecio(), sector, request.cantidad()); var total = precio.total();
+        var precio = precios.calcular(evento.getPrecio(), sector, request.cantidad()); var total = precio.total();
         var referencia = pagos.procesar(request.metodoPago(), total);
-        evento.setStock(evento.getStock() - request.cantidad()); var venta = ventas.save(new Venta(usuario, evento, sector.getNombre(), request.cantidad(), precio.precioUnitario(), precio.cargoServicio(), total, request.metodoPago(), referencia));
+        evento.setStock(evento.getStock() - request.cantidad()); var venta = ventas.save(new Venta(usuario, evento, sector.getNombre(), request.cantidad(), precio.precioUnitario(), precio.cargoServicio(), total, request.metodoPago(), referencia, asientos));
 
         // La notificacion ya no se envia aca: se publican eventos y los consumidores reaccionan de forma asincronica.
         publisher.publicar(new PagoAprobado(venta.getId(), request.metodoPago(), referencia, total));

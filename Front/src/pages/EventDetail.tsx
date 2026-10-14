@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { fetchEvent, type Usuario } from "../api";
+import { fetchAsientos, fetchEvent, type AsientoResponse, type Usuario } from "../api";
+import { describirAsientos } from "../asientos";
 import { eventoFinalizado } from "../fechas";
 import type { CartItem, Event, Page, Review } from "../types";
 
@@ -7,6 +8,7 @@ interface Props {
   eventId: string;
   onNavigate: (page: Page, id?: string) => void;
   onAddToCart: (item: CartItem) => void;
+  cartItems: CartItem[];
   reviews: Review[];
   onAddReview: (r: Omit<Review, "id" | "fecha" | "likes" | "reportada" | "valoraciones">) => void;
   usuario: Usuario | null;
@@ -42,10 +44,13 @@ function Stars({ rating, interactive = false, onSet }: { rating: number; interac
   );
 }
 
-export default function EventDetail({ eventId, onNavigate, onAddToCart, reviews, onAddReview, usuario }: Props) {
+export default function EventDetail({ eventId, onNavigate, onAddToCart, cartItems, reviews, onAddReview, usuario }: Props) {
   const [event, setEvent] = useState<Event | null>(null);
   const [loading, setLoading] = useState(true);
   const [selectedSection, setSelectedSection] = useState(sections[0].id);
+  const [seatMap, setSeatMap] = useState<AsientoResponse[]>([]);
+  const [seatMapError, setSeatMapError] = useState("");
+  const [selectedSeats, setSelectedSeats] = useState<string[]>([]);
   const [qty, setQty] = useState(1);
   const [tab, setTab] = useState<"info" | "resenas">("info");
   const [showReviewForm, setShowReviewForm] = useState(false);
@@ -54,15 +59,31 @@ export default function EventDetail({ eventId, onNavigate, onAddToCart, reviews,
   const [addedToCart, setAddedToCart] = useState(false);
 
   useEffect(() => {
+    let cancelled = false;
     setLoading(true);
+    setSeatMap([]);
+    setSeatMapError("");
+    setSelectedSeats([]);
     fetchEvent(eventId)
       .then((e) => {
+        if (cancelled) return;
         setEvent(e);
+        setSelectedSection(e.hasAssignedSeats ? "platea-baja" : sections[0].id);
+        if (e.hasAssignedSeats) {
+          fetchAsientos(eventId)
+            .then((asientos) => {
+              if (!cancelled) setSeatMap(asientos);
+            })
+            .catch(() => {
+              if (!cancelled) setSeatMapError("No pudimos cargar la disponibilidad de asientos. Actualizá el evento para volver a intentarlo.");
+            });
+        }
         // De un evento pasado lo que interesa son las resenas
         if (eventoFinalizado(e.date)) setTab("resenas");
       })
-      .catch(() => setEvent(null))
-      .finally(() => setLoading(false));
+      .catch(() => { if (!cancelled) setEvent(null); })
+      .finally(() => { if (!cancelled) setLoading(false); });
+    return () => { cancelled = true; };
   }, [eventId]);
 
   if (loading) return <div className="min-h-screen flex items-center justify-center text-[var(--tp-text)]">Cargando evento...</div>;
@@ -78,24 +99,46 @@ export default function EventDetail({ eventId, onNavigate, onAddToCart, reviews,
 
   const ev = event;
   const finalizado = eventoFinalizado(ev.date);
-  const sec = sections.find((s) => s.id === selectedSection)!;
+  // En eventos con asientos numerados solo se venden las plateas, asiento por asiento
+  const availableSections = ev.hasAssignedSeats
+    ? sections.filter((s) => s.id === "platea-baja" || s.id === "platea-alta")
+    : sections;
+  const sec = availableSections.find((s) => s.id === selectedSection) ?? availableSections[0];
+  const effectiveQty = ev.hasAssignedSeats ? selectedSeats.length : qty;
   const ticketPrice = Math.round(ev.price * sec.price);
-  const total = ticketPrice * qty;
+  const total = ticketPrice * effectiveQty;
   const eventReviews = reviews.filter((r) => r.productoId === ev.id);
+  const cartSeatIds = new Set(cartItems.filter((item) => item.eventId === ev.id).flatMap((item) => item.seats ?? []));
+  const cantidadEnCarrito = cartItems
+    .filter((item) => item.eventId === ev.id && item.sectionId === sec.id)
+    .reduce((cantidad, item) => cantidad + item.quantity, 0);
+  const filasDelSector = [...new Set(seatMap.filter((seat) => seat.sector === sec.id).map((seat) => seat.fila))];
+  const sinAsientosElegidos = Boolean(ev.hasAssignedSeats) && selectedSeats.length === 0;
 
   function handleAddToCart() {
+    if (ev.hasAssignedSeats && selectedSeats.length === 0) return;
     onAddToCart({
       eventId: ev.id,
       title: ev.title,
       date: ev.date,
       venue: ev.venue,
-      quantity: qty,
+      quantity: effectiveQty,
       price: ticketPrice,
       section: sec.label,
       sectionId: sec.id,
+      seats: ev.hasAssignedSeats ? selectedSeats : undefined,
     });
+    setSelectedSeats([]);
     setAddedToCart(true);
     setTimeout(() => setAddedToCart(false), 2000);
+  }
+
+  function toggleSeat(asiento: string) {
+    setSelectedSeats((current) => {
+      if (current.includes(asiento)) return current.filter((selected) => selected !== asiento);
+      if (current.length >= Math.max(0, 8 - cantidadEnCarrito)) return current;
+      return [...current, asiento];
+    });
   }
 
   function handleSubmitReview() {
@@ -290,10 +333,13 @@ export default function EventDetail({ eventId, onNavigate, onAddToCart, reviews,
               <div className="mb-5">
                 <p className="text-xs font-semibold mb-3" style={{ color: "var(--tp-text-2)" }}>Sector</p>
                 <div className="space-y-2">
-                  {sections.map((s) => (
+                  {availableSections.map((s) => (
                     <button
                       key={s.id}
-                      onClick={() => setSelectedSection(s.id)}
+                      onClick={() => {
+                        setSelectedSection(s.id);
+                        setSelectedSeats([]);
+                      }}
                       className="w-full p-3 rounded-xl border text-left transition-all duration-200"
                       style={{
                         borderColor: selectedSection === s.id ? "var(--tp-accent)" : "var(--tp-line)",
@@ -312,7 +358,65 @@ export default function EventDetail({ eventId, onNavigate, onAddToCart, reviews,
                 </div>
               </div>
 
+              {/* Mapa de asientos: solo en eventos con asientos numerados */}
+              {ev.hasAssignedSeats && (
+                <div className="mb-6 rounded-[20px] p-4" style={{ background: "var(--tp-bg)", border: "2px solid var(--tp-line)" }}>
+                  <div className="mx-auto mb-5 max-w-xs rounded-t-[50%] border-t-4 py-2 text-center text-xs font-bold tracking-[0.25em]" style={{ borderColor: "var(--tp-accent)", color: "var(--tp-text)" }}>
+                    ESCENARIO
+                  </div>
+                  {seatMapError ? (
+                    <p role="alert" className="py-4 text-center text-sm font-medium" style={{ color: "var(--tp-danger)" }}>{seatMapError}</p>
+                  ) : seatMap.length === 0 ? (
+                    <p className="py-4 text-center text-sm" style={{ color: "var(--tp-text-2)" }}>Cargando mapa de asientos…</p>
+                  ) : (
+                    <div className="space-y-2 overflow-x-auto" role="group" aria-label={`Asientos de ${sec.label}`}>
+                      {filasDelSector.map((fila) => (
+                        <div key={fila} className="flex min-w-max items-center justify-center gap-1.5">
+                          <span className="w-5 text-xs font-bold text-center" style={{ color: "var(--tp-text-2)" }} aria-hidden="true">{fila}</span>
+                          {seatMap.filter((seat) => seat.sector === sec.id && seat.fila === fila).map((seat) => {
+                            const selected = selectedSeats.includes(seat.id);
+                            const alreadyInCart = cartSeatIds.has(seat.id);
+                            const disabled = !seat.disponible || alreadyInCart;
+                            return (
+                              <button
+                                key={seat.id}
+                                type="button"
+                                disabled={disabled}
+                                aria-label={`Fila ${fila}, asiento ${seat.numero}${!seat.disponible ? ", ocupado" : ""}${alreadyInCart ? ", en el carrito" : ""}`}
+                                aria-pressed={selected}
+                                title={alreadyInCart ? "Ya está en tu carrito" : !seat.disponible ? "Ocupado" : `Fila ${fila} · Asiento ${seat.numero}`}
+                                onClick={() => toggleSeat(seat.id)}
+                                className="h-8 w-8 rounded-md text-[11px] font-bold cursor-pointer disabled:cursor-not-allowed"
+                                style={{
+                                  background: selected ? "var(--tp-accent)" : disabled ? "transparent" : "var(--tp-surface)",
+                                  border: `2px solid ${selected ? "var(--tp-accent)" : disabled ? "var(--tp-line)" : "var(--tp-text-3)"}`,
+                                  color: selected ? "var(--tp-on-accent)" : disabled ? "var(--tp-text-3)" : "var(--tp-text)",
+                                }}
+                              >
+                                {disabled ? "×" : seat.numero}
+                              </button>
+                            );
+                          })}
+                          <span className="w-5 text-xs font-bold text-center" style={{ color: "var(--tp-text-2)" }} aria-hidden="true">{fila}</span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                  <div className="mt-4 flex flex-wrap justify-center gap-x-4 gap-y-2 text-xs" style={{ color: "var(--tp-text-2)" }}>
+                    <span className="flex items-center gap-1.5"><i className="h-3.5 w-3.5 rounded-sm" style={{ background: "var(--tp-surface)", border: "2px solid var(--tp-text-3)" }} />Disponible</span>
+                    <span className="flex items-center gap-1.5"><i className="h-3.5 w-3.5 rounded-sm" style={{ background: "var(--tp-accent)", border: "2px solid var(--tp-accent)" }} />Elegido</span>
+                    <span className="flex items-center gap-1.5"><i className="h-3.5 w-3.5 rounded-sm flex items-center justify-center not-italic text-[9px] font-bold" style={{ border: "2px solid var(--tp-line)", color: "var(--tp-text-3)" }}>×</i>Ocupado o en el carrito</span>
+                  </div>
+                  <p className="mt-3 mb-0 text-center text-sm font-medium" style={{ color: "var(--tp-text)" }} aria-live="polite">
+                    {selectedSeats.length
+                      ? describirAsientos(selectedSeats)
+                      : `Elegí hasta ${Math.max(0, 8 - cantidadEnCarrito)} asientos en el mapa`}
+                  </p>
+                </div>
+              )}
+
               {/* Quantity */}
+              {!ev.hasAssignedSeats && (
               <div className="mb-6">
                 <p className="text-xs font-semibold mb-3" style={{ color: "var(--tp-text-2)" }}>Cantidad</p>
                 <div className="flex items-center gap-4">
@@ -334,12 +438,13 @@ export default function EventDetail({ eventId, onNavigate, onAddToCart, reviews,
                   <span className="text-xs ml-2" style={{ color: "var(--tp-text-3)" }}>máx. 8 por persona</span>
                 </div>
               </div>
+              )}
 
               {/* Total */}
               <div className="mb-6 p-4 rounded-xl" style={{ background: "var(--tp-bg)", border: "1px solid var(--tp-line)" }}>
                 <div className="flex justify-between text-sm mb-2">
-                  <span style={{ color: "var(--tp-text-2)" }}>{qty}x {sec.label}</span>
-                  <span className="text-[var(--tp-text)]">${(ticketPrice * qty).toLocaleString("es-AR")}</span>
+                  <span style={{ color: "var(--tp-text-2)" }}>{effectiveQty}x {sec.label}</span>
+                  <span className="text-[var(--tp-text)]">${(ticketPrice * effectiveQty).toLocaleString("es-AR")}</span>
                 </div>
                 <div className="flex justify-between text-sm mb-2">
                   <span style={{ color: "var(--tp-text-2)" }}>Cargo por servicio</span>
@@ -353,13 +458,14 @@ export default function EventDetail({ eventId, onNavigate, onAddToCart, reviews,
 
               <button
                 onClick={handleAddToCart}
-                className="w-full py-4 rounded-xl font-bold text-base transition-all duration-200"
+                disabled={Boolean(ev.hasAssignedSeats) && (selectedSeats.length === 0 || seatMap.length === 0 || Boolean(seatMapError))}
+                className="w-full py-4 rounded-xl font-bold text-base transition-all duration-200 cursor-pointer disabled:cursor-not-allowed"
                 style={{
-                  background: addedToCart ? "var(--tp-text)" : "var(--tp-accent)",
-                  color: "var(--tp-bg)",
+                  background: addedToCart ? "var(--tp-text)" : sinAsientosElegidos ? "var(--tp-line)" : "var(--tp-accent)",
+                  color: sinAsientosElegidos && !addedToCart ? "var(--tp-text)" : "var(--tp-bg)",
                 }}
               >
-                {addedToCart ? "✓ Agregado al carrito" : "Agregar al carrito"}
+                {addedToCart ? "✓ Agregado al carrito" : sinAsientosElegidos ? "Elegí tus asientos" : "Agregar al carrito"}
               </button>
 
               <p className="text-xs text-center mt-3" style={{ color: "var(--tp-text-3)" }}>

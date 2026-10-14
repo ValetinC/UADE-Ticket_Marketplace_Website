@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from "react";
 import type { Tema } from "../tema";
+import { ApiError } from "../api";
 import BotonTema from "../components/BotonTema";
 
 interface Props {
@@ -61,8 +62,18 @@ export default function Auth({
 
     try {
       await onLogin(email, password);
-    } catch {
-      setError("Email o contraseña incorrectos.");
+    } catch (cause) {
+      if (cause instanceof ApiError) {
+        setError(
+          cause.status === 401 || cause.status === 403
+            ? "Email o contraseña incorrectos."
+            : `No se pudo iniciar sesión (error ${cause.status}). Intentá nuevamente más tarde.`
+        );
+      } else if (cause instanceof TypeError) {
+        setError("No se pudo conectar con el servidor. Verificá que el backend esté activo e intentá nuevamente.");
+      } else {
+        setError("Ocurrió un error inesperado al iniciar sesión. Intentá nuevamente.");
+      }
     }
   }
 

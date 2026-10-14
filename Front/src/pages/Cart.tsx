@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { CartItem, Page } from "../types";
 import { ApiError, type VentaResponse } from "../api";
+import { describirAsientos } from "../asientos";
 
 interface Props {
   cart: CartItem[];
@@ -91,6 +92,7 @@ export default function Cart({ cart, onNavigate, onRemoveFromCart, onClearCart ,
               <div key={v.id} className="mb-3 pb-3 border-b" style={{ borderColor: "var(--tp-line)" }}>
                 <p className="text-sm text-[var(--tp-text)]">Compra #{v.id} · {v.evento}</p>
                 <p className="text-xs" style={{ color: "var(--tp-text-2)" }}>{v.cantidad}x {v.sector} · ${Number(v.total).toLocaleString("es-AR")}</p>
+                {describirAsientos(v.asientos) && <p className="text-xs" style={{ color: "var(--tp-text)" }}>Asientos: {describirAsientos(v.asientos)}</p>}
                 <p className="font-mono text-xs break-all" style={{ color: "var(--tp-accent)" }}>Ref. de pago: {v.referenciaPago}</p>
               </div>
             ))}
@@ -138,16 +140,17 @@ export default function Cart({ cart, onNavigate, onRemoveFromCart, onClearCart ,
             <div className="lg:col-span-2 space-y-4">
               <h1 className="font-display mb-6" style={{ fontSize: "clamp(56px, 7vw, 110px)", lineHeight: 0.88, color: "var(--tp-display)" }}>Tu carrito</h1>
               {cart.map((item) => (
-                <div key={item.eventId} className="p-5 rounded-2xl border flex items-start gap-4" style={{ background: "var(--tp-surface)", borderColor: "var(--tp-line)" }}>
+                <div key={`${item.eventId}-${item.sectionId}`} className="p-5 rounded-2xl border flex items-start gap-4" style={{ background: "var(--tp-surface)", borderColor: "var(--tp-line)" }}>
                   <div className="flex-1">
                     <p className="font-semibold text-[var(--tp-text)]">{item.title}</p>
                     <p className="text-sm mt-1" style={{ color: "var(--tp-text-2)" }}>{item.section} · {item.date} · {item.venue}</p>
                     <p className="text-sm mt-1" style={{ color: "var(--tp-text-3)" }}>{item.quantity}x entrada</p>
+                    {describirAsientos(item.seats) && <p className="mt-2 text-sm font-medium" style={{ color: "var(--tp-text)" }}>Asientos: {describirAsientos(item.seats)}</p>}
                   </div>
                   <div className="text-right">
                     <p className="font-bold text-[var(--tp-text)]">${(item.price * item.quantity).toLocaleString("es-AR")}</p>
                     <button
-                      onClick={() => onRemoveFromCart(item.eventId)}
+                      onClick={() => onRemoveFromCart(item.eventId, item.section)}
                       className="text-xs mt-2 transition-colors hover:text-[var(--tp-danger)]"
                       style={{ color: "var(--tp-text-3)" }}
                     >
@@ -261,7 +264,7 @@ export default function Cart({ cart, onNavigate, onRemoveFromCart, onClearCart ,
                 <h3 className="font-semibold text-[var(--tp-text)] mb-4">Resumen</h3>
                 <div className="space-y-2 text-sm mb-4">
                   {cart.map((item) => (
-                    <div key={item.eventId} className="flex justify-between">
+                    <div key={`${item.eventId}-${item.sectionId}`} className="flex justify-between">
                       <span style={{ color: "var(--tp-text-2)" }} className="truncate mr-2">{item.title} x{item.quantity}</span>
                       <span className="text-[var(--tp-text)] flex-shrink-0">${(item.price * item.quantity).toLocaleString("es-AR")}</span>
                     </div>

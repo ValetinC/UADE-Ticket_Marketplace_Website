@@ -66,7 +66,7 @@ export default function App() {
   }
 
   function handleCheckout(carritoItem: CartItem, payMethod: string) {
-    return api.comprar(localStorage.getItem("ticketpass_token"), carritoItem.eventId, carritoItem.quantity, payMethod, carritoItem.sectionId);
+    return api.comprar(localStorage.getItem("ticketpass_token"), carritoItem.eventId, carritoItem.quantity, payMethod, carritoItem.sectionId, carritoItem.seats);
   }
 
   async function cargarUsuario(session: api.AuthResponse) {
@@ -104,7 +104,14 @@ export default function App() {
   function addToCart(item: CartItem) {
     setCart((prev) => {
       const existing = prev.find((i) => i.eventId === item.eventId && i.section === item.section);
-      if (existing) return prev.map((i) => i.eventId === item.eventId && i.section === item.section ? { ...i, quantity: i.quantity + item.quantity } : i);
+      if (existing) return prev.map((i) => {
+        if (i.eventId !== item.eventId || i.section !== item.section) return i;
+        if (item.seats) {
+          const seats = [...new Set([...(i.seats ?? []), ...item.seats])];
+          return { ...i, seats, quantity: seats.length };
+        }
+        return { ...i, quantity: i.quantity + item.quantity };
+      });
       return [...prev, item];
     });
     addNotification({ tipo: "compra", titulo: "Entrada agregada al carrito", mensaje: `${item.title} — ${item.section} fue agregada a tu carrito.` });
@@ -233,6 +240,7 @@ export default function App() {
               eventId={selectedEventId}
               onNavigate={navigate}
               onAddToCart={addToCart}
+              cartItems={cart}
               reviews={reviews}
               onAddReview={crearResena}
               usuario={usuario}

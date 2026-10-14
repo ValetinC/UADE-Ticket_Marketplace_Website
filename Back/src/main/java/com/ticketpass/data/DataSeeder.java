@@ -5,12 +5,23 @@ import com.ticketpass.data.repository.EventoRepository;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Set;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 @Configuration
 public class DataSeeder {
+    private static final Set<String> EVENTOS_CON_ASIENTOS = Set.of(
+        "Noche de Rock Total",
+        "Boca vs River - Superclásico",
+        "Carmen - Ópera Clásica",
+        "Stand-Up: Comedia sin Filtros",
+        "El Fantasma de la Ópera",
+        "Sinfonía N.º 9 de Beethoven",
+        "Ballet Contemporáneo: Cuerpos en Movimiento"
+    );
+
     @Bean CommandLineRunner seed(EventoRepository eventos) {
         return args -> {
             List<Evento> muestras = List.of(
@@ -29,11 +40,18 @@ public class DataSeeder {
                 evento("Ballet Contemporáneo: Cuerpos en Movimiento", "Compañía Nacional de Danza Contemporánea", "Teatro San Martín", "Buenos Aires", "2026-12-12", "20:30", "theater", "9000", 280, "Un espectáculo de danza contemporánea que combina música en vivo y escenografía digital.", "1547153760-18fc86324498", "4.5", 64),
                 evento("Noche de Jazz", "Quinteto de jazz + invitados", "Thelonious Bar", "Buenos Aires", "2026-10-30", "22:00", "concert", "6500", 60, "Standards clásicos y composiciones propias en el club de jazz más tradicional de Palermo.", "1415201364774-f6f0bb35f28f", "4.6", 73)
             );
-            eventos.saveAll(muestras.stream().filter(evento -> !eventos.existsByTitulo(evento.getTitulo())).toList());
+            eventos.saveAll(muestras.stream().map(muestra -> eventos.findByTitulo(muestra.getTitulo())
+                .map(existente -> {
+                    existente.setAsientosNumerados(muestra.isAsientosNumerados());
+                    return existente;
+                })
+                .orElse(muestra)).toList());
         };
     }
 
     private Evento evento(String titulo, String artista, String venue, String ciudad, String fecha, String hora, String categoria, String precio, int stock, String descripcion, String imagenId, String rating, int resenas) {
-        return new Evento(titulo, artista, venue, ciudad, LocalDate.parse(fecha), hora, categoria, new BigDecimal(precio), stock, descripcion, imagenId, new BigDecimal(rating), resenas);
+        Evento evento = new Evento(titulo, artista, venue, ciudad, LocalDate.parse(fecha), hora, categoria, new BigDecimal(precio), stock, descripcion, imagenId, new BigDecimal(rating), resenas);
+        evento.setAsientosNumerados(EVENTOS_CON_ASIENTOS.contains(titulo));
+        return evento;
     }
 }

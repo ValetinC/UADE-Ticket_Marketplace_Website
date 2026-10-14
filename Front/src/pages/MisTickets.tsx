@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { QRCodeSVG } from "qrcode.react";
 import type { Ticket, Page } from "../types";
+import { describirAsiento, describirAsientos } from "../asientos";
 
 interface Props {
   tickets: Ticket[] | null;
@@ -49,11 +50,13 @@ function entradasDe(grupo: GrupoEvento): Entrada[] {
     const cantidad = compra.quantity ?? 1;
     return Array.from({ length: cantidad }, (_, i) => {
       const numero = i + 1;
+      const asiento = compra.seats?.[i];
+      const etiquetaAsiento = asiento ? ` · ${describirAsiento(asiento)}` : "";
       const codigo = `TP-${compra.id}-${numero}`;
       const etiqueta = cantidad > 1
-        ? `${compra.section} · Entrada ${numero} de ${cantidad} · Compra ${compra.orderId}`
-        : `${compra.section} · Compra ${compra.orderId}`;
-      const valorQr = `TICKETPASS|${codigo}|evento=${grupo.eventId}|sector=${compra.section}|ref=${compra.paymentRef ?? ""}`;
+        ? `${compra.section}${etiquetaAsiento} · Entrada ${numero} de ${cantidad} · Compra ${compra.orderId}`
+        : `${compra.section}${etiquetaAsiento} · Compra ${compra.orderId}`;
+      const valorQr = `TICKETPASS|${codigo}|evento=${grupo.eventId}|sector=${compra.section}|asiento=${asiento ?? ""}|ref=${compra.paymentRef ?? ""}`;
       return { codigo, etiqueta, valorQr };
     });
   });
@@ -108,6 +111,7 @@ function EventoCard({ grupo, onNavigate }: { grupo: GrupoEvento; onNavigate: (pa
                 <p className="text-xs" style={{ color: "var(--tp-text-2)" }}>
                   Compra {c.orderId} · {c.purchaseDate} · {c.section} · {c.quantity ?? 1} {(c.quantity ?? 1) === 1 ? "entrada" : "entradas"}
                 </p>
+                {describirAsientos(c.seats) && <p className="mt-1 text-sm font-medium" style={{ color: "var(--tp-text)" }}>Asientos: {describirAsientos(c.seats)}</p>}
                 {c.paymentRef && <p className="font-mono text-xs text-[var(--tp-text)] break-all">Ref. {c.paymentRef}</p>}
               </div>
               <p className={`text-[var(--tp-text)] flex-shrink-0 ${grupo.compras.length === 1 ? "font-bold" : "text-sm"}`}>${c.price.toLocaleString("es-AR")}</p>
