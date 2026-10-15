@@ -19,8 +19,17 @@ import * as api from "./api";
 let reviewCounter = 10;
 let devCounter = 10;
 
+/** Pagina a la que se va despues de iniciar sesion: el mail de compra enlaza con ?ver=mis-tickets.
+ *  Se lee una sola vez al cargar y se limpia la URL. */
+const PAGINA_AL_ENTRAR: Page = (() => {
+  const destino = new URLSearchParams(window.location.search).get("ver");
+  if (destino) window.history.replaceState(null, "", window.location.pathname);
+  return destino === "mis-tickets" ? "mis-tickets" : "home";
+})();
+
 export default function App() {
   const [isAuthenticated, setIsAuthenticated] = useState<boolean>(false);
+  const [destinoAlEntrar, setDestinoAlEntrar] = useState<Page>(PAGINA_AL_ENTRAR);
   const [tema, setTema] = useState<Tema>(temaInicial);
   useEffect(() => aplicarTema(tema), [tema]);
   const cambiarTema = () => setTema((t) => (t === "oscuro" ? "claro" : "oscuro"));
@@ -49,7 +58,8 @@ export default function App() {
     localStorage.setItem("ticketpass_token", session.token);
     await cargarUsuario(session);
     setIsAuthenticated(true);
-    setPage("home");
+    setPage(destinoAlEntrar);
+    setDestinoAlEntrar("home");
   }
 
   // El registro no inicia sesion: primero hay que validar el email con el codigo
@@ -62,7 +72,8 @@ export default function App() {
     localStorage.setItem("ticketpass_token", session.token);
     await cargarUsuario(session);
     setIsAuthenticated(true);
-    setPage("home");
+    setPage(destinoAlEntrar);
+    setDestinoAlEntrar("home");
   }
 
   function handleCheckout(carritoItem: CartItem, payMethod: string) {

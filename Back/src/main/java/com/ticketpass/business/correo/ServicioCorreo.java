@@ -106,7 +106,7 @@ public class ServicioCorreo {
                 fila("<strong>Total</strong>", "<strong>" + pesos(venta.getTotal()) + "</strong>"),
                 fila("Medio de pago", htmlEscape(capitalizar(venta.getMetodoPago()))),
                 fila("Compra", "#" + venta.getId() + " · Ref. " + htmlEscape(venta.getReferenciaPago()))))
-            + boton("Ver Mis Tickets", urlSitio);
+            + boton("Ver Mis Tickets", urlSitio + "/?ver=mis-tickets");
 
         var texto = "Compra confirmada: " + venta.getCantidad() + " entrada(s) para " + ev.getTitulo() + " (" + sector + "), " + fecha + " " + ev.getHora()
             + " h en " + ev.getVenue() + ", " + ev.getCiudad() + ". Total " + pesos(venta.getTotal()) + ". Referencia " + venta.getReferenciaPago() + ". Cómo llegar: " + mapa;
