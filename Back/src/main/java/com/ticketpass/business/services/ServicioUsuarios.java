@@ -5,6 +5,8 @@ import com.ticketpass.business.correo.ServicioCorreo;
 import com.ticketpass.data.entity.Usuario;
 import com.ticketpass.data.repository.UsuarioRepository;
 import com.ticketpass.dto.RegistroRequest;
+import com.ticketpass.messaging.EventPublisher;
+import com.ticketpass.messaging.eventos.SuscripcionActivada;
 import java.security.SecureRandom;
 import java.time.Duration;
 import java.time.LocalDateTime;
@@ -30,13 +32,15 @@ public class ServicioUsuarios {
     private final UsuarioRepository usuarios;
     private final PasswordEncoder passwordEncoder;
     private final ServicioCorreo correo;
+    private final EventPublisher eventos;
     private final boolean codigoEnLog;
     private final SecureRandom azar = new SecureRandom();
 
-    public ServicioUsuarios(UsuarioRepository usuarios, PasswordEncoder passwordEncoder, ServicioCorreo correo, @Value("${app.mail.codigo-en-log:false}") boolean codigoEnLog) {
+    public ServicioUsuarios(UsuarioRepository usuarios, PasswordEncoder passwordEncoder, ServicioCorreo correo, EventPublisher eventos, @Value("${app.mail.codigo-en-log:false}") boolean codigoEnLog) {
         this.usuarios = usuarios;
         this.passwordEncoder = passwordEncoder;
         this.correo = correo;
+        this.eventos = eventos;
         this.codigoEnLog = codigoEnLog;
     }
 
@@ -131,6 +135,8 @@ public class ServicioUsuarios {
         usuario.setSuscritoNoticias(noticias);
         usuario.setSuscritoPromociones(promociones);
         usuario.setSuscritoSorteos(sorteos);
+        // La confirmacion por correo es asincronica: el cambio responde al instante y el mail sale por el broker
+        if (!nuevas.isEmpty()) eventos.publicar(new SuscripcionActivada(usuario.getId(), usuario.getEmail(), usuario.getNombre(), nuevas));
         return new CambioSuscripciones(usuario, nuevas);
     }
 

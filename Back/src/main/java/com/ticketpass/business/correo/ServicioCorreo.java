@@ -113,13 +113,13 @@ public class ServicioCorreo {
         enviar(venta.getUsuario().getEmail(), "Tus entradas para " + ev.getTitulo(), fecha + " · " + ev.getVenue(), cuerpo, texto, qrs);
     }
 
-    public void enviarConfirmacionSuscripcion(Usuario usuario, List<String> temas) {
+    public void enviarConfirmacionSuscripcion(String email, String nombre, List<String> temas) {
         String lista = String.join(", ", temas);
         var cuerpo = titulo("Listo, te suscribiste")
-            + parrafo("Hola " + htmlEscape(usuario.getNombre()) + ", desde ahora te vamos a escribir a este correo con: <strong>" + htmlEscape(lista) + "</strong>.")
+            + parrafo("Hola " + htmlEscape(nombre) + ", desde ahora te vamos a escribir a este correo con: <strong>" + htmlEscape(lista) + "</strong>.")
             + parrafo("Podés cambiarlo cuando quieras desde tu perfil en TicketPass.")
             + boton("Ir a TicketPass", urlSitio);
-        enviar(usuario.getEmail(), "Te suscribiste a las novedades de TicketPass", "Vas a recibir " + lista, cuerpo, "Te suscribiste a: " + lista + ". Podés cambiarlo desde tu perfil.", List.of());
+        enviar(email, "Te suscribiste a las novedades de TicketPass", "Vas a recibir " + lista, cuerpo, "Te suscribiste a: " + lista + ". Podés cambiarlo desde tu perfil.", List.of());
     }
 
     private record Adjunto(String cid, byte[] png) {}

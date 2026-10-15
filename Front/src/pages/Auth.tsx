@@ -35,6 +35,8 @@ export default function Auth({
   const [aviso, setAviso] = useState("");
   const [espera, setEspera] = useState(0);
   const [enviando, setEnviando] = useState(false);
+  // Registro e inicio de sesion: el registro espera a que salga el mail con el codigo
+  const [procesando, setProcesando] = useState(false);
 
   useEffect(() => {
     if (espera <= 0) return;
@@ -103,6 +105,7 @@ export default function Auth({
         return;
       }
 
+      setProcesando(true);
       try {
         const pendiente = await onRegister(name, email, password);
         irAValidar(pendiente.correoEnviado
@@ -112,10 +115,13 @@ export default function Auth({
         setError(cause instanceof ApiError && cause.status === 409
           ? cause.message
           : "No se pudo registrar el usuario. Verificá los datos e intentá nuevamente.");
+      } finally {
+        setProcesando(false);
       }
       return;
     }
 
+    setProcesando(true);
     try {
       await onLogin(email, password);
     } catch (cause) {
@@ -136,6 +142,8 @@ export default function Auth({
       } else {
         setError("Ocurrió un error inesperado al iniciar sesión. Intentá nuevamente.");
       }
+    } finally {
+      setProcesando(false);
     }
   }
 
@@ -254,10 +262,13 @@ export default function Auth({
 
             <button
               type="submit"
-              className="w-full mt-2 py-4 rounded-[10px] text-xl font-bold border-0 cursor-pointer hover:opacity-90"
+              disabled={procesando}
+              className="w-full mt-2 py-4 rounded-[10px] text-xl font-bold border-0 cursor-pointer hover:opacity-90 disabled:cursor-wait disabled:opacity-80"
               style={{ background: "var(--tp-accent)", color: "var(--tp-on-accent)" }}
             >
-              {mode === "login" ? "Iniciar sesión" : "Crear cuenta"}
+              {procesando
+                ? (mode === "login" ? "Ingresando…" : "Creando cuenta…")
+                : (mode === "login" ? "Iniciar sesión" : "Crear cuenta")}
             </button>
           </form>
 
