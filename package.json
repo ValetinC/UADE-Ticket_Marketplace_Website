@@ -12,7 +12,8 @@
   "dependencies": {
     "qrcode.react": "^4.2.0",
     "react": "^19.0.0",
-    "react-dom": "^19.0.0"
+    "react-dom": "^19.0.0",
+    "simple-icons": "16.33.0"
   },
   "devDependencies": {
     "@rolldown/binding-wasm32-wasi": "^1.2.6",

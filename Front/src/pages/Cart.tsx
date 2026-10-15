@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { MarcaMedioPago } from "../components/MarcasPago";
+import { IconoCarrito, IconoVacio } from "../components/Iconos";
 import type { CartItem, Page } from "../types";
 import { ApiError, type VentaResponse } from "../api";
 import { describirAsientos } from "../asientos";
@@ -21,10 +23,10 @@ function mensajeDeError(error: unknown) {
 }
 
 const paymentMethods = [
-  { id: "tarjeta", label: "Tarjeta de crédito/débito", icon: "💳" },
-  { id: "mercadopago", label: "MercadoPago", icon: "🔵" },
-  { id: "transferencia", label: "Transferencia bancaria", icon: "🏦" },
-  { id: "creditos", label: "Créditos TicketPass", icon: "⚡" },
+  { id: "tarjeta", label: "Tarjeta de crédito/débito" },
+  { id: "mercadopago", label: "Mercado Pago" },
+  { id: "transferencia", label: "Transferencia bancaria" },
+  { id: "creditos", label: "Créditos TicketPass" },
 ];
 
 export default function Cart({ cart, onNavigate, onRemoveFromCart, onClearCart ,onConfirm}: Props) {
@@ -64,7 +66,7 @@ export default function Cart({ cart, onNavigate, onRemoveFromCart, onClearCart ,
     return (
       <div className="min-h-screen pt-24 flex items-center justify-center" style={{ background: "var(--tp-bg)" }}>
         <div className="text-center">
-          <p className="text-6xl mb-6">🛒</p>
+          <IconoVacio><IconoCarrito tamano={34} /></IconoVacio>
           <h2 className="font-display mb-3" style={{ fontSize: 56, lineHeight: 0.88, color: "var(--tp-display)" }}>Tu carrito está vacío</h2>
           <p className="text-base mb-8" style={{ color: "var(--tp-text-2)" }}>Explorá los eventos disponibles y agregá tus entradas.</p>
           <button onClick={() => onNavigate("events")} className="px-8 py-4 rounded-xl font-bold" style={{ background: "var(--tp-accent)", color: "var(--tp-on-accent)" }}>
@@ -201,7 +203,7 @@ export default function Cart({ cart, onNavigate, onRemoveFromCart, onClearCart ,
                       background: payMethod === m.id ? "color-mix(in srgb, var(--tp-accent) 10%, transparent)" : "var(--tp-surface)",
                     }}
                   >
-                    <span className="text-2xl block mb-2">{m.icon}</span>
+                    <span className="flex items-center h-9 mb-3"><MarcaMedioPago id={m.id} /></span>
                     <span className="text-sm font-medium text-[var(--tp-text)]">{m.label}</span>
                   </button>
                 ))}

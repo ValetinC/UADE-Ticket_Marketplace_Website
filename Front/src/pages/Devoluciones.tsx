@@ -1,4 +1,6 @@
 import { useState } from "react";
+import Logo from "../components/Logo";
+import { IconoCambio, IconoDevolucion, IconoTarjeta, IconoVacio } from "../components/Iconos";
 import type { Devolucion, Page } from "../types";
 import { MY_TICKETS } from "../data";
 
@@ -137,7 +139,7 @@ export default function Devoluciones({ devoluciones, onSolicitar, onSetMetodo, o
         <h2 className="font-semibold text-lg text-[var(--tp-text)] mb-4">Mis solicitudes</h2>
         {devoluciones.length === 0 ? (
           <div className="text-center py-16" style={{ color: "var(--tp-text-3)" }}>
-            <p className="text-4xl mb-4">↩️</p>
+            <IconoVacio><IconoDevolucion tamano={34} /></IconoVacio>
             <p className="text-lg text-[var(--tp-text)]">No tenés solicitudes de devolución</p>
             <p className="text-sm mt-2">Si necesitás devolver una entrada, usá el botón de arriba.</p>
           </div>
@@ -220,9 +222,9 @@ export default function Devoluciones({ devoluciones, onSolicitar, onSetMetodo, o
               <p className="text-sm mb-6" style={{ color: "var(--tp-text-2)" }}>Elegí cómo querés recibir tu devolución</p>
               <div className="space-y-3 mb-6">
                 {[
-                  { id: "creditos", label: "Créditos TicketPass", desc: "Acreditación inmediata para usar en futuros eventos", icon: "⚡" },
-                  { id: "reintegro", label: "Reintegro del dinero", desc: "Acreditación en tu tarjeta o cuenta en 5-10 días hábiles", icon: "💳" },
-                  { id: "cambio", label: "Cambio de producto", desc: "Cambio por otro evento o sector disponible", icon: "🔄" },
+                  { id: "creditos", label: "Créditos TicketPass", desc: "Acreditación inmediata para usar en futuros eventos", icon: <Logo variante="icono" alto={20} /> },
+                  { id: "reintegro", label: "Reintegro del dinero", desc: "Acreditación en tu tarjeta o cuenta en 5-10 días hábiles", icon: <IconoTarjeta /> },
+                  { id: "cambio", label: "Cambio de producto", desc: "Cambio por otro evento o sector disponible", icon: <IconoCambio /> },
                 ].map((m) => (
                   <button
                     key={m.id}
@@ -231,7 +233,7 @@ export default function Devoluciones({ devoluciones, onSolicitar, onSetMetodo, o
                     style={{ borderColor: "var(--tp-line)", background: "var(--tp-bg)" }}
                   >
                     <div className="flex items-center gap-3">
-                      <span className="text-xl">{m.icon}</span>
+                      <span className="w-10 h-10 shrink-0 rounded-full flex items-center justify-center" style={{ background: "var(--tp-surface)", color: "var(--tp-accent)" }} aria-hidden="true">{m.icon}</span>
                       <div>
                         <p className="text-sm font-semibold text-[var(--tp-text)]">{m.label}</p>
                         <p className="text-xs mt-0.5" style={{ color: "var(--tp-text-3)" }}>{m.desc}</p>

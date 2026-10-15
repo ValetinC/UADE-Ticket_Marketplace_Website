@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { IconoEstrella, IconoVacio } from "../components/Iconos";
 import { ReportarResena, ValoracionResena } from "../components/AccionesResena";
 import type { Usuario } from "../api";
 import type { Review, Page } from "../types";
@@ -186,7 +187,7 @@ export default function Resenas({ usuario, reviews, onNavigate, onAddReview, onE
         <div className="space-y-4">
           {filtered.length === 0 ? (
             <div className="text-center py-16" style={{ color: "var(--tp-text-3)" }}>
-              <p className="text-4xl mb-4">⭐</p>
+              <IconoVacio><IconoEstrella tamano={34} /></IconoVacio>
               <p className="text-lg text-[var(--tp-text)]">No hay reseñas todavía</p>
             </div>
           ) : filtered.map((r) => {

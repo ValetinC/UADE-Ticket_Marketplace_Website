@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { IconoEntrada, IconoVacio } from "../components/Iconos";
 import { QRCodeSVG } from "qrcode.react";
 import type { Ticket, Page } from "../types";
 import { describirAsiento, describirAsientos } from "../asientos";
@@ -191,7 +192,7 @@ export default function MisTickets({ tickets, error, onNavigate }: Props) {
           <p className="text-center py-24" style={{ color: "var(--tp-text-2)" }}>Cargando tus tickets...</p>
         ) : tickets.length === 0 ? (
           <div className="text-center py-24">
-            <p className="text-6xl mb-6">🎟</p>
+            <IconoVacio><IconoEntrada tamano={34} /></IconoVacio>
             <h2 className="font-display mb-3" style={{ fontSize: 44, lineHeight: 0.88, color: "var(--tp-display)" }}>No tenés tickets todavía</h2>
             <p className="mb-8" style={{ color: "var(--tp-text-2)" }}>Explorá los eventos disponibles y comprá tus entradas.</p>
             <button onClick={() => onNavigate("events")} className="px-8 py-4 rounded-xl font-bold" style={{ background: "var(--tp-accent)", color: "var(--tp-on-accent)" }}>
