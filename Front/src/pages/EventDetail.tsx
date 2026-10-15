@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { fetchAsientos, fetchEvent, type AsientoResponse, type Usuario } from "../api";
 import { describirAsientos } from "../asientos";
 import MapaAsientosModal from "../components/MapaAsientosModal";
+import { ReportarResena, ValoracionResena } from "../components/AccionesResena";
 import { enlaceMapa, recintoDe } from "../recintos";
 import { eventoFinalizado } from "../fechas";
 import type { CartItem, Event, Page, Review } from "../types";
@@ -13,6 +14,8 @@ interface Props {
   cartItems: CartItem[];
   reviews: Review[];
   onAddReview: (r: Omit<Review, "id" | "fecha" | "likes" | "reportada" | "valoraciones">) => void;
+  onValorateReview: (usuarioId: string, resenaId: string, valor: "util" | "no-util") => void;
+  onReportReview: (resenaId: string, motivo: string) => void;
   usuario: Usuario | null;
 }
 
@@ -63,7 +66,7 @@ function Stars({ rating, interactive = false, onSet }: { rating: number; interac
   );
 }
 
-export default function EventDetail({ eventId, onNavigate, onAddToCart, cartItems, reviews, onAddReview, usuario }: Props) {
+export default function EventDetail({ eventId, onNavigate, onAddToCart, cartItems, reviews, onAddReview, onValorateReview, onReportReview, usuario }: Props) {
   const [event, setEvent] = useState<Event | null>(null);
   const [loading, setLoading] = useState(true);
   const [selectedSection, setSelectedSection] = useState(sections[0].id);
@@ -336,13 +339,9 @@ export default function EventDetail({ eventId, onNavigate, onAddToCart, cartItem
                         <Stars rating={r.rating} />
                       </div>
                       <p className="text-sm leading-relaxed" style={{ color: "var(--tp-text-2)" }}>{r.comentario}</p>
-                      <div className="flex items-center gap-4 mt-3">
-                        <button className="flex items-center gap-1.5 text-xs transition-colors hover:text-[var(--tp-text)]" style={{ color: "var(--tp-text-3)" }}>
-                          👍 Útil ({r.likes})
-                        </button>
-                        <button className="text-xs transition-colors hover:text-[var(--tp-danger)]" style={{ color: "var(--tp-text-3)" }}>
-                          Reportar
-                        </button>
+                      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 mt-4">
+                        <ValoracionResena resena={r} usuarioId={usuario ? String(usuario.id) : ""} onValorar={onValorateReview} />
+                        {r.usuarioId !== String(usuario?.id ?? "") && <span className="ml-auto"><ReportarResena resena={r} onReportar={onReportReview} /></span>}
                       </div>
                     </div>
                   ))}

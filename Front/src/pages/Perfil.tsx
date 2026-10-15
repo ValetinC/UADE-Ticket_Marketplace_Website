@@ -2,6 +2,7 @@ import { useState } from "react";
 import { ApiError, type Usuario } from "../api";
 import type { Ticket, Notification, Page } from "../types";
 import SuscripcionesCorreo from "../components/SuscripcionesCorreo";
+import { IconoCaja, IconoDevolucion, IconoEntrada, IconoNovedad, IconoTarjeta } from "../components/Iconos";
 
 interface Props {
   tickets: Ticket[];
@@ -42,8 +43,6 @@ export default function Perfil({ tickets, notifications, onNavigate, onLogout, u
   }
 
   const active = tickets.filter((t) => t.status === "activo").length;
-  const spent = tickets.reduce((s, t) => s + t.price, 0);
-  const unread = notifications.filter((n) => !n.leida).length;
 
   return (
     <div className="min-h-screen pt-24 pb-20" style={{ background: "var(--tp-bg)" }}>
@@ -128,40 +127,16 @@ export default function Perfil({ tickets, notifications, onNavigate, onLogout, u
 
         {usuario && <SuscripcionesCorreo email={usuario.email} />}
 
-        {/* Stats */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-10">
+        {/* Resumen: solo lo que sirve para seguir yendo a eventos */}
+        <div className="grid grid-cols-2 gap-4 mb-10">
           {[
-            { label: "Tickets activos", value: active, color: "var(--tp-text)" },
-            { label: "Total gastado", value: `$${spent.toLocaleString("es-AR")}`, color: "var(--tp-accent)" },
-            { label: "Eventos asistidos", value: tickets.filter((t) => t.status === "usado").length, color: "var(--tp-accent)" },
-            { label: "Notificaciones", value: unread, color: "var(--tp-danger)" },
+            { label: "Tickets activos", value: active },
+            { label: "Eventos asistidos", value: tickets.filter((t) => t.status === "usado").length },
           ].map((s) => (
             <div key={s.label} className="p-5 rounded-2xl border" style={{ background: "var(--tp-surface)", borderColor: "var(--tp-line)" }}>
-              <p className="text-xs mb-2" style={{ color: "var(--tp-text-3)" }}>{s.label}</p>
-              <p className="font-display font-bold text-2xl" style={{ color: s.color }}>{s.value}</p>
+              <p className="text-xs mb-2" style={{ color: "var(--tp-text-2)" }}>{s.label}</p>
+              <p className="font-display text-4xl m-0" style={{ color: "var(--tp-display)" }}>{s.value}</p>
             </div>
-          ))}
-        </div>
-
-        {/* Quick actions */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-10">
-          <h2 className="font-semibold text-lg text-[var(--tp-text)] col-span-full">Accesos rápidos</h2>
-          {[
-            { label: "Mis Tickets", desc: "Ver y gestionar tus entradas", icon: "🎟", page: "mis-tickets" as Page },
-            { label: "Reseñas", desc: "Publicar y gestionar reseñas", icon: "⭐", page: "resenas" as Page },
-            { label: "Devoluciones", desc: "Solicitar y consultar devoluciones", icon: "↩️", page: "devoluciones" as Page },
-            { label: "Explorar eventos", desc: "Descubrí nuevos eventos", icon: "🎭", page: "events" as Page },
-          ].map((item) => (
-            <button
-              key={item.page}
-              onClick={() => onNavigate(item.page)}
-              className="p-5 rounded-2xl border text-left transition-all duration-200 hover:-translate-y-0.5"
-              style={{ background: "var(--tp-surface)", borderColor: "var(--tp-line)" }}
-            >
-              <span className="text-2xl block mb-3">{item.icon}</span>
-              <p className="font-semibold text-[var(--tp-text)]">{item.label}</p>
-              <p className="text-sm mt-1" style={{ color: "var(--tp-text-2)" }}>{item.desc}</p>
-            </button>
           ))}
         </div>
 
@@ -177,7 +152,9 @@ export default function Perfil({ tickets, notifications, onNavigate, onLogout, u
             <div className="space-y-3">
               {notifications.slice(0, 4).map((n) => (
               <div key={n.id} className="p-4 rounded-xl border flex items-start gap-3" style={{ background: "var(--tp-surface)", borderColor: "var(--tp-line)", opacity: n.leida ? 0.6 : 1 }}>
-                <span className="text-xl">{n.tipo === "compra" ? "🎟" : n.tipo === "pago" ? "💳" : n.tipo === "envio" ? "📦" : n.tipo === "devolucion" ? "↩️" : "⚡"}</span>
+                <span className="w-10 h-10 shrink-0 rounded-full flex items-center justify-center" style={{ background: "var(--tp-bg)", color: "var(--tp-accent)" }}>
+                  <IconoNotificacion tipo={n.tipo} />
+                </span>
                 <div className="flex-1">
                   <p className="text-sm font-semibold text-[var(--tp-text)]">{n.titulo}</p>
                   <p className="text-xs mt-1" style={{ color: "var(--tp-text-2)" }}>{n.mensaje}</p>
@@ -192,4 +169,15 @@ export default function Perfil({ tickets, notifications, onNavigate, onLogout, u
       </div>
     </div>
   );
+}
+
+/** Icono de linea segun el tipo de notificacion (sin emojis, con el color del sitio). */
+function IconoNotificacion({ tipo }: { tipo: Notification["tipo"] }) {
+  switch (tipo) {
+    case "compra": return <IconoEntrada />;
+    case "pago": return <IconoTarjeta />;
+    case "envio": return <IconoCaja />;
+    case "devolucion": return <IconoDevolucion />;
+    default: return <IconoNovedad />;
+  }
 }

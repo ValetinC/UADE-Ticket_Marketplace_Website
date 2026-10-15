@@ -154,6 +154,8 @@ export default function App() {
     setReviews((prev) => prev.map((r) => {
       if (r.id !== resenaId) return r;
       const exists = r.valoraciones.find((v) => v.usuarioId === usuarioId);
+      // Tocar de nuevo el mismo voto lo quita; tocar el otro lo cambia
+      if (exists?.valor === valor) return { ...r, valoraciones: r.valoraciones.filter((v) => v.usuarioId !== usuarioId) };
       if (exists) return { ...r, valoraciones: r.valoraciones.map((v) => v.usuarioId === usuarioId ? { ...v, valor } : v) };
       return { ...r, valoraciones: [...r.valoraciones, { usuarioId, valor }] };
     }));
@@ -256,6 +258,8 @@ export default function App() {
               cartItems={cart}
               reviews={reviews}
               onAddReview={crearResena}
+              onValorateReview={valorarResena}
+              onReportReview={reportarResena}
               usuario={usuario}
             />
           )}

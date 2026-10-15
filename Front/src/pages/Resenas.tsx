@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { ReportarResena, ValoracionResena } from "../components/AccionesResena";
 import type { Usuario } from "../api";
 import type { Review, Page } from "../types";
 import { EVENTS } from "../data";
@@ -39,10 +40,8 @@ export default function Resenas({ usuario, reviews, onNavigate, onAddReview, onE
   const MI_NOMBRE = usuario?.nombre ?? "Usuario";
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
-  const [reportingId, setReportingId] = useState<string | null>(null);
   const [form, setForm] = useState({ productoId: "e1", ventaId: "ORD-2026-00821", comentario: "", rating: 5 });
   const [editForm, setEditForm] = useState({ comentario: "", rating: 5 });
-  const [reportMotivo, setReportMotivo] = useState("");
   const [filterProduct, setFilterProduct] = useState("all");
 
   const filtered = filterProduct === "all" ? reviews : reviews.filter((r) => r.productoId === filterProduct);
@@ -63,13 +62,6 @@ export default function Resenas({ usuario, reviews, onNavigate, onAddReview, onE
     if (!editingId || !editForm.comentario.trim()) return;
     onEditReview(editingId, MY_USER_ID, editForm.comentario, editForm.rating);
     setEditingId(null);
-  }
-
-  function handleReport() {
-    if (!reportingId || !reportMotivo.trim()) return;
-    onReportReview(reportingId, reportMotivo);
-    setReportingId(null);
-    setReportMotivo("");
   }
 
   const ratingDist = [5, 4, 3, 2, 1].map((r) => ({
@@ -200,9 +192,7 @@ export default function Resenas({ usuario, reviews, onNavigate, onAddReview, onE
           ) : filtered.map((r) => {
             const event = EVENTS.find((e) => e.id === r.productoId);
             const isEditing = editingId === r.id;
-            const isReporting = reportingId === r.id;
             const isOwner = r.usuarioId === MY_USER_ID;
-            const myVal = r.valoraciones.find((v) => v.usuarioId === MY_USER_ID);
 
             return (
               <div key={r.id} className="p-5 rounded-2xl border" style={{ background: "var(--tp-surface)", borderColor: r.reportada ? "color-mix(in srgb, var(--tp-danger) 25%, transparent)" : "var(--tp-line)" }}>
@@ -248,50 +238,9 @@ export default function Resenas({ usuario, reviews, onNavigate, onAddReview, onE
                       <p className="text-sm leading-relaxed" style={{ color: "var(--tp-text-2)" }}>{r.comentario}</p>
                     )}
 
-                    {isReporting && (
-                      <div className="mt-3 p-3 rounded-xl" style={{ background: "var(--tp-bg)", border: "1px solid color-mix(in srgb, var(--tp-danger) 25%, transparent)" }}>
-                        <p className="text-xs font-semibold mb-2" style={{ color: "var(--tp-danger)" }}>Reportar reseña</p>
-                        <select
-                          value={reportMotivo}
-                          onChange={(e) => setReportMotivo(e.target.value)}
-                          className="w-full px-3 py-2 rounded-lg text-sm outline-none text-[var(--tp-text)] mb-2"
-                          style={{ background: "var(--tp-surface)", border: "1px solid var(--tp-line)" }}
-                        >
-                          <option value="">Seleccionar motivo…</option>
-                          <option value="spam">Spam o publicidad</option>
-                          <option value="falsa">Reseña falsa</option>
-                          <option value="ofensivo">Contenido ofensivo</option>
-                          <option value="irrelevante">Irrelevante</option>
-                        </select>
-                        <div className="flex gap-2">
-                          <button onClick={handleReport} className="px-3 py-1 rounded-lg text-xs font-semibold" style={{ background: "var(--tp-danger)", color: "var(--tp-on-accent)" }}>Enviar</button>
-                          <button onClick={() => setReportingId(null)} className="text-xs" style={{ color: "var(--tp-text-2)" }}>Cancelar</button>
-                        </div>
-                      </div>
-                    )}
-
-                    {r.reportada && <p className="text-xs mt-2 font-mono" style={{ color: "var(--tp-danger)" }}>⚠ Esta reseña fue reportada</p>}
-
-                    <div className="flex items-center gap-4 mt-3">
-                      <button
-                        onClick={() => onValorateReview(MY_USER_ID, r.id, "util")}
-                        className="flex items-center gap-1.5 text-xs transition-colors"
-                        style={{ color: myVal?.valor === "util" ? "var(--tp-accent)" : "var(--tp-text-3)" }}
-                      >
-                        👍 Útil ({r.likes + r.valoraciones.filter((v) => v.valor === "util").length})
-                      </button>
-                      <button
-                        onClick={() => onValorateReview(MY_USER_ID, r.id, "no-util")}
-                        className="flex items-center gap-1.5 text-xs transition-colors"
-                        style={{ color: myVal?.valor === "no-util" ? "var(--tp-danger)" : "var(--tp-text-3)" }}
-                      >
-                        👎 ({r.valoraciones.filter((v) => v.valor === "no-util").length})
-                      </button>
-                      {!isOwner && !isReporting && (
-                        <button onClick={() => setReportingId(r.id)} className="text-xs transition-colors hover:text-[var(--tp-danger)] ml-auto" style={{ color: "var(--tp-text-3)" }}>
-                          Reportar
-                        </button>
-                      )}
+                    <div className="flex flex-wrap items-center gap-x-4 gap-y-2 mt-4">
+                      <ValoracionResena resena={r} usuarioId={MY_USER_ID} onValorar={onValorateReview} />
+                      {!isOwner && <span className="ml-auto"><ReportarResena resena={r} onReportar={onReportReview} /></span>}
                       {isOwner && !isEditing && (
                         <div className="ml-auto flex gap-3">
                           <button onClick={() => handleEdit(r)} className="text-xs" style={{ color: "var(--tp-accent)" }}>Editar</button>
