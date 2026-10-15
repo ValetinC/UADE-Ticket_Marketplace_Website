@@ -3,6 +3,7 @@ import type { Page } from "../types";
 import type { Notification } from "../types";
 import type { Tema } from "../tema";
 import BotonTema from "./BotonTema";
+import Logo from "./Logo";
 
 interface Props {
   currentPage: Page;
@@ -34,11 +35,10 @@ export default function Navbar({ currentPage, onNavigate, cartCount, notificatio
     <header className="fixed top-0 left-0 right-0 z-50" style={{ background: "var(--tp-bg)", borderBottom: "2px solid var(--tp-surface)" }}>
       <div className="max-w-[1440px] mx-auto px-5 md:px-10 flex items-center justify-between gap-6 h-20">
         <div className="flex items-center gap-8 min-w-0">
-          {/* Marca: el circulo rosa con el rayo */}
-          <button type="button" onClick={() => onNavigate("home")} aria-label="TicketPass, ir al inicio" className="shrink-0 flex items-center justify-center border-0 cursor-pointer" style={CIRCULO}>
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#000000" strokeWidth="2" strokeLinejoin="round" aria-hidden="true">
-              <path d="M13 2L4.5 13.5H11L10 22l8.5-11.5H12L13 2z" />
-            </svg>
+          {/* Marca: la entrada con "TP" y la palabra TICKETPASS (en el celular, solo la entrada) */}
+          <button type="button" onClick={() => onNavigate("home")} aria-label="TicketPass, ir al inicio" className="shrink-0 flex items-center bg-transparent border-0 p-0 cursor-pointer">
+            <Logo variante="horizontal" alto={40} className="hidden sm:block" />
+            <Logo variante="icono" alto={40} className="sm:hidden" />
           </button>
 
           <nav aria-label="Principal" className="hidden lg:flex items-center gap-6">

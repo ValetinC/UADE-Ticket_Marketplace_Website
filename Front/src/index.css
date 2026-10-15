@@ -120,3 +120,48 @@ a:hover {
 
 .star-filled { color: var(--tp-accent); }
 .star-empty { color: var(--tp-line); }
+
+/* Intro: el logo aparece, se marca el troquel y el talon de la entrada se corta y cae (unos 2,8 s) */
+.intro-pantalla { animation: intro-salida 0.5s ease-in 2.4s forwards; }
+.intro-pantalla.intro-salteada { animation: intro-salida-rapida 0.2s ease-in forwards; }
+.intro-logo { animation: intro-aparece 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.intro-marca { animation: intro-marca 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) 0.25s both; }
+.intro-marca, .intro-troquel, .intro-talon, .intro-cuerpo { transform-box: fill-box; }
+.intro-troquel { transform-origin: 50% 0%; animation: intro-troquel 0.45s ease-out 0.7s both, intro-desaparece 0.2s ease-out 1.45s forwards; }
+.intro-talon { transform-origin: 0% 100%; animation: intro-tiron 0.3s ease-in-out 1.15s, intro-corte 0.9s cubic-bezier(0.5, 0, 0.75, 0.4) 1.45s forwards; }
+.intro-cuerpo { transform-origin: 100% 50%; animation: intro-retroceso 0.45s ease-out 1.45s; }
+
+@keyframes intro-aparece {
+  from { opacity: 0; transform: translateY(24px) scale(0.92); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes intro-marca {
+  from { opacity: 0; transform: translateX(-24px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes intro-troquel {
+  from { transform: scaleY(0); }
+  to { transform: scaleY(1); }
+}
+@keyframes intro-desaparece { to { opacity: 0; } }
+/* Antes de cortarse, el talon tironea un par de veces */
+@keyframes intro-tiron {
+  0%, 100% { transform: rotate(0); }
+  30% { transform: rotate(4deg); }
+  65% { transform: rotate(-2deg); }
+}
+@keyframes intro-corte {
+  0% { transform: none; opacity: 1; }
+  25% { transform: translate(3px, 2px) rotate(14deg); opacity: 1; }
+  100% { transform: translate(18px, 90px) rotate(48deg); opacity: 0; }
+}
+@keyframes intro-retroceso {
+  0%, 100% { transform: none; }
+  35% { transform: translateX(-3px) rotate(-1.5deg); }
+}
+@keyframes intro-salida {
+  to { opacity: 0; visibility: hidden; }
+}
+@keyframes intro-salida-rapida {
+  to { opacity: 0; visibility: hidden; }
+}

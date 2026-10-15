@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from "react";
+import Logo from "../components/Logo";
 import type { Tema } from "../tema";
 import { ApiError } from "../api";
 import BotonTema from "../components/BotonTema";
@@ -98,11 +99,7 @@ export default function Auth({
       <div className="max-w-[1440px] mx-auto px-5 md:px-10 py-10 min-h-screen flex flex-wrap items-center gap-x-20 gap-y-12">
         {/* Portada tipografica */}
         <div className="min-w-0" style={{ flex: "999 1 520px" }}>
-          <div className="flex items-center justify-center mb-14" style={{ width: 50, height: 50, borderRadius: 9999, background: "var(--tp-accent)" }} aria-hidden="true">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#000000" strokeWidth="2" strokeLinejoin="round">
-              <path d="M13 2L4.5 13.5H11L10 22l8.5-11.5H12L13 2z" />
-            </svg>
-          </div>
+          <Logo variante="icono" alto={56} className="mb-14" />
           <p className="text-sm font-medium uppercase tracking-[0.08em] mb-5">Entradas para eventos en Argentina</p>
           <h1 className="font-display m-0" style={{ fontSize: "clamp(80px, 12vw, 200px)", lineHeight: 0.82, color: "var(--tp-display)" }}>
             TicketPass

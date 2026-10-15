@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import type { Page, Review, Devolucion, CartItem, Notification, Ticket } from "./types";
 import { INITIAL_REVIEWS, INITIAL_DEVOLUCIONES, MY_TICKETS, NOTIFICATIONS } from "./data";
 import Navbar from "./components/Navbar";
+import IntroTicket from "./components/IntroTicket";
 import { aplicarTema, temaInicial, type Tema } from "./tema";
 import Home from "./pages/Home";
 import Events from "./pages/Events";
@@ -199,6 +200,7 @@ export default function App() {
         color: "var(--tp-text)",
       }}
     >
+      <IntroTicket />
       {!isAuthenticated ? (
         <Auth
           tema={tema}
