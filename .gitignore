@@ -2,6 +2,8 @@ node_modules/
 dist/
 Back/data/
 Back/target/
+# Credenciales locales del correo (ver Back/correo.properties.example)
+correo.properties
 Front/dist/
 build/
 .cache/

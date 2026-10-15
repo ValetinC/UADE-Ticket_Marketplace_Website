@@ -40,3 +40,10 @@ npm run dev
 ```
 
 Abre `http://localhost:8443/`. El frontend consume `http://localhost:8080/api/v1`; por eso ambos servidores deben estar activos. Ejecuta el backend desde `Back/` para usar la base persistente `Back/data/ticketpass` y conservar usuarios y compras locales.
+
+## Correos
+
+El backend envia el codigo de validacion del registro, el mail de cada compra (con el QR de las entradas) y las confirmaciones de suscripcion.
+
+- **Por defecto (Mailpit):** los mails no salen a internet; se ven en `http://localhost:8025`. Levantarlo con `docker compose up -d mailpit` desde la raiz del repo.
+- **Envio real con Gmail:** copiar `Back/correo.properties.example` como `Back/correo.properties` y completar la cuenta y su contrasena de aplicacion. Ese archivo esta en `.gitignore`: cada uno usa el suyo y las credenciales nunca se suben. Para volver a Mailpit, borrarlo o renombrarlo.
