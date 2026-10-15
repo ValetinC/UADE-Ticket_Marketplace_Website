@@ -12,7 +12,8 @@ export interface AsientoResponse {
 }
 
 export class ApiError extends Error {
-  constructor(public status: number, message: string) {
+  /** tipo: ultimo tramo del "type" de Problem Details (ej. "email-no-verificado"), si lo hay */
+  constructor(public status: number, message: string, public tipo?: string) {
     super(message);
   }
 }
@@ -25,15 +26,20 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
   if (!response.ok) {
     const body = await response.text();
     let message = body;
+    let tipo: string | undefined;
     try {
       const json = JSON.parse(body);
       message = json.detail ?? json.message ?? json.error ?? body;
+      if (typeof json.type === "string") tipo = json.type.split("/").pop();
     } catch {
       // la respuesta no es JSON: se usa el texto tal cual
     }
-    throw new ApiError(response.status, message);
+    throw new ApiError(response.status, message, tipo);
   }
-  return response.json() as Promise<T>;
+  // 202 sin cuerpo (por ejemplo, reenviar el codigo)
+  if (response.status === 204 || response.headers.get("content-length") === "0") return undefined as T;
+  const texto = await response.text();
+  return (texto ? JSON.parse(texto) : undefined) as T;
 }
 
 export interface AuthResponse {
@@ -83,8 +89,38 @@ export function login(email: string, password: string) {
   return request<AuthResponse>("/auth/login", { method: "POST", body: JSON.stringify({ email, password }) });
 }
 
+export interface RegistroPendiente {
+  email: string;
+  correoEnviado: boolean;
+  minutosValidez: number;
+}
+
+/** Crea la cuenta sin validar: el backend envia un codigo de 6 digitos al email. */
 export function register(nombre: string, email: string, password: string) {
-  return request<AuthResponse>("/auth/registro", { method: "POST", body: JSON.stringify({ nombre, email, password }) });
+  return request<RegistroPendiente>("/auth/registro", { method: "POST", body: JSON.stringify({ nombre, email, password }) });
+}
+
+/** Valida el email con el codigo; si es correcto devuelve la sesion. */
+export function verificarEmail(email: string, codigo: string) {
+  return request<AuthResponse>("/auth/verificar", { method: "POST", body: JSON.stringify({ email, codigo }) });
+}
+
+export function reenviarCodigo(email: string) {
+  return request<void>("/auth/reenviar-codigo", { method: "POST", body: JSON.stringify({ email }) });
+}
+
+export interface Suscripciones {
+  noticias: boolean;
+  promociones: boolean;
+  sorteos: boolean;
+}
+
+export function obtenerSuscripciones(auth: string | null) {
+  return request<Suscripciones>("/usuarios/me/suscripciones", { method: "GET", headers: { Authorization: `Bearer ${auth}` } });
+}
+
+export function actualizarSuscripciones(auth: string | null, s: Suscripciones) {
+  return request<Suscripciones>("/usuarios/me/suscripciones", { method: "PUT", headers: { Authorization: `Bearer ${auth}` }, body: JSON.stringify(s) });
 }
 
 export function comprar(auth:string|null, eventoId: string, cantidad: number, metodoPago:string, sector:string, asientos: string[] = []){

@@ -20,9 +20,11 @@ public class MessagingConfig {
     public static final String TOPICO_EVENTOS = "ticketpass.eventos";
     public static final String SUSCRIPCION_NOTIFICACIONES = "notificaciones";
     public static final String SUSCRIPCION_AUDITORIA = "auditoria";
+    public static final String SUSCRIPCION_CORREOS = "correos";
     // Fully Qualified Queue Name: direccion::cola
     public static final String COLA_NOTIFICACIONES = TOPICO_EVENTOS + "::" + SUSCRIPCION_NOTIFICACIONES;
     public static final String COLA_AUDITORIA = TOPICO_EVENTOS + "::" + SUSCRIPCION_AUDITORIA;
+    public static final String COLA_CORREOS = TOPICO_EVENTOS + "::" + SUSCRIPCION_CORREOS;
 
     @Bean
     ArtemisConfigurationCustomizer topologiaEventos() {
@@ -31,9 +33,10 @@ public class MessagingConfig {
                 .setName(TOPICO_EVENTOS)
                 .addRoutingType(RoutingType.MULTICAST)
                 .addQueueConfiguration(suscripcion(SUSCRIPCION_NOTIFICACIONES))
-                .addQueueConfiguration(suscripcion(SUSCRIPCION_AUDITORIA)));
+                .addQueueConfiguration(suscripcion(SUSCRIPCION_AUDITORIA))
+                .addQueueConfiguration(suscripcion(SUSCRIPCION_CORREOS)));
 
-            // Si un consumidor falla (ej. SOAP caido) el mensaje se reintenta: 5s, 10s, 20s, 40s; luego va a la DLQ.
+            // Si un consumidor falla (ej. SOAP o servidor de correo caido) el mensaje se reintenta: 5s, 10s, 20s, 40s; luego va a la DLQ.
             config.addAddressSetting(TOPICO_EVENTOS, new AddressSettings()
                 .setRedeliveryDelay(5000)
                 .setRedeliveryMultiplier(2.0)

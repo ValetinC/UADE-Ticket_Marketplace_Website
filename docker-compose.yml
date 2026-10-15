@@ -1,0 +1,11 @@
+# Servicios de apoyo para desarrollo. Levantar con: docker compose up -d
+services:
+  # Bandeja de correo de prueba: atrapa todos los mails que envia el backend (SMTP en 1025)
+  # y los muestra en http://localhost:8025. No envia nada a internet.
+  mailpit:
+    image: axllent/mailpit:latest
+    container_name: ticketpass-mailpit
+    ports:
+      - "1025:1025"
+      - "8025:8025"
+    restart: unless-stopped

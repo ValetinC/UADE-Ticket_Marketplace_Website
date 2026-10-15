@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { ApiError, type Usuario } from "../api";
 import type { Ticket, Notification, Page } from "../types";
+import SuscripcionesCorreo from "../components/SuscripcionesCorreo";
 
 interface Props {
   tickets: Ticket[];
@@ -124,6 +125,8 @@ export default function Perfil({ tickets, notifications, onNavigate, onLogout, u
             ))}
           </div>
         </section>
+
+        {usuario && <SuscripcionesCorreo email={usuario.email} />}
 
         {/* Stats */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-10">

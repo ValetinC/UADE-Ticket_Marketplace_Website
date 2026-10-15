@@ -52,16 +52,15 @@ export default function App() {
     setPage("home");
   }
 
-  async function handleRegister(
-    name: string,
-    email: string,
-    password: string
-  ) {
+  // El registro no inicia sesion: primero hay que validar el email con el codigo
+  function handleRegister(name: string, email: string, password: string) {
+    return api.register(name, email, password);
+  }
 
-    const session = await api.register(name, email, password);
+  async function handleVerificar(email: string, codigo: string) {
+    const session = await api.verificarEmail(email, codigo);
     localStorage.setItem("ticketpass_token", session.token);
     await cargarUsuario(session);
-
     setIsAuthenticated(true);
     setPage("home");
   }
@@ -207,6 +206,7 @@ export default function App() {
           onCambiarTema={cambiarTema}
           onLogin={handleLogin}
           onRegister={handleRegister}
+          onVerificar={handleVerificar}
         />
       ) : (
         <>
