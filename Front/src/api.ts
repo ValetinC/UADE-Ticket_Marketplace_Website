@@ -1,4 +1,4 @@
-import type { Event, Review, Ticket } from "./types";
+import type { EstadoVenta, Event, Review, SituacionEvento, Ticket } from "./types";
 import { eventoFinalizado } from "./fechas";
 
 const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:8080/api/v1";
@@ -78,7 +78,14 @@ export interface VentaResponse{
   metodoPago:string,
   referenciaPago:string,
   fecha:string,
-  asientos: string[]
+  asientos: string[],
+  estado: EstadoVenta,
+  referenciaReintegro: string | null,
+  fechaReintegro: string | null,
+  situacionEvento: SituacionEvento,
+  motivoSituacion: string | null,
+  fechaOriginalEvento: string | null,
+  horaOriginalEvento: string | null,
 }
 
 export interface Usuario {
@@ -160,13 +167,26 @@ export async function fetchMisTickets(auth: string | null): Promise<Ticket[]> {
     venue: [v.venue, v.ciudad].filter(Boolean).join(", "),
     section: v.sector ?? "General",
     price: Number(v.total),
-    status: eventoFinalizado(v.fechaEvento) ? "usado" : "activo",
+    // Devuelto: reintegrado, en proceso o de un evento cancelado. Usado: el evento ya paso.
+    status: v.estado !== "CONFIRMADA" || v.situacionEvento === "CANCELADO" ? "devuelto" : eventoFinalizado(v.fechaEvento) ? "usado" : "activo",
     purchaseDate: v.fecha.slice(0, 10),
     orderId: `#${v.id}`,
     quantity: v.cantidad,
     paymentRef: v.referenciaPago,
     seats: v.asientos ?? [],
+    estadoVenta: v.estado ?? "CONFIRMADA",
+    referenciaReintegro: v.referenciaReintegro,
+    fechaReintegro: v.fechaReintegro,
+    situacionEvento: v.situacionEvento ?? "NORMAL",
+    motivoSituacion: v.motivoSituacion,
+    fechaOriginalEvento: v.fechaOriginalEvento,
+    horaOriginalEvento: v.horaOriginalEvento,
   }));
+}
+
+/** Pide la devolucion de una compra (evento suspendido o reprogramado). El backend responde 202: se procesa por la cola. */
+export function pedirReintegro(auth: string | null, ventaId: string) {
+  return request<VentaResponse>(`/ventas/${ventaId}/reintegro`, { method: "POST", headers: { Authorization: `Bearer ${auth}` } });
 }
 
 export interface ApiEvent {
@@ -185,6 +205,10 @@ export interface ApiEvent {
   rating: number;
   cantidadResenas: number;
   asientosNumerados: boolean;
+  situacion: SituacionEvento;
+  motivoSituacion: string | null;
+  fechaOriginal: string | null;
+  horaOriginal: string | null;
 }
 
 function mapEvent(event: ApiEvent): Event {
@@ -194,6 +218,7 @@ function mapEvent(event: ApiEvent): Event {
     imageId: event.imagenId, price: event.precio, stock: event.stock,
     rating: event.rating, reviewCount: event.cantidadResenas, description: event.descripcion ?? "", tags: [],
     hasAssignedSeats: event.asientosNumerados,
+    situacion: event.situacion ?? "NORMAL", motivoSituacion: event.motivoSituacion, fechaOriginal: event.fechaOriginal, horaOriginal: event.horaOriginal,
   };
 }
 
@@ -254,7 +279,7 @@ export function reintentarDlq(auth: string | null) {
   return request<{ reintentados: number }>("/admin/mensajeria/dlq/reintentar", { method: "POST", headers: conToken(auth) });
 }
 
-export interface EventoAdmin { evento: ApiEvent; activo: boolean; vendidas: number }
+export interface EventoAdmin { evento: ApiEvent; activo: boolean; vendidas: number; reintegrosPendientes: number; reintegradas: number }
 
 /** Datos del formulario de alta y edicion de eventos (mismos nombres que espera el backend). */
 export interface EventoForm {
@@ -287,6 +312,19 @@ export function editarEvento(auth: string | null, id: number, datos: EventoForm)
 
 export function darDeBajaEvento(auth: string | null, id: number) {
   return request<void>(`/admin/eventos/${id}`, { method: "DELETE", headers: conToken(auth) });
+}
+
+export function suspenderEvento(auth: string | null, id: number, motivo: string) {
+  return request<ApiEvent>(`/admin/eventos/${id}/suspension`, { method: "POST", headers: conToken(auth), body: JSON.stringify({ motivo }) });
+}
+
+export function reprogramarEvento(auth: string | null, id: number, fecha: string, hora: string) {
+  return request<ApiEvent>(`/admin/eventos/${id}/reprogramacion`, { method: "POST", headers: conToken(auth), body: JSON.stringify({ fecha, hora }) });
+}
+
+/** 202: el evento queda cancelado y los reintegros se procesan desde la cola. */
+export function cancelarEvento(auth: string | null, id: number, motivo: string) {
+  return request<ApiEvent>(`/admin/eventos/${id}/cancelacion`, { method: "POST", headers: conToken(auth), body: JSON.stringify({ motivo }) });
 }
 
 /** Solo para eventos dados de baja y sin entradas vendidas. */

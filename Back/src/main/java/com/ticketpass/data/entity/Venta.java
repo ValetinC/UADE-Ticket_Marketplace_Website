@@ -22,7 +22,16 @@ public class Venta {
     @Column(nullable = false, unique = true) private String referenciaPago;
     @Column(length = 2000) private String asientosCsv;
     @Column(nullable = false) private LocalDateTime fecha = LocalDateTime.now();
+    /** CONFIRMADA: entradas validas. REINTEGRO_PENDIENTE: pedido en la cola. REINTEGRADA: plata devuelta, entradas anuladas. */
+    public enum Estado { CONFIRMADA, REINTEGRO_PENDIENTE, REINTEGRADA }
+    @Enumerated(EnumType.STRING) @Column(nullable = false, columnDefinition = "varchar(30) default 'CONFIRMADA'")
+    private Estado estado = Estado.CONFIRMADA;
+    private String referenciaReintegro;
+    private LocalDateTime fechaReintegro;
     public Venta() {}
     public Venta(Usuario usuario, Evento evento, String sector, int cantidad, BigDecimal precioUnitario, BigDecimal cargoServicio, BigDecimal total, String metodoPago, String referenciaPago, List<String> asientos) { this.usuario=usuario; this.evento=evento; this.sector=sector; this.cantidad=cantidad; this.precioUnitario=precioUnitario; this.cargoServicio=cargoServicio; this.total=total; this.metodoPago=metodoPago; this.referenciaPago=referenciaPago; this.asientosCsv=asientos == null || asientos.isEmpty() ? null : String.join(",", asientos); }
-    public Long getId(){return id;} public Usuario getUsuario(){return usuario;} public Evento getEvento(){return evento;} public String getSector(){return sector;} public int getCantidad(){return cantidad;} public BigDecimal getPrecioUnitario(){return precioUnitario;} public BigDecimal getCargoServicio(){return cargoServicio;} public BigDecimal getTotal(){return total;} public String getMetodoPago(){return metodoPago;} public String getReferenciaPago(){return referenciaPago;} public LocalDateTime getFecha(){return fecha;} public List<String> getAsientos(){return asientosCsv == null || asientosCsv.isBlank() ? List.of() : Arrays.asList(asientosCsv.split(","));}
+    public Long getId(){return id;} public Usuario getUsuario(){return usuario;} public Evento getEvento(){return evento;} public String getSector(){return sector;} public int getCantidad(){return cantidad;} public BigDecimal getPrecioUnitario(){return precioUnitario;} public BigDecimal getCargoServicio(){return cargoServicio;} public BigDecimal getTotal(){return total;} public String getMetodoPago(){return metodoPago;} public String getReferenciaPago(){return referenciaPago;} public LocalDateTime getFecha(){return fecha;} public Estado getEstado(){return estado;} public String getReferenciaReintegro(){return referenciaReintegro;} public LocalDateTime getFechaReintegro(){return fechaReintegro;}
+    public void pedirReintegro(){ if (estado == Estado.CONFIRMADA) estado = Estado.REINTEGRO_PENDIENTE; }
+    public void marcarReintegrada(String referencia){ estado = Estado.REINTEGRADA; referenciaReintegro = referencia; fechaReintegro = LocalDateTime.now(); }
+    public List<String> getAsientos(){return asientosCsv == null || asientosCsv.isBlank() ? List.of() : Arrays.asList(asientosCsv.split(","));}
 }

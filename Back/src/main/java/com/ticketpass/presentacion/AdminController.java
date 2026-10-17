@@ -74,6 +74,24 @@ public class AdminController {
     @PatchMapping("/resenas/{id}")
     public ResenaResponse moderar(@PathVariable Long id, @RequestBody ModeracionRequest pedido) { return resenas.moderar(id, pedido); }
 
+    /** Suspende el evento (fecha a confirmar): se frena la venta y se avisa a cada comprador. */
+    @PostMapping("/eventos/{id}/suspension")
+    public EventoResponse suspender(@PathVariable Long id, @Valid @RequestBody com.ticketpass.dto.CambioEventoRequest.Motivo pedido) {
+        return EventoResponse.from(eventos.suspender(id, pedido.motivo()));
+    }
+
+    /** Fecha nueva: la venta se reabre, las entradas siguen valiendo y se avisa a cada comprador. */
+    @PostMapping("/eventos/{id}/reprogramacion")
+    public EventoResponse reprogramar(@PathVariable Long id, @Valid @RequestBody com.ticketpass.dto.CambioEventoRequest.NuevaFecha pedido) {
+        return EventoResponse.from(eventos.reprogramar(id, pedido.fecha(), pedido.hora()));
+    }
+
+    /** Cancela el evento: 202 porque los reintegros se procesan despues, desde la cola de reintegros. */
+    @PostMapping("/eventos/{id}/cancelacion")
+    public ResponseEntity<EventoResponse> cancelar(@PathVariable Long id, @Valid @RequestBody com.ticketpass.dto.CambioEventoRequest.Motivo pedido) {
+        return ResponseEntity.accepted().body(EventoResponse.from(eventos.cancelar(id, pedido.motivo())));
+    }
+
     /**
      * Sin parametros: baja logica (deja de venderse y de listarse; las entradas vendidas siguen siendo validas).
      * Con ?definitivo=true: elimina un evento ya dado de baja y sin ventas (409 si no se cumple).

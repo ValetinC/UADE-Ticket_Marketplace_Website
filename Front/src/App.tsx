@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
-import type { Page, Devolucion, CartItem, Notification, SeccionAdmin, Ticket } from "./types";
+import type { Page, CartItem, Notification, SeccionAdmin, Ticket } from "./types";
 import BarraVistaPrevia from "./components/admin/BarraVistaPrevia";
-import { INITIAL_DEVOLUCIONES, MY_TICKETS, NOTIFICATIONS } from "./data";
+import { NOTIFICATIONS } from "./data";
 import Navbar from "./components/Navbar";
 import IntroTicket from "./components/IntroTicket";
 import { aplicarTema, temaInicial, type Tema } from "./tema";
@@ -18,7 +18,6 @@ import Admin from "./pages/Admin";
 import * as api from "./api";
 
 
-let devCounter = 10;
 
 /** Pagina a la que se va despues de iniciar sesion: el mail de compra enlaza con ?ver=mis-tickets.
  *  Se lee una sola vez al cargar y se limpia la URL. */
@@ -41,20 +40,26 @@ export default function App() {
   const [page, setPage] = useState<Page>("home");
   const [selectedEventId, setSelectedEventId] = useState<string>("");
   const [cart, setCart] = useState<CartItem[]>([]);
-  const [devoluciones, setDevoluciones] = useState<Devolucion[]>(INITIAL_DEVOLUCIONES);
   const [notifications, setNotifications] = useState<Notification[]>(NOTIFICATIONS);
   // null mientras se cargan las compras del usuario desde el backend
   const [tickets, setTickets] = useState<Ticket[] | null>(null);
   const [ticketsError, setTicketsError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!isAuthenticated || (page !== "mis-tickets" && page !== "perfil")) return;
+    if (!isAuthenticated || (page !== "mis-tickets" && page !== "perfil" && page !== "devoluciones")) return;
     setTickets(null);
     setTicketsError(null);
     api.fetchMisTickets(localStorage.getItem("ticketpass_token"))
       .then(setTickets)
       .catch(() => { setTickets([]); setTicketsError("No pudimos cargar tus tickets. Intentá de nuevo en unos minutos."); });
   }, [page, isAuthenticated]);
+
+  /** Pide el reintegro (202: se procesa desde la cola) y vuelve a cargar las compras para ver el nuevo estado. */
+  async function pedirReintegro(ventaId: string) {
+    const token = localStorage.getItem("ticketpass_token");
+    await api.pedirReintegro(token, ventaId);
+    setTickets(await api.fetchMisTickets(token));
+  }
 
   async function handleLogin(email: string, password: string) {
     const session = await api.login(email, password);
@@ -133,40 +138,6 @@ export default function App() {
 
   function removeFromCart(eventId: string, section?: string) {
     setCart((prev) => prev.filter((i) => !(i.eventId === eventId && (section === undefined || i.section === section))));
-  }
-
-  // Devoluciones
-  function solicitarDevolucion(usuarioId: string, ventaId: string, productoId: string, motivo: string) {
-    const ticket = MY_TICKETS.find((t) => t.orderId === ventaId);
-    const newD: Devolucion = {
-      id: `d${++devCounter}`,
-      usuarioId,
-      ventaId,
-      productoId,
-      productoNombre: ticket ? `${ticket.eventTitle} — ${ticket.section}` : productoId,
-      motivo,
-      estado: "pendiente",
-      metodo: null,
-      fechaSolicitud: new Date().toISOString().split("T")[0],
-      fechaResolucion: null,
-      motivoResolucion: null,
-    };
-    setDevoluciones((prev) => [newD, ...prev]);
-    addNotification({ tipo: "devolucion", titulo: "Solicitud de devolución recibida", mensaje: `Tu solicitud para ${newD.productoNombre} está siendo procesada.` });
-  }
-
-  function metodoDevolucion(devolucionId: string, metodo: "creditos" | "reintegro" | "cambio") {
-    setDevoluciones((prev) => prev.map((d) => d.id === devolucionId ? { ...d, metodo, estado: "en-revision" } : d));
-  }
-
-  function resolverDevolucion(devolucionId: string, motivo: string, accion: "aceptar" | "rechazar") {
-    setDevoluciones((prev) => prev.map((d) => d.id === devolucionId ? {
-      ...d,
-      estado: accion === "aceptar" ? "aceptada" : "rechazada",
-      fechaResolucion: new Date().toISOString().split("T")[0],
-      motivoResolucion: motivo || (accion === "aceptar" ? "Devolución aprobada." : "Devolución rechazada."),
-    } : d));
-    addNotification({ tipo: "devolucion", titulo: accion === "aceptar" ? "Devolución aprobada" : "Devolución rechazada", mensaje: accion === "aceptar" ? "Tu devolución fue aprobada. El reintegro será procesado en breve." : "Tu solicitud de devolución fue rechazada." });
   }
 
   // Notifications
@@ -254,6 +225,7 @@ export default function App() {
               tickets={tickets}
               error={ticketsError}
               onNavigate={navigate}
+              onPedirReintegro={pedirReintegro}
             />
           )}
 
@@ -262,13 +234,7 @@ export default function App() {
           )}
 
           {page === "devoluciones" && (
-            <Devoluciones
-              devoluciones={devoluciones}
-              onSolicitar={solicitarDevolucion}
-              onSetMetodo={metodoDevolucion}
-              onResolver={resolverDevolucion}
-              onNavigate={navigate}
-            />
+            <Devoluciones tickets={tickets} error={ticketsError} onPedirReintegro={pedirReintegro} onNavigate={navigate} />
           )}
 
 

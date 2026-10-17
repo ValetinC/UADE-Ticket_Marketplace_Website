@@ -35,5 +35,5 @@ public final class AdminDtos {
     public record Reintento(int reintentados) {}
 
     /** Evento visto desde el panel: incluye los dados de baja y cuantas entradas se vendieron. */
-    public record EventoAdmin(EventoResponse evento, boolean activo, int vendidas) {}
+    public record EventoAdmin(EventoResponse evento, boolean activo, int vendidas, int reintegrosPendientes, int reintegradas) {}
 }

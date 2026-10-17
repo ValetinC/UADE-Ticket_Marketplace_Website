@@ -37,7 +37,8 @@ public class MonitorBroker {
         return List.of(
             cola(MessagingConfig.SUSCRIPCION_NOTIFICACIONES, "Llama al servicio SOAP de notificaciones"),
             cola(MessagingConfig.SUSCRIPCION_AUDITORIA, "Registra cada evento en el log de auditoría"),
-            cola(MessagingConfig.SUSCRIPCION_CORREOS, "Envía los mails de compra y de suscripción"));
+            cola(MessagingConfig.SUSCRIPCION_CORREOS, "Envía los mails de compras, avisos, reintegros y suscripciones"),
+            cola(MessagingConfig.COLA_REINTEGROS, "Cola punto a punto: devuelve el dinero de cada compra, una sola vez"));
     }
 
     private Cola cola(String nombre, String descripcion) {

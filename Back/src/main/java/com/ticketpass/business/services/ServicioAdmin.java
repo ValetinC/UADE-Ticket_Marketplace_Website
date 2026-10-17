@@ -99,11 +99,18 @@ public class ServicioAdmin {
     /** Todos los eventos (tambien los dados de baja), los proximos primero, con sus entradas vendidas. */
     @Transactional(readOnly = true)
     public List<EventoAdmin> eventos() {
-        Map<Long, Integer> vendidas = ventas.findAll().stream()
+        var todas = ventas.findAll();
+        // Entradas vigentes: las reintegradas ya no cuentan como vendidas
+        Map<Long, Integer> vendidas = todas.stream().filter(v -> v.getEstado() != Venta.Estado.REINTEGRADA)
             .collect(Collectors.groupingBy(v -> v.getEvento().getId(), Collectors.summingInt(Venta::getCantidad)));
+        Map<Long, Long> pendientes = todas.stream().filter(v -> v.getEstado() == Venta.Estado.REINTEGRO_PENDIENTE)
+            .collect(Collectors.groupingBy(v -> v.getEvento().getId(), Collectors.counting()));
+        Map<Long, Long> reintegradas = todas.stream().filter(v -> v.getEstado() == Venta.Estado.REINTEGRADA)
+            .collect(Collectors.groupingBy(v -> v.getEvento().getId(), Collectors.counting()));
         return eventos.findAll().stream()
             .sorted(Comparator.comparing(com.ticketpass.data.entity.Evento::getFecha))
-            .map(e -> new EventoAdmin(com.ticketpass.dto.EventoResponse.from(e), e.isActivo(), vendidas.getOrDefault(e.getId(), 0)))
+            .map(e -> new EventoAdmin(com.ticketpass.dto.EventoResponse.from(e), e.isActivo(), vendidas.getOrDefault(e.getId(), 0),
+                pendientes.getOrDefault(e.getId(), 0L).intValue(), reintegradas.getOrDefault(e.getId(), 0L).intValue()))
             .toList();
     }
 }

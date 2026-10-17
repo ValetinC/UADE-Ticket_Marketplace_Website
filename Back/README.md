@@ -48,6 +48,10 @@ El backend envia el codigo de validacion del registro, el mail de cada compra (c
 - **Por defecto (Mailpit):** los mails no salen a internet; se ven en `http://localhost:8025`. Levantarlo con `docker compose up -d mailpit` desde la raiz del repo.
 - **Envio real con Gmail:** copiar `Back/correo.properties.example` como `Back/correo.properties` y completar la cuenta y su contrasena de aplicacion. Ese archivo esta en `.gitignore`: cada uno usa el suyo y las credenciales nunca se suben. Para volver a Mailpit, borrarlo o renombrarlo.
 
+## Devoluciones
+
+Las entradas no se devuelven, salvo que el evento se suspenda o se reprograme (`POST /api/v1/ventas/{id}/reintegro` -> 202: el pedido entra a la cola de reintegros) o se cancele (reintegro automatico). La compra pasa por `CONFIRMADA` -> `REINTEGRO_PENDIENTE` -> `REINTEGRADA`; las reintegradas liberan su stock y sus asientos si el evento sigue en pie.
+
 ## Resenas
 
 Se guardan en la base (`resenas`, `valoraciones_resena`). Leerlas es publico: `GET /api/v1/eventos/{id}/resenas` y `GET /api/v1/resenas`. Solo los clientes escriben (`POST /api/v1/eventos/{id}/resenas` -> 201), editan o borran las propias (`PUT`/`DELETE /api/v1/resenas/{id}`), reportan (`POST /api/v1/resenas/{id}/reportes`) y votan si les sirvio (`PUT /api/v1/resenas/{id}/valoracion`, idempotente; `null` quita el voto).
@@ -58,6 +62,7 @@ Cuenta administradora: copiar `Back/admin.properties.example` como `Back/admin.p
 
 - **Resumen:** recaudacion del dia y del mes, usuarios, resenas sin responder y ocupacion de los proximos eventos (`GET /api/v1/admin/resumen`).
 - **Eventos:** alta (`POST /api/v1/admin/eventos` -> 201 + Location), edicion (`PUT`), baja logica (`DELETE` -> 204: deja de venderse, las entradas vendidas siguen validas), reactivacion y eliminacion definitiva de un evento dado de baja (`DELETE ...?definitivo=true`; 409 si tiene entradas vendidas, para no dejar a nadie sin su entrada).
+- **Suspender, reprogramar o cancelar** un evento con ventas (`POST /api/v1/admin/eventos/{id}/suspension`, `/reprogramacion`, `/cancelacion` -> 202). Cada compra recibe un aviso por mail (un mensaje por compra, asi cada mail se reintenta por separado). Al cancelar, cada compra entra a la **cola punto a punto `ticketpass.reintegros`**: `ReintegroWorker` devuelve el dinero por el mismo medio de pago (simulado), una sola vez (idempotente: si el mensaje llega dos veces, la segunda se ignora) y avisa por mail. Con `--app.pagos.reintegros-caidos=true` se simula que el proveedor de pagos no responde, para ver los reintentos y la DLQ.
 - **Resenas:** responder en nombre de TicketPass (`PUT /api/v1/admin/resenas/{id}/respuesta`), ocultar o volver a mostrar y descartar reportes (`PATCH /api/v1/admin/resenas/{id}`).
 - **Mensajeria** (en vivo, cada 3 s): outbox, las tres suscripciones del topico, la DLQ con el motivo de cada fallo y el boton para reintentarlos, y las notificaciones del servicio SOAP. Reemplaza a la consola web, que el broker embebido no trae.
 - **Ver como usuario:** el sitio publico tal como lo ve un cliente, en solo lectura (sin comprar ni escribir resenas).

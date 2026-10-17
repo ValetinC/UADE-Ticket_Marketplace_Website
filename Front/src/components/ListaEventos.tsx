@@ -48,6 +48,8 @@ export default function ListaEventos({ eventos, pasados = false, onNavigate }: P
                 <span className="block mt-2 text-base" style={{ color: "var(--tp-text-2)" }}>
                   {ev.venue}, {ev.city} · {ev.time}
                 </span>
+                {ev.situacion === "SUSPENDIDO" && <span className="inline-block mt-2 rounded-full px-3 py-0.5 text-sm font-semibold" style={{ border: "1.5px solid var(--tp-accent)", color: "var(--tp-accent)" }}>Suspendido · fecha a confirmar</span>}
+                {ev.situacion === "REPROGRAMADO" && <span className="inline-block mt-2 rounded-full px-3 py-0.5 text-sm font-semibold" style={{ border: "1.5px solid var(--tp-accent)", color: "var(--tp-accent)" }}>Reprogramado</span>}
               </span>
               <span className="shrink-0 ml-auto flex items-center gap-x-4 gap-y-2 flex-wrap justify-end">
               <span className="shrink-0 rounded-full px-4 py-1.5 text-[13px] font-medium" style={{ background: "var(--tp-surface)" }}>

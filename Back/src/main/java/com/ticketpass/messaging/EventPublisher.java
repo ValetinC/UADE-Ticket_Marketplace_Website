@@ -21,9 +21,16 @@ public class EventPublisher {
 
     public EventPublisher(EventoOutboxRepository outbox, ObjectMapper json) { this.outbox = outbox; this.json = json; }
 
+    /** Al topico: lo reciben todas las suscripciones (pub/sub). */
     @Transactional(propagation = Propagation.MANDATORY)
-    public void publicar(EventoDominio evento) {
-        try { outbox.save(new EventoOutbox(evento.tipo(), json.writeValueAsString(evento))); }
+    public void publicar(EventoDominio evento) { guardar(evento, null); }
+
+    /** A una cola punto a punto: lo procesa un unico consumidor (por ejemplo, cada reintegro una sola vez). */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void encolar(EventoDominio evento, String cola) { guardar(evento, cola); }
+
+    private void guardar(EventoDominio evento, String destino) {
+        try { outbox.save(new EventoOutbox(evento.tipo(), json.writeValueAsString(evento), destino)); }
         catch (JsonProcessingException e) { throw new IllegalStateException("No se pudo serializar el evento " + evento.tipo(), e); }
     }
 }

@@ -3,6 +3,7 @@ package com.ticketpass.messaging;
 import com.ticketpass.data.entity.EventoOutbox;
 import com.ticketpass.data.repository.EventoOutboxRepository;
 import jakarta.jms.Destination;
+import org.apache.activemq.artemis.jms.client.ActiveMQQueue;
 import org.apache.activemq.artemis.jms.client.ActiveMQTopic;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -25,7 +26,8 @@ public class OutboxRelay {
     public void publicarPendientes() {
         for (EventoOutbox evento : outbox.findTop50ByEstadoOrderByIdAsc(EventoOutbox.Estado.PENDIENTE)) {
             try {
-                jms.send(TOPICO, session -> {
+                Destination destino = evento.getDestino() == null ? TOPICO : new ActiveMQQueue(evento.getDestino());
+                jms.send(destino, session -> {
                     var mensaje = session.createTextMessage(evento.getPayload());
                     mensaje.setStringProperty("tipo", evento.getTipo());
                     mensaje.setLongProperty("outboxId", evento.getId());
@@ -33,7 +35,7 @@ public class OutboxRelay {
                 });
                 evento.marcarPublicado();
                 outbox.save(evento);
-                log.info("Evento {} #{} publicado en {}", evento.getTipo(), evento.getId(), MessagingConfig.TOPICO_EVENTOS);
+                log.info("Evento {} #{} publicado en {}", evento.getTipo(), evento.getId(), evento.getDestino() == null ? MessagingConfig.TOPICO_EVENTOS : evento.getDestino());
             } catch (JmsException e) {
                 evento.registrarFallo(e.getMessage());
                 outbox.save(evento);

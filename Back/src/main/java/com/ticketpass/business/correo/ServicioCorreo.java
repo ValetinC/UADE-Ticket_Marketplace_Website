@@ -113,6 +113,54 @@ public class ServicioCorreo {
         enviar(venta.getUsuario().getEmail(), "Tus entradas para " + ev.getTitulo(), fecha + " · " + ev.getVenue(), cuerpo, texto, qrs);
     }
 
+    /** Aviso al comprador: su evento se suspendio, se reprogramo o se cancelo. */
+    public void enviarAvisoCambio(com.ticketpass.messaging.eventos.AvisoCambioEvento a) {
+        String evento = htmlEscape(a.evento());
+        String fechaAnterior = a.fechaAnterior() == null ? "" : capitalizar(a.fechaAnterior().format(FECHA)) + " · " + htmlEscape(a.horaAnterior()) + " h";
+        String entradas = a.cantidad() == 1 ? "tu entrada" : "tus " + a.cantidad() + " entradas";
+        String motivo = a.motivo() == null || a.motivo().isBlank() ? "" : parrafo("<strong>Motivo:</strong> " + htmlEscape(a.motivo()));
+        String asunto, pre, cuerpo, texto;
+        switch (a.cambio()) {
+            case "REPROGRAMADO" -> {
+                String fechaNueva = capitalizar(a.fechaNueva().format(FECHA)) + " · " + htmlEscape(a.horaNueva()) + " h";
+                asunto = a.evento() + " tiene fecha nueva";
+                pre = "Nueva fecha: " + fechaNueva;
+                cuerpo = titulo("Nueva fecha") + parrafo("Hola " + htmlEscape(a.nombre()) + ", <strong>" + evento + "</strong> se reprogramó.")
+                    + tabla(List.of(fila("Fecha anterior", "<span style=\"text-decoration:line-through;\">" + fechaAnterior + "</span>"), fila("<strong>Nueva fecha</strong>", "<strong>" + fechaNueva + "</strong>")))
+                    + parrafo(capitalizar(entradas) + " " + (a.cantidad() == 1 ? "sigue siendo válida" : "siguen siendo válidas") + " para la nueva fecha: no tenés que hacer nada.")
+                    + parrafo("Si no podés ir, podés pedir el reintegro de " + pesos(a.total()) + " desde <strong>Mis Tickets</strong>.") + boton("Ver Mis Tickets", urlSitio + "/?ver=mis-tickets");
+                texto = a.evento() + " se reprogramó para el " + fechaNueva + ". Tus entradas siguen siendo válidas. Si no podés ir, pedí el reintegro desde Mis Tickets.";
+            }
+            case "CANCELADO" -> {
+                asunto = a.evento() + " fue cancelado: te devolvemos tu dinero";
+                pre = "Reintegro automático de " + pesos(a.total());
+                cuerpo = titulo("Evento cancelado") + parrafo("Hola " + htmlEscape(a.nombre()) + ", lamentamos avisarte que <strong>" + evento + "</strong> (" + fechaAnterior + ") fue cancelado.") + motivo
+                    + parrafo("Ya iniciamos el <strong>reintegro automático de " + pesos(a.total()) + "</strong> por el mismo medio de pago. Te avisamos por mail cuando esté hecho.")
+                    + boton("Ver Mis Tickets", urlSitio + "/?ver=mis-tickets");
+                texto = a.evento() + " fue cancelado. Ya iniciamos el reintegro automático de " + pesos(a.total()) + " por el mismo medio de pago.";
+            }
+            default -> {
+                asunto = a.evento() + " está suspendido";
+                pre = "Tus entradas siguen siendo válidas";
+                cuerpo = titulo("Evento suspendido") + parrafo("Hola " + htmlEscape(a.nombre()) + ", <strong>" + evento + "</strong> (" + fechaAnterior + ") se suspendió y la nueva fecha está a confirmar.") + motivo
+                    + parrafo(capitalizar(entradas) + " " + (a.cantidad() == 1 ? "sigue siendo válida" : "siguen siendo válidas") + " para la nueva fecha. Te avisamos por mail apenas se confirme.")
+                    + parrafo("Si preferís, podés pedir el reintegro de " + pesos(a.total()) + " desde <strong>Mis Tickets</strong>.") + boton("Ver Mis Tickets", urlSitio + "/?ver=mis-tickets");
+                texto = a.evento() + " se suspendió. Tus entradas siguen siendo válidas para la nueva fecha; si preferís, pedí el reintegro desde Mis Tickets.";
+            }
+        }
+        enviar(a.email(), asunto, pre, cuerpo, texto, List.of());
+    }
+
+    public void enviarReintegro(com.ticketpass.messaging.eventos.ReintegroRealizado r) {
+        var cuerpo = titulo("Te devolvimos tu dinero")
+            + parrafo("Hola " + htmlEscape(r.nombre()) + ", ya hicimos el reintegro de tu compra para <strong>" + htmlEscape(r.evento()) + "</strong>.")
+            + tabla(List.of(fila("Importe", "<strong>" + pesos(r.total()) + "</strong>"), fila("Medio de pago", htmlEscape(capitalizar(r.metodoPago()))),
+                fila("Compra", "#" + r.ventaId()), fila("Referencia del reintegro", htmlEscape(r.referencia()))))
+            + parrafo("Según tu banco o billetera, puede tardar unos días hábiles en verse. Las entradas de esa compra quedaron anuladas.");
+        enviar(r.email(), "Reintegro de " + pesos(r.total()) + " realizado", "Compra #" + r.ventaId() + " · " + r.evento(), cuerpo,
+            "Te devolvimos " + pesos(r.total()) + " de la compra #" + r.ventaId() + " (" + r.evento() + "). Referencia: " + r.referencia(), List.of());
+    }
+
     public void enviarConfirmacionSuscripcion(String email, String nombre, List<String> temas) {
         String lista = String.join(", ", temas);
         var cuerpo = titulo("Listo, te suscribiste")

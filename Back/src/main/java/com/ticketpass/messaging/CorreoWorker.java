@@ -18,7 +18,9 @@ import org.springframework.stereotype.Component;
 /**
  * Tercer consumidor del topico: envia los correos que no tienen que demorar la respuesta al usuario.
  * CompraRealizada: el correo con las entradas (QR de cada una, datos del evento y ubicacion).
- * SuscripcionActivada: la confirmacion de los temas a los que se suscribio. Si el servidor de correo no responde, la excepcion
+ * SuscripcionActivada: la confirmacion de los temas a los que se suscribio.
+ * AvisoCambioEvento: el aviso de suspension, reprogramacion o cancelacion (uno por compra).
+ * ReintegroRealizado: la confirmacion de que se devolvio el dinero. Si el servidor de correo no responde, la excepcion
  * revierte la sesion JMS y Artemis reintenta (5s, 10s, 20s, 40s) antes de mandar el mensaje a la DLQ.
  */
 @Component
@@ -41,6 +43,8 @@ public class CorreoWorker {
         try {
             if (CompraRealizada.TIPO.equals(tipo)) enviarCompra(json.readValue(payload, CompraRealizada.class));
             else if (SuscripcionActivada.TIPO.equals(tipo)) confirmarSuscripcion(json.readValue(payload, SuscripcionActivada.class));
+            else if (com.ticketpass.messaging.eventos.AvisoCambioEvento.TIPO.equals(tipo)) correo.enviarAvisoCambio(json.readValue(payload, com.ticketpass.messaging.eventos.AvisoCambioEvento.class));
+            else if (com.ticketpass.messaging.eventos.ReintegroRealizado.TIPO.equals(tipo)) correo.enviarReintegro(json.readValue(payload, com.ticketpass.messaging.eventos.ReintegroRealizado.class));
         } catch (MailException e) {
             // Queda registrado el motivo para el panel; la excepcion sigue para que Artemis reintente
             fallos.save(new FalloConsumo(outboxId, MessagingConfig.SUSCRIPCION_CORREOS, tipo, motivo(e)));

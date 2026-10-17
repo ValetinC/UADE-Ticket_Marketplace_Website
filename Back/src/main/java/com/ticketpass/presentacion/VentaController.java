@@ -12,7 +12,13 @@ import org.springframework.web.bind.annotation.*;
 @RequestMapping("/api/v1/ventas")
 public class VentaController {
     private final ServicioVentas ventas;
-    public VentaController(ServicioVentas ventas) { this.ventas = ventas; }
+    private final com.ticketpass.business.services.ServicioReintegros reintegros;
+    public VentaController(ServicioVentas ventas, com.ticketpass.business.services.ServicioReintegros reintegros) { this.ventas = ventas; this.reintegros = reintegros; }
     @PostMapping public VentaResponse comprar(Authentication auth, @Valid @RequestBody CompraRequest request) { return VentaResponse.from(ventas.comprar(auth.getName(), request)); }
+    /** Pedido de reintegro de una compra (evento suspendido o reprogramado). 202: se procesa desde la cola. */
+    @PostMapping("/{id}/reintegro")
+    public org.springframework.http.ResponseEntity<VentaResponse> pedirReintegro(Authentication auth, @PathVariable Long id) {
+        return org.springframework.http.ResponseEntity.accepted().body(VentaResponse.from(reintegros.solicitar(auth.getName(), id)));
+    }
     @GetMapping("/mis-compras") public List<VentaResponse> misCompras(Authentication auth) { return ventas.delUsuario(auth.getName()).stream().map(VentaResponse::from).toList(); }
 }

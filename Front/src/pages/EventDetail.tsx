@@ -5,6 +5,7 @@ import MapaAsientosModal from "../components/MapaAsientosModal";
 import FormularioResena from "../components/resenas/FormularioResena";
 import TarjetaResena from "../components/resenas/TarjetaResena";
 import { enlaceMapa, recintoDe } from "../recintos";
+import AvisoSituacion from "../components/AvisoSituacion";
 import { eventoFinalizado } from "../fechas";
 import type { CartItem, Event, Page, Review } from "../types";
 
@@ -103,6 +104,8 @@ export default function EventDetail({ eventId, onNavigate, onAddToCart, cartItem
 
   const ev = event;
   const finalizado = eventoFinalizado(ev.date);
+  // Suspendido o cancelado: se ve la ficha, pero no se vende
+  const sinVenta = ev.situacion === "SUSPENDIDO" || ev.situacion === "CANCELADO";
   // En eventos con asientos numerados solo se venden las plateas, asiento por asiento
   const availableSections = ev.hasAssignedSeats
     ? sections.filter((s) => s.id === "platea-baja" || s.id === "platea-alta")
@@ -157,7 +160,7 @@ export default function EventDetail({ eventId, onNavigate, onAddToCart, cartItem
           ← Todos los eventos
         </button>
         <p className="text-sm font-medium uppercase tracking-[0.08em] mb-5">
-          {finalizado ? "Evento finalizado" : "Próximo evento"} · {ev.date} · {ev.time}
+          {ev.situacion === "SUSPENDIDO" ? "Suspendido · fecha a confirmar" : ev.situacion === "CANCELADO" ? "Evento cancelado" : <>{finalizado ? "Evento finalizado" : ev.situacion === "REPROGRAMADO" ? "Reprogramado" : "Próximo evento"} · {ev.date} · {ev.time}</>}
         </p>
         <h1 className="font-display m-0" style={{ fontSize: "clamp(72px, 11vw, 180px)", lineHeight: 0.85, color: finalizado ? "var(--tp-accent-2)" : "var(--tp-display)" }}>
           {ev.title}
@@ -165,6 +168,20 @@ export default function EventDetail({ eventId, onNavigate, onAddToCart, cartItem
         <p className="font-display mt-3 mb-0" style={{ fontSize: "clamp(36px, 4.5vw, 64px)", lineHeight: 0.9, color: "var(--tp-echo)" }}>
           {ev.artist}
         </p>
+        {ev.situacion && ev.situacion !== "NORMAL" && (
+          <div className="mt-8 max-w-xl">
+            <AvisoSituacion
+              situacion={ev.situacion}
+              motivo={ev.motivoSituacion}
+              fecha={ev.date}
+              hora={ev.time}
+              fechaOriginal={ev.fechaOriginal}
+              horaOriginal={ev.horaOriginal}
+              detalle={ev.situacion === "SUSPENDIDO" ? "La venta se reabre cuando haya fecha nueva. Si ya tenés entradas, siguen siendo válidas."
+                : ev.situacion === "CANCELADO" ? "Quienes compraron reciben el reintegro automáticamente." : "Las entradas compradas siguen siendo válidas para la nueva fecha."}
+            />
+          </div>
+        )}
       </div>
 
       <img
@@ -418,7 +435,11 @@ export default function EventDetail({ eventId, onNavigate, onAddToCart, cartItem
                 </div>
               </div>
 
-              {soloLectura ? (
+              {sinVenta ? (
+                <p className="m-0 w-full py-4 rounded-xl text-center text-sm font-semibold" style={{ background: "var(--tp-bg)", border: "2px dashed var(--tp-line)", color: "var(--tp-text-2)" }}>
+                  {ev.situacion === "SUSPENDIDO" ? "Venta pausada hasta tener fecha nueva" : "Evento cancelado: no hay venta"}
+                </p>
+              ) : soloLectura ? (
                 <p className="m-0 w-full py-4 rounded-xl text-center text-sm font-semibold" style={{ background: "var(--tp-bg)", border: "2px dashed var(--tp-line)", color: "var(--tp-text-2)" }}>
                   Vista previa: la compra está deshabilitada
                 </p>

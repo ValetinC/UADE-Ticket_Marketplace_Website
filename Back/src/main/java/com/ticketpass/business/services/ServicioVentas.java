@@ -30,9 +30,13 @@ public class ServicioVentas {
 
         var usuario = usuarios.findByEmail(email).orElseThrow(); var evento = eventos.findByIdForUpdate(request.eventoId()).orElseThrow();
 
-        if (!evento.isActivo())
+        if (!evento.admiteVentas())
             throw new ReglaNegocioException(HttpStatus.CONFLICT, "evento-no-disponible", "Evento no disponible",
-                "El evento " + evento.getTitulo() + " ya no está a la venta.");
+                switch (evento.getSituacion()) {
+                    case SUSPENDIDO -> "El evento " + evento.getTitulo() + " está suspendido: la venta se reabre cuando tenga fecha nueva.";
+                    case CANCELADO -> "El evento " + evento.getTitulo() + " fue cancelado.";
+                    default -> "El evento " + evento.getTitulo() + " ya no está a la venta.";
+                });
         if (evento.getFecha().isBefore(LocalDate.now(ZONA)))
             throw new ReglaNegocioException(HttpStatus.CONFLICT, "evento-finalizado", "Evento finalizado",
                 "El evento " + evento.getTitulo() + " ya se realizó el " + evento.getFecha() + "; no se pueden comprar entradas.");
@@ -46,6 +50,7 @@ public class ServicioVentas {
             if (asientos.stream().anyMatch(asiento -> !mapa.contains(asiento) || !MapaAsientos.perteneceASector(asiento, sector)))
                 throw new IllegalArgumentException("Los asientos elegidos no pertenecen al sector seleccionado.");
             Set<String> ocupados = ventas.findByEventoId(evento.getId()).stream()
+                .filter(venta -> venta.getEstado() != Venta.Estado.REINTEGRADA)
                 .flatMap(venta -> venta.getAsientos().stream())
                 .collect(java.util.stream.Collectors.toSet());
             if (asientos.stream().anyMatch(ocupados::contains))

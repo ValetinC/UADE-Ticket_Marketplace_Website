@@ -22,9 +22,16 @@ public class ServicioEventos {
     private final EventoRepository eventos;
     private final VentaRepository ventas;
     private final ResenaRepository resenas;
-    public ServicioEventos(EventoRepository eventos, VentaRepository ventas, ResenaRepository resenas) { this.eventos = eventos; this.ventas = ventas; this.resenas = resenas; }
-    /** Cartelera publica: solo eventos activos. */
-    public List<EventoResponse> listar(String categoria) { return (categoria == null || categoria.isBlank() ? eventos.findByActivoTrue() : eventos.findByCategoriaIgnoreCaseAndActivoTrue(categoria)).stream().map(EventoResponse::from).toList(); }
+    private final com.ticketpass.messaging.EventPublisher publisher;
+    private final ServicioReintegros reintegros;
+    public ServicioEventos(EventoRepository eventos, VentaRepository ventas, ResenaRepository resenas, com.ticketpass.messaging.EventPublisher publisher, ServicioReintegros reintegros) {
+        this.eventos = eventos; this.ventas = ventas; this.resenas = resenas; this.publisher = publisher; this.reintegros = reintegros;
+    }
+    /** Cartelera publica: eventos activos y no cancelados (los suspendidos se muestran con "fecha a confirmar"). */
+    public List<EventoResponse> listar(String categoria) {
+        return (categoria == null || categoria.isBlank() ? eventos.findByActivoTrue() : eventos.findByCategoriaIgnoreCaseAndActivoTrue(categoria)).stream()
+            .filter(e -> e.getSituacion() != Evento.Situacion.CANCELADO).map(EventoResponse::from).toList();
+    }
 
     /** Detalle publico: un evento dado de baja responde 404 como si no existiera. */
     public Evento buscar(Long id) { return eventos.findById(id).filter(Evento::isActivo).orElseThrow(() -> noEncontrado(id)); }
@@ -72,13 +79,76 @@ public class ServicioEventos {
         eventos.delete(evento);
     }
 
+    // ---------- Suspension, reprogramacion y cancelacion ----------
+    // Cada cambio se guarda junto con un aviso por compra en el outbox (misma transaccion): el mail sale por el broker.
+
+    @Transactional
+    public Evento suspender(Long id, String motivo) {
+        var evento = buscarIncluyendoBajas(id);
+        if (evento.getSituacion() == Evento.Situacion.CANCELADO || evento.getSituacion() == Evento.Situacion.SUSPENDIDO)
+            throw transicionInvalida(evento, "suspender");
+        var anterior = new java.time.LocalDate[] { evento.getFecha() };
+        evento.suspender(limpio(motivo));
+        avisar(evento, "SUSPENDIDO", anterior[0], evento.getHora(), null, null);
+        return evento;
+    }
+
+    @Transactional
+    public Evento reprogramar(Long id, java.time.LocalDate fecha, String hora) {
+        var evento = buscarIncluyendoBajas(id);
+        if (evento.getSituacion() == Evento.Situacion.CANCELADO) throw transicionInvalida(evento, "reprogramar");
+        if (fecha.isBefore(java.time.LocalDate.now(ServicioVentas.ZONA)))
+            throw new ReglaNegocioException(HttpStatus.BAD_REQUEST, "fecha-pasada", "Fecha pasada", "La nueva fecha tiene que ser hoy o más adelante.");
+        var fechaAnterior = evento.getFecha();
+        var horaAnterior = evento.getHora();
+        evento.reprogramar(fecha, hora);
+        avisar(evento, "REPROGRAMADO", fechaAnterior, horaAnterior, fecha, hora);
+        return evento;
+    }
+
+    /** Cancela el evento y encola un reintegro por cada compra confirmada (cola punto a punto). */
+    @Transactional
+    public Evento cancelar(Long id, String motivo) {
+        var evento = buscarIncluyendoBajas(id);
+        if (evento.getSituacion() == Evento.Situacion.CANCELADO) throw transicionInvalida(evento, "cancelar");
+        evento.cancelar(limpio(motivo));
+        for (var venta : ventas.findByEventoId(id)) {
+            if (venta.getEstado() == com.ticketpass.data.entity.Venta.Estado.REINTEGRADA) continue;
+            aviso(venta, "CANCELADO", evento.getFecha(), evento.getHora(), null, null);
+            reintegros.encolar(venta, "Evento cancelado");
+        }
+        return evento;
+    }
+
+    private void avisar(Evento evento, String cambio, java.time.LocalDate fechaAnterior, String horaAnterior, java.time.LocalDate fechaNueva, String horaNueva) {
+        for (var venta : ventas.findByEventoId(evento.getId()))
+            if (venta.getEstado() == com.ticketpass.data.entity.Venta.Estado.CONFIRMADA) aviso(venta, cambio, fechaAnterior, horaAnterior, fechaNueva, horaNueva);
+    }
+
+    private void aviso(com.ticketpass.data.entity.Venta venta, String cambio, java.time.LocalDate fechaAnterior, String horaAnterior, java.time.LocalDate fechaNueva, String horaNueva) {
+        var u = venta.getUsuario();
+        var e = venta.getEvento();
+        publisher.publicar(new com.ticketpass.messaging.eventos.AvisoCambioEvento(venta.getId(), u.getEmail(), u.getNombre(), cambio, e.getId(), e.getTitulo(),
+            fechaAnterior, horaAnterior, fechaNueva, horaNueva, e.getMotivoSituacion(), venta.getCantidad(), venta.getTotal()));
+    }
+
+    private static String limpio(String texto) { return texto == null || texto.isBlank() ? null : texto.trim(); }
+
+    private static ReglaNegocioException transicionInvalida(Evento evento, String accion) {
+        String estado = switch (evento.getSituacion()) { case SUSPENDIDO -> "suspendido"; case CANCELADO -> "cancelado"; case REPROGRAMADO -> "reprogramado"; default -> "a la venta"; };
+        return new ReglaNegocioException(HttpStatus.CONFLICT, "cambio-no-permitido", "Cambio no permitido",
+            "No se puede " + accion + " \"" + evento.getTitulo() + "\": está " + estado + ".");
+    }
+
     private static ReglaNegocioException noEncontrado(Long id) {
         return new ReglaNegocioException(HttpStatus.NOT_FOUND, "evento-no-encontrado", "Evento no encontrado", "No existe el evento " + id + ".");
     }
     public List<AsientoResponse> asientosDisponibles(Long id) {
         var evento = buscar(id);
         if (!evento.isAsientosNumerados()) return List.of();
+        // Los asientos de una compra reintegrada vuelven a estar libres
         Set<String> ocupados = ventas.findByEventoId(id).stream()
+            .filter(venta -> venta.getEstado() != com.ticketpass.data.entity.Venta.Estado.REINTEGRADA)
             .flatMap(venta -> venta.getAsientos().stream())
             .collect(Collectors.toSet());
         if (evento.getStock() == 0) ocupados.addAll(MapaAsientos.generar());

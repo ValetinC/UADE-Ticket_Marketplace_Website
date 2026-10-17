@@ -3,11 +3,13 @@ import { IconoEntrada, IconoVacio } from "../components/Iconos";
 import { QRCodeSVG } from "qrcode.react";
 import type { Ticket, Page } from "../types";
 import { describirAsiento, describirAsientos } from "../asientos";
+import AvisoSituacion from "../components/AvisoSituacion";
 
 interface Props {
   tickets: Ticket[] | null;
   error: string | null;
   onNavigate: (page: Page) => void;
+  onPedirReintegro: (ventaId: string) => Promise<void>;
 }
 
 /** Todas las compras de un mismo evento se muestran juntas en una tarjeta. */
@@ -34,11 +36,19 @@ const statusStyle: Record<string, { label: string; color: string; bg: string }> 
   devuelto: { label: "Devuelto", color: "var(--tp-danger)", bg: "color-mix(in srgb, var(--tp-danger) 15%, transparent)" },
 };
 
+const pesos = (n: number) => `$${n.toLocaleString("es-AR")}`;
+/** Una compra se puede devolver si el evento se suspendio o se reprogramo y la compra sigue confirmada. */
+const puedeReintegrar = (c: Ticket) => c.estadoVenta === "CONFIRMADA" && (c.situacionEvento === "SUSPENDIDO" || c.situacionEvento === "REPROGRAMADO");
+
 function agruparPorEvento(tickets: Ticket[]): GrupoEvento[] {
   const grupos = new Map<string, GrupoEvento>();
   for (const t of tickets) {
     const grupo = grupos.get(t.eventId);
-    if (grupo) grupo.compras.push(t);
+    if (grupo) {
+      grupo.compras.push(t);
+      // El grupo esta activo si al menos una compra lo esta
+      if (t.status === "activo" || (t.status === "usado" && grupo.status === "devuelto")) grupo.status = t.status;
+    }
     else grupos.set(t.eventId, { eventId: t.eventId, eventTitle: t.eventTitle, venue: t.venue, eventDate: t.eventDate, eventTime: t.eventTime, status: t.status, compras: [t] });
   }
   // Dentro de cada evento, la compra mas antigua primero (el backend las devuelve de la mas reciente a la mas antigua)
@@ -47,7 +57,8 @@ function agruparPorEvento(tickets: Ticket[]): GrupoEvento[] {
 }
 
 function entradasDe(grupo: GrupoEvento): Entrada[] {
-  return grupo.compras.flatMap((compra) => {
+  // Solo las compras confirmadas tienen entradas validas (las reintegradas o en proceso quedan anuladas)
+  return grupo.compras.filter((compra) => compra.estadoVenta === "CONFIRMADA").flatMap((compra) => {
     const cantidad = compra.quantity ?? 1;
     return Array.from({ length: cantidad }, (_, i) => {
       const numero = i + 1;
@@ -69,7 +80,24 @@ function resumenSectores(compras: Ticket[]) {
   return [...porSector.entries()].map(([sector, cantidad]) => `${sector} ×${cantidad}`).join(" · ");
 }
 
-function EventoCard({ grupo, onNavigate }: { grupo: GrupoEvento; onNavigate: (page: Page) => void }) {
+function EventoCard({ grupo, onPedirReintegro }: { grupo: GrupoEvento; onPedirReintegro: (ventaId: string) => Promise<void> }) {
+  const [pidiendo, setPidiendo] = useState<string | null>(null);
+  const [aviso, setAviso] = useState("");
+  const situ = grupo.compras[0];
+
+  async function pedir(c: Ticket) {
+    if (!window.confirm(`¿Pedir el reintegro de ${pesos(c.price)} de la compra ${c.orderId}? Las entradas de esa compra dejan de valer.`)) return;
+    setPidiendo(c.id);
+    setAviso("");
+    try {
+      await onPedirReintegro(c.id);
+      setAviso("Pediste el reintegro: te avisamos por mail cuando esté hecho.");
+    } catch (e) {
+      setAviso(e instanceof Error ? e.message : "No se pudo pedir el reintegro.");
+    } finally {
+      setPidiendo(null);
+    }
+  }
   const [verQr, setVerQr] = useState(false);
   const entradas = entradasDe(grupo);
   const [codigoSeleccionado, setCodigoSeleccionado] = useState(entradas[0]?.codigo ?? "");
@@ -90,10 +118,26 @@ function EventoCard({ grupo, onNavigate }: { grupo: GrupoEvento; onNavigate: (pa
           </span>
         </div>
 
+        {situ.situacionEvento !== "NORMAL" && (
+          <div className="mb-4">
+            <AvisoSituacion
+              situacion={situ.situacionEvento}
+              motivo={situ.motivoSituacion}
+              fecha={grupo.eventDate}
+              hora={grupo.eventTime}
+              fechaOriginal={situ.fechaOriginalEvento}
+              horaOriginal={situ.horaOriginalEvento}
+              detalle={situ.situacionEvento === "CANCELADO"
+                ? "Te devolvemos el dinero automáticamente por el mismo medio de pago."
+                : grupo.compras.some(puedeReintegrar) ? "Tus entradas siguen siendo válidas. Si no podés ir, pedí el reintegro." : undefined}
+            />
+          </div>
+        )}
+
         <div className="grid grid-cols-3 gap-3 mb-4">
           <div className="p-3 rounded-xl" style={{ background: "var(--tp-bg)" }}>
             <p className="text-xs mb-1" style={{ color: "var(--tp-text-3)" }}>Fecha</p>
-            <p className="text-xs font-semibold text-[var(--tp-text)]">{grupo.eventDate}{grupo.eventTime && ` · ${grupo.eventTime}`}</p>
+            <p className="text-xs font-semibold text-[var(--tp-text)]">{situ.situacionEvento === "SUSPENDIDO" ? "A confirmar" : <>{grupo.eventDate}{grupo.eventTime && ` · ${grupo.eventTime}`}</>}</p>
           </div>
           <div className="p-3 rounded-xl" style={{ background: "var(--tp-bg)" }}>
             <p className="text-xs mb-1" style={{ color: "var(--tp-text-3)" }}>Sector</p>
@@ -114,10 +158,18 @@ function EventoCard({ grupo, onNavigate }: { grupo: GrupoEvento; onNavigate: (pa
                 </p>
                 {describirAsientos(c.seats) && <p className="mt-1 text-sm font-medium" style={{ color: "var(--tp-text)" }}>Asientos: {describirAsientos(c.seats)}</p>}
                 {c.paymentRef && <p className="font-mono text-xs text-[var(--tp-text)] break-all">Ref. {c.paymentRef}</p>}
+                {c.estadoVenta === "REINTEGRO_PENDIENTE" && <p className="m-0 mt-1 text-xs font-semibold" style={{ color: "var(--tp-accent)" }}>Reintegro en proceso · estas entradas ya no son válidas</p>}
+                {c.estadoVenta === "REINTEGRADA" && <p className="m-0 mt-1 text-xs font-semibold" style={{ color: "var(--tp-text)" }}>Reintegrado{c.referenciaReintegro ? ` · Ref. ${c.referenciaReintegro}` : ""}</p>}
+                {puedeReintegrar(c) && (
+                  <button type="button" disabled={pidiendo === c.id} onClick={() => pedir(c)} className="mt-2 rounded-full px-3 py-1 text-xs font-semibold cursor-pointer bg-transparent disabled:cursor-wait" style={{ border: "1.5px solid var(--tp-accent)", color: "var(--tp-accent)" }}>
+                    {pidiendo === c.id ? "Pidiendo…" : `Pedir reintegro de ${pesos(c.price)}`}
+                  </button>
+                )}
               </div>
               <p className={`text-[var(--tp-text)] flex-shrink-0 ${grupo.compras.length === 1 ? "font-bold" : "text-sm"}`}>${c.price.toLocaleString("es-AR")}</p>
             </div>
           ))}
+          {aviso && <p aria-live="polite" className="m-0 text-xs font-medium">{aviso}</p>}
           {grupo.compras.length > 1 && (
             <div className="flex justify-between border-t pt-3" style={{ borderColor: "var(--tp-line)" }}>
               <p className="text-xs" style={{ color: "var(--tp-text-3)" }}>Total pagado</p>
@@ -127,7 +179,7 @@ function EventoCard({ grupo, onNavigate }: { grupo: GrupoEvento; onNavigate: (pa
         </div>
       </div>
 
-      {grupo.status === "activo" && verQr && entrada && (
+      {grupo.status === "activo" && entradas.length > 0 && verQr && entrada && (
         <div className="border-t px-5 py-5 flex flex-col items-center gap-3" style={{ borderColor: "var(--tp-line)", background: "var(--tp-bg)" }}>
           {entradas.length > 1 && (
             <select
@@ -148,30 +200,18 @@ function EventoCard({ grupo, onNavigate }: { grupo: GrupoEvento; onNavigate: (pa
         </div>
       )}
 
-      {grupo.status === "activo" && (
-        <div className="border-t px-5 py-3 flex items-center justify-between" style={{ borderColor: "var(--tp-line)", background: "transparent" }}>
-          <button onClick={() => setVerQr((v) => !v)} className="text-sm font-semibold" style={{ color: "var(--tp-accent)" }}>
+      {grupo.status === "activo" && entradas.length > 0 && (
+        <div className="border-t px-5 py-3" style={{ borderColor: "var(--tp-line)" }}>
+          <button onClick={() => setVerQr((v) => !v)} className="text-sm font-semibold bg-transparent border-0 cursor-pointer p-0" style={{ color: "var(--tp-accent)" }}>
             {verQr ? "Ocultar QR" : entradas.length > 1 ? `Ver QR (${entradas.length} entradas)` : "Ver QR"}
           </button>
-          <div className="flex gap-3">
-            <button
-              onClick={() => onNavigate("devoluciones")}
-              className="text-sm transition-colors hover:text-[var(--tp-danger)]"
-              style={{ color: "var(--tp-text-3)" }}
-            >
-              Solicitar devolución
-            </button>
-            <button className="text-sm" style={{ color: "var(--tp-text-3)" }}>
-              Transferir
-            </button>
-          </div>
         </div>
       )}
     </div>
   );
 }
 
-export default function MisTickets({ tickets, error, onNavigate }: Props) {
+export default function MisTickets({ tickets, error, onNavigate, onPedirReintegro }: Props) {
   const grupos = agruparPorEvento(tickets ?? []);
   // Proximos: el evento mas cercano primero. Historial: el mas reciente primero.
   const activos = grupos.filter((g) => g.status === "activo").sort((a, b) => a.eventDate.localeCompare(b.eventDate));
@@ -205,7 +245,7 @@ export default function MisTickets({ tickets, error, onNavigate }: Props) {
               <div className="mb-10">
                 <h2 className="font-semibold text-lg text-[var(--tp-text)] mb-4">Próximos eventos</h2>
                 <div className="space-y-4">
-                  {activos.map((g) => <EventoCard key={g.eventId} grupo={g} onNavigate={onNavigate} />)}
+                  {activos.map((g) => <EventoCard key={g.eventId} grupo={g} onPedirReintegro={onPedirReintegro} />)}
                 </div>
               </div>
             )}
@@ -213,7 +253,7 @@ export default function MisTickets({ tickets, error, onNavigate }: Props) {
               <div>
                 <h2 className="font-semibold text-lg mb-4" style={{ color: "var(--tp-text-2)" }}>Historial</h2>
                 <div className="space-y-4">
-                  {historial.map((g) => <EventoCard key={g.eventId} grupo={g} onNavigate={onNavigate} />)}
+                  {historial.map((g) => <EventoCard key={g.eventId} grupo={g} onPedirReintegro={onPedirReintegro} />)}
                 </div>
               </div>
             )}

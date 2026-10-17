@@ -19,6 +19,10 @@ export interface Event {
   description: string;
   tags: string[];
   hasAssignedSeats?: boolean;
+  situacion?: SituacionEvento;
+  motivoSituacion?: string | null;
+  fechaOriginal?: string | null;
+  horaOriginal?: string | null;
 }
 
 export interface Ticket {
@@ -37,7 +41,19 @@ export interface Ticket {
   quantity?: number;
   paymentRef?: string;
   seats?: string[];
+  /** Estado de la compra: CONFIRMADA, REINTEGRO_PENDIENTE (en la cola) o REINTEGRADA. */
+  estadoVenta: EstadoVenta;
+  referenciaReintegro?: string | null;
+  fechaReintegro?: string | null;
+  situacionEvento: SituacionEvento;
+  motivoSituacion?: string | null;
+  fechaOriginalEvento?: string | null;
+  horaOriginalEvento?: string | null;
 }
+
+export type EstadoVenta = "CONFIRMADA" | "REINTEGRO_PENDIENTE" | "REINTEGRADA";
+/** NORMAL, SUSPENDIDO (fecha a confirmar), REPROGRAMADO (nueva fecha) o CANCELADO. */
+export type SituacionEvento = "NORMAL" | "SUSPENDIDO" | "REPROGRAMADO" | "CANCELADO";
 
 /** Reseña tal como la devuelve el backend. */
 export interface Review {

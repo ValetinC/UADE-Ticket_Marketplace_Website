@@ -25,6 +25,8 @@ public class MessagingConfig {
     public static final String COLA_NOTIFICACIONES = TOPICO_EVENTOS + "::" + SUSCRIPCION_NOTIFICACIONES;
     public static final String COLA_AUDITORIA = TOPICO_EVENTOS + "::" + SUSCRIPCION_AUDITORIA;
     public static final String COLA_CORREOS = TOPICO_EVENTOS + "::" + SUSCRIPCION_CORREOS;
+    /** Cola punto a punto (ANYCAST): cada reintegro lo procesa un solo consumidor, una sola vez. */
+    public static final String COLA_REINTEGROS = "ticketpass.reintegros";
 
     @Bean
     ArtemisConfigurationCustomizer topologiaEventos() {
@@ -36,14 +38,24 @@ public class MessagingConfig {
                 .addQueueConfiguration(suscripcion(SUSCRIPCION_AUDITORIA))
                 .addQueueConfiguration(suscripcion(SUSCRIPCION_CORREOS)));
 
+            config.addAddressConfiguration(new CoreAddressConfiguration()
+                .setName(COLA_REINTEGROS)
+                .addRoutingType(RoutingType.ANYCAST)
+                .addQueueConfiguration(QueueConfiguration.of(COLA_REINTEGROS).setAddress(COLA_REINTEGROS).setRoutingType(RoutingType.ANYCAST).setDurable(true)));
+            config.addAddressSetting(COLA_REINTEGROS, reintentos());
+
             // Si un consumidor falla (ej. SOAP o servidor de correo caido) el mensaje se reintenta: 5s, 10s, 20s, 40s; luego va a la DLQ.
-            config.addAddressSetting(TOPICO_EVENTOS, new AddressSettings()
-                .setRedeliveryDelay(5000)
-                .setRedeliveryMultiplier(2.0)
-                .setMaxDeliveryAttempts(5)
-                .setDeadLetterAddress(SimpleString.of("DLQ"))
-                .setAutoCreateDeadLetterResources(true));
+            config.addAddressSetting(TOPICO_EVENTOS, reintentos());
         };
+    }
+
+    private static AddressSettings reintentos() {
+        return new AddressSettings()
+            .setRedeliveryDelay(5000)
+            .setRedeliveryMultiplier(2.0)
+            .setMaxDeliveryAttempts(5)
+            .setDeadLetterAddress(SimpleString.of("DLQ"))
+            .setAutoCreateDeadLetterResources(true);
     }
 
     private static QueueConfiguration suscripcion(String nombre) {

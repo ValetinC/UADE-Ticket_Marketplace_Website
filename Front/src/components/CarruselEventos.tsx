@@ -87,7 +87,7 @@ export default function CarruselEventos({ eventos, onNavigate }: Props) {
             style={{ gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 420px), 1fr))" }}
           >
             <div>
-              <p className={`${etiqueta} mb-4`}>{categoryLabel[ev.category]} · {fechaLarga(ev.date)}</p>
+              <p className={`${etiqueta} mb-4`}>{categoryLabel[ev.category]} · {ev.situacion === "SUSPENDIDO" ? "Suspendido · fecha a confirmar" : `${ev.situacion === "REPROGRAMADO" ? "Nueva fecha: " : ""}${fechaLarga(ev.date)}`}</p>
               <h2 className="font-display m-0" style={{ fontSize: "clamp(44px, 4.8vw, 84px)", lineHeight: 0.98, color: "var(--tp-display)" }}>
                 {ev.title}
               </h2>
