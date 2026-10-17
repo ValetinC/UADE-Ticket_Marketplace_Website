@@ -40,12 +40,19 @@ public class DataSeeder {
                 evento("Ballet Contemporáneo: Cuerpos en Movimiento", "Compañía Nacional de Danza Contemporánea", "Teatro San Martín", "Buenos Aires", "2026-12-12", "20:30", "theater", "9000", 280, "Un espectáculo de danza contemporánea que combina música en vivo y escenografía digital.", "1547153760-18fc86324498", "4.5", 64),
                 evento("Noche de Jazz", "Quinteto de jazz + invitados", "Thelonious Bar", "Buenos Aires", "2026-10-30", "22:00", "concert", "6500", 60, "Standards clásicos y composiciones propias en el club de jazz más tradicional de Palermo.", "1415201364774-f6f0bb35f28f", "4.6", 73)
             );
-            eventos.saveAll(muestras.stream().map(muestra -> eventos.findByTitulo(muestra.getTitulo())
-                .map(existente -> {
-                    existente.setAsientosNumerados(muestra.isAsientosNumerados());
-                    return existente;
-                })
-                .orElse(muestra)).toList());
+            // Cada muestra se identifica por su titulo original (semilla): si el admin la renombra o la da de baja,
+            // el seeder no la vuelve a crear. Las bases anteriores a la semilla se reconocen por el titulo.
+            eventos.saveAll(muestras.stream().map(muestra -> eventos.findBySemilla(muestra.getTitulo())
+                .or(() -> eventos.findByTitulo(muestra.getTitulo()).filter(e -> e.getSemilla() == null)
+                    .map(existente -> {
+                        existente.setAsientosNumerados(muestra.isAsientosNumerados());
+                        existente.setSemilla(muestra.getTitulo());
+                        return existente;
+                    }))
+                .orElseGet(() -> {
+                    muestra.setSemilla(muestra.getTitulo());
+                    return muestra;
+                })).toList());
         };
     }
 

@@ -3,6 +3,8 @@ package com.ticketpass.messaging;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.ticketpass.business.correo.ServicioCorreo;
+import com.ticketpass.data.entity.FalloConsumo;
+import com.ticketpass.data.repository.FalloConsumoRepository;
 import com.ticketpass.data.repository.VentaRepository;
 import com.ticketpass.messaging.eventos.CompraRealizada;
 import com.ticketpass.messaging.eventos.SuscripcionActivada;
@@ -25,17 +27,45 @@ public class CorreoWorker {
     private final VentaRepository ventas;
     private final ServicioCorreo correo;
     private final ObjectMapper json;
+    private final FalloConsumoRepository fallos;
 
-    public CorreoWorker(VentaRepository ventas, ServicioCorreo correo, ObjectMapper json) {
+    public CorreoWorker(VentaRepository ventas, ServicioCorreo correo, ObjectMapper json, FalloConsumoRepository fallos) {
         this.ventas = ventas;
         this.correo = correo;
         this.json = json;
+        this.fallos = fallos;
     }
 
     @JmsListener(destination = MessagingConfig.COLA_CORREOS)
-    public void procesar(String payload, @Header("tipo") String tipo) throws JsonProcessingException {
-        if (CompraRealizada.TIPO.equals(tipo)) enviarCompra(json.readValue(payload, CompraRealizada.class));
-        else if (SuscripcionActivada.TIPO.equals(tipo)) confirmarSuscripcion(json.readValue(payload, SuscripcionActivada.class));
+    public void procesar(String payload, @Header("tipo") String tipo, @Header(name = "outboxId", required = false) Long outboxId) throws JsonProcessingException {
+        try {
+            if (CompraRealizada.TIPO.equals(tipo)) enviarCompra(json.readValue(payload, CompraRealizada.class));
+            else if (SuscripcionActivada.TIPO.equals(tipo)) confirmarSuscripcion(json.readValue(payload, SuscripcionActivada.class));
+        } catch (MailException e) {
+            // Queda registrado el motivo para el panel; la excepcion sigue para que Artemis reintente
+            fallos.save(new FalloConsumo(outboxId, MessagingConfig.SUSCRIPCION_CORREOS, tipo, motivo(e)));
+            throw e;
+        }
+    }
+
+    /** Motivo legible para el panel; las causas mas comunes se explican, el resto se muestra tal cual. */
+    static String motivo(Throwable e) {
+        var tecnico = causaRaiz(e);
+        if (e instanceof org.springframework.mail.MailAuthenticationException || tecnico.contains("535"))
+            return "El servidor de correo rechazó el usuario o la contraseña (revisá correo.properties). Detalle: " + tecnico;
+        if (tecnico.contains("Connection refused") || tecnico.contains("Couldn't connect") || tecnico.contains("UnknownHost"))
+            return "No se pudo conectar con el servidor de correo: está apagado o la dirección es incorrecta. Detalle: " + tecnico;
+        if (tecnico.toLowerCase().contains("timed out") || tecnico.toLowerCase().contains("timeout"))
+            return "El servidor de correo no respondió a tiempo. Detalle: " + tecnico;
+        return tecnico;
+    }
+
+    /** El mensaje mas especifico de la cadena de causas (por ejemplo, "535 Username and Password not accepted"). */
+    static String causaRaiz(Throwable e) {
+        Throwable raiz = e;
+        while (raiz.getCause() != null && raiz.getCause() != raiz) raiz = raiz.getCause();
+        var texto = raiz.getMessage() != null ? raiz.getMessage() : e.getMessage();
+        return texto == null ? e.getClass().getSimpleName() : texto.strip();
     }
 
     private void confirmarSuscripcion(SuscripcionActivada suscripcion) {

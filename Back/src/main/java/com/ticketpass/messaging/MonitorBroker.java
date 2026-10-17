@@ -92,7 +92,8 @@ public class MonitorBroker {
         String cola = m.getAnnotationString(Message.HDR_ORIGINAL_QUEUE);
         if (cola != null && cola.contains("::")) cola = cola.substring(cola.indexOf("::") + 2);
         var fecha = LocalDateTime.ofInstant(Instant.ofEpochMilli(m.getTimestamp()), ZoneId.systemDefault());
-        return new MensajeFallido(m.getMessageID(), m.getStringProperty("tipo"), cola, fecha, contenido(m));
+        Long outboxId = m.containsProperty("outboxId") ? m.getLongProperty("outboxId") : null;
+        return new MensajeFallido(m.getMessageID(), m.getStringProperty("tipo"), cola, fecha, contenido(m), outboxId, null);
     }
 
     /** El cuerpo de un TextMessage JMS (el JSON del evento), recortado para mostrarlo. */

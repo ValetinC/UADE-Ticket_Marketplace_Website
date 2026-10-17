@@ -157,7 +157,7 @@ export async function fetchMisTickets(auth: string | null): Promise<Ticket[]> {
   }));
 }
 
-interface ApiEvent {
+export interface ApiEvent {
   id: number;
   titulo: string;
   artista: string;
@@ -185,6 +185,13 @@ function mapEvent(event: ApiEvent): Event {
   };
 }
 
+/** La imagen de un evento: un ID de foto de Unsplash (eventos de ejemplo) o una URL completa (cargada por el admin). */
+export function urlImagen(imagen: string | null | undefined, ancho: number, alto: number) {
+  if (!imagen) return "";
+  if (/^https?:\/\//.test(imagen)) return imagen;
+  return `https://images.unsplash.com/photo-${imagen}?w=${ancho}&h=${alto}&fit=crop&auto=format`;
+}
+
 export async function fetchEvents(): Promise<Event[]> {
   const events = await request<ApiEvent[]>("/eventos");
   return events.map(mapEvent);
@@ -208,7 +215,7 @@ export interface ResumenAdmin {
 }
 
 export interface ColaBroker { nombre: string; descripcion: string; pendientes: number; recibidos: number; consumidos: number; consumidores: number }
-export interface MensajeFallido { id: number; tipo: string | null; colaOriginal: string | null; fecha: string; contenido: string | null }
+export interface MensajeFallido { id: number; tipo: string | null; colaOriginal: string | null; fecha: string; contenido: string | null; outboxId: number | null; motivo: string | null }
 export interface EventoOutboxResumen { id: number; tipo: string; estado: string; intentos: number; creado: string; publicado: string | null; ultimoError: string | null }
 export interface NotificacionSoap { codigo: string; destinatario: string; tipo: string; asunto: string | null; fecha: string }
 export interface MensajeriaAdmin {
@@ -231,4 +238,39 @@ export function obtenerMensajeria(auth: string | null) {
 
 export function reintentarDlq(auth: string | null) {
   return request<{ reintentados: number }>("/admin/mensajeria/dlq/reintentar", { method: "POST", headers: conToken(auth) });
+}
+
+export interface EventoAdmin { evento: ApiEvent; activo: boolean; vendidas: number }
+
+/** Datos del formulario de alta y edicion de eventos (mismos nombres que espera el backend). */
+export interface EventoForm {
+  titulo: string;
+  artista: string;
+  venue: string;
+  ciudad: string;
+  fecha: string;
+  hora: string;
+  categoria: Event["category"];
+  precio: number;
+  stock: number;
+  descripcion: string;
+  imagenId: string;
+  asientosNumerados: boolean;
+  activo: boolean;
+}
+
+export function listarEventosAdmin(auth: string | null) {
+  return request<EventoAdmin[]>("/admin/eventos", { method: "GET", headers: conToken(auth) });
+}
+
+export function crearEvento(auth: string | null, datos: EventoForm) {
+  return request<ApiEvent>("/admin/eventos", { method: "POST", headers: conToken(auth), body: JSON.stringify(datos) });
+}
+
+export function editarEvento(auth: string | null, id: number, datos: EventoForm) {
+  return request<ApiEvent>(`/admin/eventos/${id}`, { method: "PUT", headers: conToken(auth), body: JSON.stringify(datos) });
+}
+
+export function darDeBajaEvento(auth: string | null, id: number) {
+  return request<void>(`/admin/eventos/${id}`, { method: "DELETE", headers: conToken(auth) });
 }

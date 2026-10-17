@@ -100,6 +100,9 @@ const RECINTOS: Record<string, Recinto> = {
   },
 };
 
+/** Recintos conocidos, para sugerirlos al cargar un evento. */
+export const NOMBRES_RECINTOS = Object.keys(RECINTOS);
+
 /** La ficha del recinto, o una basica con el nombre y la ciudad si no esta cargado. */
 export function recintoDe(nombre: string, ciudad: string): Recinto {
   return RECINTOS[nombre] ?? { tipo: "Recinto", zona: ciudad, descripcion: "" };

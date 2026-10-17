@@ -2,6 +2,8 @@ package com.ticketpass.messaging;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.ticketpass.data.entity.FalloConsumo;
+import com.ticketpass.data.repository.FalloConsumoRepository;
 import com.ticketpass.messaging.eventos.CompraRealizada;
 import com.ticketpass.notification.NotificacionResponse;
 import com.ticketpass.notification.NotificationService;
@@ -23,14 +25,16 @@ public class NotificationWorker {
     private static final Logger log = LoggerFactory.getLogger(NotificationWorker.class);
     private final NotificationService notificaciones;
     private final ObjectMapper json;
+    private final FalloConsumoRepository fallos;
 
-    public NotificationWorker(@Qualifier("notificationServiceClient") NotificationService notificaciones, ObjectMapper json) {
+    public NotificationWorker(@Qualifier("notificationServiceClient") NotificationService notificaciones, ObjectMapper json, FalloConsumoRepository fallos) {
         this.notificaciones = notificaciones;
         this.json = json;
+        this.fallos = fallos;
     }
 
     @JmsListener(destination = MessagingConfig.COLA_NOTIFICACIONES)
-    public void procesar(String payload, @Header("tipo") String tipo) throws JsonProcessingException {
+    public void procesar(String payload, @Header("tipo") String tipo, @Header(name = "outboxId", required = false) Long outboxId) throws JsonProcessingException {
         if (!CompraRealizada.TIPO.equals(tipo)) return;
 
         var compra = json.readValue(payload, CompraRealizada.class);
@@ -41,6 +45,7 @@ public class NotificationWorker {
         try { respuesta = notificaciones.enviarNotificacion(compra.email(), "EMAIL", "Compra confirmada", mensaje); }
         catch (WebServiceException e) {
             log.warn("Servicio SOAP de notificaciones no disponible para la compra #{}; el mensaje se reintentara: {}", compra.compraId(), e.getMessage());
+            fallos.save(new FalloConsumo(outboxId, MessagingConfig.SUSCRIPCION_NOTIFICACIONES, tipo, "El servicio SOAP de notificaciones no respondió. Detalle: " + CorreoWorker.causaRaiz(e)));
             throw e;
         }
         // Un ERROR del servicio es un problema de datos: reintentar no lo soluciona, se registra y se descarta.

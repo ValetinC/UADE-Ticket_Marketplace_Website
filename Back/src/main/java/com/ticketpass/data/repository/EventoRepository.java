@@ -11,6 +11,9 @@ import java.util.Optional;
 
 public interface EventoRepository extends JpaRepository<Evento, Long> {
     List<Evento> findByCategoriaIgnoreCase(String categoria);
+    List<Evento> findByActivoTrue();
+    List<Evento> findByCategoriaIgnoreCaseAndActivoTrue(String categoria);
+    Optional<Evento> findBySemilla(String semilla);
     boolean existsByTitulo(String titulo);
     Optional<Evento> findByTitulo(String titulo);
 

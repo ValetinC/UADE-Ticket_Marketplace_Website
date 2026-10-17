@@ -30,6 +30,9 @@ public class ServicioVentas {
 
         var usuario = usuarios.findByEmail(email).orElseThrow(); var evento = eventos.findByIdForUpdate(request.eventoId()).orElseThrow();
 
+        if (!evento.isActivo())
+            throw new ReglaNegocioException(HttpStatus.CONFLICT, "evento-no-disponible", "Evento no disponible",
+                "El evento " + evento.getTitulo() + " ya no está a la venta.");
         if (evento.getFecha().isBefore(LocalDate.now(ZONA)))
             throw new ReglaNegocioException(HttpStatus.CONFLICT, "evento-finalizado", "Evento finalizado",
                 "El evento " + evento.getTitulo() + " ya se realizó el " + evento.getFecha() + "; no se pueden comprar entradas.");

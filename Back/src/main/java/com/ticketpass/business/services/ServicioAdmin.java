@@ -5,6 +5,7 @@ import com.ticketpass.data.entity.Usuario;
 import com.ticketpass.data.entity.Venta;
 import com.ticketpass.data.repository.EventoOutboxRepository;
 import com.ticketpass.data.repository.EventoRepository;
+import com.ticketpass.data.repository.FalloConsumoRepository;
 import com.ticketpass.data.repository.NotificacionRegistroRepository;
 import com.ticketpass.data.repository.UsuarioRepository;
 import com.ticketpass.data.repository.VentaRepository;
@@ -30,10 +31,11 @@ public class ServicioAdmin {
     private final EventoOutboxRepository outbox;
     private final NotificacionRegistroRepository notificaciones;
     private final MonitorBroker broker;
+    private final FalloConsumoRepository fallos;
 
     public ServicioAdmin(VentaRepository ventas, EventoRepository eventos, UsuarioRepository usuarios, EventoOutboxRepository outbox,
-                         NotificacionRegistroRepository notificaciones, MonitorBroker broker) {
-        this.ventas = ventas; this.eventos = eventos; this.usuarios = usuarios; this.outbox = outbox; this.notificaciones = notificaciones; this.broker = broker;
+                         NotificacionRegistroRepository notificaciones, MonitorBroker broker, FalloConsumoRepository fallos) {
+        this.ventas = ventas; this.eventos = eventos; this.usuarios = usuarios; this.outbox = outbox; this.notificaciones = notificaciones; this.broker = broker; this.fallos = fallos;
     }
 
     @Transactional(readOnly = true)
@@ -76,10 +78,29 @@ public class ServicioAdmin {
         var soap = notificaciones.findTop8ByOrderByIdDesc().stream()
             .map(n -> new NotificacionSoap(n.getCodigo(), n.getDestinatario(), n.getTipo(), n.getAsunto(), n.getFecha()))
             .toList();
-        return new Mensajeria(MessagingConfig.TOPICO_EVENTOS, broker.colas(), broker.dlq(),
+        var dlq = broker.dlq();
+        // El broker no sabe por que fallo cada mensaje: el motivo lo registro el consumidor, por outboxId y cola
+        var conMotivo = dlq.ultimos().stream().map(m -> new MensajeFallido(m.id(), m.tipo(), m.colaOriginal(), m.fecha(), m.contenido(), m.outboxId(), motivo(m))).toList();
+        return new Mensajeria(MessagingConfig.TOPICO_EVENTOS, broker.colas(), new Dlq(dlq.mensajes(), conMotivo),
             new Outbox(outbox.countByEstado(EventoOutbox.Estado.PENDIENTE), outbox.countByEstado(EventoOutbox.Estado.PUBLICADO), ultimosOutbox),
             soap);
     }
 
+    private String motivo(MensajeFallido m) {
+        if (m.outboxId() == null || m.colaOriginal() == null) return null;
+        return fallos.findTopByOutboxIdAndConsumidorOrderByIdDesc(m.outboxId(), m.colaOriginal()).map(f -> f.getError()).orElse(null);
+    }
+
     public Reintento reintentarDlq() { return new Reintento(broker.reintentarDlq()); }
+
+    /** Todos los eventos (tambien los dados de baja), los proximos primero, con sus entradas vendidas. */
+    @Transactional(readOnly = true)
+    public List<EventoAdmin> eventos() {
+        Map<Long, Integer> vendidas = ventas.findAll().stream()
+            .collect(Collectors.groupingBy(v -> v.getEvento().getId(), Collectors.summingInt(Venta::getCantidad)));
+        return eventos.findAll().stream()
+            .sorted(Comparator.comparing(com.ticketpass.data.entity.Evento::getFecha))
+            .map(e -> new EventoAdmin(com.ticketpass.dto.EventoResponse.from(e), e.isActivo(), vendidas.getOrDefault(e.getId(), 0)))
+            .toList();
+    }
 }

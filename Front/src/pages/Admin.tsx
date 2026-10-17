@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
+import GestionEventos from "../components/admin/GestionEventos";
 import { ApiError, obtenerMensajeria, obtenerResumenAdmin, reintentarDlq, type MensajeriaAdmin, type ResumenAdmin } from "../api";
 
-type Pestana = "resumen" | "mensajeria";
+type Pestana = "resumen" | "eventos" | "mensajeria";
 
 const token = () => localStorage.getItem("ticketpass_token");
 const pesos = (n: number) => `$${Number(n).toLocaleString("es-AR", { maximumFractionDigits: 0 })}`;
@@ -27,8 +28,8 @@ export default function Admin() {
         <p className={`${etiqueta} m-0 mb-3`}>Panel interno</p>
         <h1 className="font-display m-0" style={{ fontSize: "clamp(40px, 8vw, 120px)", lineHeight: 0.88, color: "var(--tp-display)" }}>Administración</h1>
 
-        <div role="tablist" aria-label="Secciones del panel" className="flex gap-2 mt-8 mb-10">
-          {([["resumen", "Resumen"], ["mensajeria", "Integración y mensajería"]] as const).map(([id, texto]) => (
+        <div role="tablist" aria-label="Secciones del panel" className="flex flex-wrap gap-2 mt-8 mb-10">
+          {([["resumen", "Resumen"], ["eventos", "Eventos"], ["mensajeria", "Integración y mensajería"]] as const).map(([id, texto]) => (
             <button
               key={id}
               type="button"
@@ -43,7 +44,9 @@ export default function Admin() {
           ))}
         </div>
 
-        {pestana === "resumen" ? <PanelResumen /> : <PanelMensajeria />}
+        {pestana === "resumen" && <PanelResumen />}
+        {pestana === "eventos" && <GestionEventos />}
+        {pestana === "mensajeria" && <PanelMensajeria />}
       </div>
     </main>
   );
@@ -207,8 +210,14 @@ function PanelMensajeria() {
         {aviso && <p className="m-0 mt-3 text-sm font-medium" aria-live="polite">{aviso}</p>}
         {datos.dlq.ultimos.length > 0 && (
           <Tabla
-            columnas={["Evento", "Cola original", "Fecha", "Contenido"]}
-            filas={datos.dlq.ultimos.map((m) => [m.tipo ?? "—", m.colaOriginal ?? "—", hora(m.fecha), <code key="c" className="text-xs break-all">{m.contenido ?? "—"}</code>])}
+            columnas={["Evento", "Cola", "Fecha", "Motivo del fallo", "Contenido"]}
+            filas={datos.dlq.ultimos.map((m) => [
+              m.tipo ?? "—",
+              m.colaOriginal ?? "—",
+              hora(m.fecha),
+              <span key="m" className="text-xs font-medium" style={{ color: "var(--tp-danger)" }}>{m.motivo ?? "Sin registro (falló antes de esta versión)"}</span>,
+              <code key="c" className="text-xs break-all">{m.contenido ?? "—"}</code>,
+            ])}
           />
         )}
       </section>

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import type { Event, Page } from "../types";
+import { urlImagen } from "../api";
 
 interface Props {
   eventos: Event[];
@@ -113,7 +114,7 @@ export default function CarruselEventos({ eventos, onNavigate }: Props) {
               </div>
             </div>
             <img
-              src={`https://images.unsplash.com/photo-${ev.imageId}?w=1200&h=900&fit=crop&auto=format`}
+              src={urlImagen(ev.imageId, 1200, 900)}
               alt={ev.title}
               loading={i === 0 ? "eager" : "lazy"}
               draggable={false}

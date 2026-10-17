@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { fetchAsientos, fetchEvent, type AsientoResponse, type Usuario } from "../api";
+import { fetchAsientos, fetchEvent, type AsientoResponse, type Usuario, urlImagen } from "../api";
 import { describirAsientos } from "../asientos";
 import MapaAsientosModal from "../components/MapaAsientosModal";
 import { ReportarResena, ValoracionResena } from "../components/AccionesResena";
@@ -203,7 +203,7 @@ export default function EventDetail({ eventId, onNavigate, onAddToCart, cartItem
       </div>
 
       <img
-        src={`https://images.unsplash.com/photo-${ev.imageId}?w=2000&h=800&fit=crop&auto=format`}
+        src={urlImagen(ev.imageId, 2000, 800)}
         alt={ev.title}
         className="w-full object-cover block"
         style={{ height: "clamp(260px, 34vw, 520px)", filter: finalizado ? "grayscale(0.6)" : undefined }}
