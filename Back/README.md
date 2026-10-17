@@ -50,7 +50,7 @@ El backend envia el codigo de validacion del registro, el mail de cada compra (c
 
 ## Administracion
 
-Cuenta administradora: copiar `Back/admin.properties.example` como `Back/admin.properties` (fuera de Git) y completar email y contrasena; al arrancar se crea la cuenta (o se promueve una existente). Al iniciar sesion con ella se abre el panel **Administracion**:
+Cuenta administradora: copiar `Back/admin.properties.example` como `Back/admin.properties` (fuera de Git) y completar email y contrasena; al arrancar se crea la cuenta (o se promueve una existente) y se le aplica la contrasena del archivo: para cambiarla, se edita ahi y se reinicia. Al iniciar sesion con ella se abre el panel **Administracion**:
 
 - **Resumen:** recaudacion del dia y del mes, usuarios y ocupacion de los proximos eventos (`GET /api/v1/admin/resumen`).
 - **Integracion y mensajeria** (en vivo, cada 3 s): outbox, las tres suscripciones del topico con mensajes en cola, recibidos y consumidos, la DLQ con sus mensajes y el boton para reintentarlos, y las ultimas notificaciones del servicio SOAP (`GET /api/v1/admin/mensajeria`, `POST /api/v1/admin/mensajeria/dlq/reintentar`). Reemplaza a la consola web, que el broker embebido no trae.

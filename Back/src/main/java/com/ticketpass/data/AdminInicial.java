@@ -12,7 +12,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Crea la cuenta administradora al arrancar, con los datos de app.admin.* (Back/admin.properties).
- * Si el email ya existe, la promueve a ADMIN sin tocarle la contrasena. Sin configuracion no hace nada.
+ * Si el email ya existe, la promueve a ADMIN y le pone la contrasena del archivo (el archivo manda: para
+ * cambiar la contrasena del admin se edita ahi y se reinicia). Sin configuracion no hace nada.
  */
 @Component
 public class AdminInicial implements CommandLineRunner {
@@ -40,6 +41,10 @@ public class AdminInicial implements CommandLineRunner {
             log.info("Sin cuenta administradora configurada (ver Back/admin.properties.example)");
             return;
         }
+        if (password.length() < 6) {
+            log.warn("La contrasena de app.admin.password debe tener al menos 6 caracteres; no se toca la cuenta administradora");
+            return;
+        }
         var existente = usuarios.findByEmail(email);
         if (existente.isPresent()) {
             var usuario = existente.get();
@@ -48,10 +53,10 @@ public class AdminInicial implements CommandLineRunner {
                 usuario.setEmailVerificado(true);
                 log.info("La cuenta {} ahora es administradora", email);
             }
-            return;
-        }
-        if (password.length() < 6) {
-            log.warn("La contrasena de app.admin.password debe tener al menos 6 caracteres; no se crea el administrador");
+            if (!passwordEncoder.matches(password, usuario.getPassword())) {
+                usuario.setPassword(passwordEncoder.encode(password));
+                log.info("Contrasena de la cuenta administradora {} actualizada desde admin.properties", email);
+            }
             return;
         }
         var admin = new Usuario(nombre, email, passwordEncoder.encode(password), Usuario.Rol.ADMIN);

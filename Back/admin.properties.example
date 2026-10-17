@@ -2,7 +2,8 @@
 # 1. Copia este archivo como admin.properties (en esta misma carpeta Back). Ese archivo no se sube a Git.
 # 2. Completa el email y la contrasena (minimo 6 caracteres) y reinicia el backend.
 #    Si el email no existe, se crea la cuenta como administradora y con el mail ya validado.
-#    Si ya existe (por ejemplo, tu cuenta), se la convierte en administradora sin cambiarle la contrasena.
+#    Si ya existe, se la convierte en administradora y se le pone esta contrasena.
+#    Para cambiar la contrasena del admin: se edita aca y se reinicia el backend.
 # Recomendado: una cuenta aparte, porque una cuenta administradora no compra entradas.
 app.admin.email=admin@ticketpass.com
 app.admin.password=cambiar-esta-contrasena
