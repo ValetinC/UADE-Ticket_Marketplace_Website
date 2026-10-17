@@ -42,6 +42,18 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
   return (texto ? JSON.parse(texto) : undefined) as T;
 }
 
+/**
+ * Mensaje para mostrar ante un error de la API. Un 404 en una ruta que el front conoce suele significar que el
+ * backend en ejecucion es una version anterior (el front se actualiza solo; el backend hay que reiniciarlo).
+ */
+export function mensajeDeError(e: unknown, generico: string) {
+  if (e instanceof ApiError) {
+    if (e.status === 404 && !e.tipo) return "El backend no tiene esta función todavía: reinicialo para que tome la versión nueva (Ctrl + C y mvn spring-boot:run).";
+    return e.message || generico;
+  }
+  return "No se pudo conectar con el servidor. Verificá que el backend esté encendido.";
+}
+
 export interface AuthResponse {
   token: string;
   usuarioId: number;

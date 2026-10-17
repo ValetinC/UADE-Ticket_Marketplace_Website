@@ -3,7 +3,7 @@ import { IconoEstrella, IconoVacio } from "../components/Iconos";
 import Estrellas from "../components/resenas/Estrellas";
 import FormularioResena from "../components/resenas/FormularioResena";
 import TarjetaResena from "../components/resenas/TarjetaResena";
-import { fetchEvents, listarResenas } from "../api";
+import { fetchEvents, listarResenas, mensajeDeError } from "../api";
 import type { Page, Review } from "../types";
 
 interface Props {
@@ -20,7 +20,7 @@ export default function Resenas({ onNavigate, soloLectura }: Props) {
   const [filtro, setFiltro] = useState<number | "todas">("todas");
 
   useEffect(() => {
-    listarResenas().then(setResenas).catch(() => { setResenas([]); setError("No se pudieron cargar las reseñas."); });
+    listarResenas().then(setResenas).catch((e) => { setResenas([]); setError(mensajeDeError(e, "No se pudieron cargar las reseñas.")); });
     fetchEvents().then((evs) => setEventos(evs.map((e) => ({ id: e.id, titulo: e.title })))).catch(() => setEventos([]));
   }, []);
 

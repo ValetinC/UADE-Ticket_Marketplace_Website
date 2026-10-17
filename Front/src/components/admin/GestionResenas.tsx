@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ApiError, borrarRespuestaResena, listarResenasAdmin, moderarResena, responderResena, type FiltroResenasAdmin } from "../../api";
+import { ApiError, mensajeDeError, borrarRespuestaResena, listarResenasAdmin, moderarResena, responderResena, type FiltroResenasAdmin } from "../../api";
 import type { Review } from "../../types";
 import { textoMotivo } from "../AccionesResena";
 import Estrellas from "../resenas/Estrellas";
@@ -19,7 +19,8 @@ export default function GestionResenas() {
 
   useEffect(() => {
     setResenas(null);
-    listarResenasAdmin(filtro).then(setResenas).catch((e) => setError(e instanceof ApiError ? e.message : "No se pudieron cargar las reseñas."));
+    setError("");
+    listarResenasAdmin(filtro).then(setResenas).catch((e) => { setResenas([]); setError(mensajeDeError(e, "No se pudieron cargar las reseñas.")); });
   }, [filtro]);
 
   // Tras un cambio, la reseña puede dejar de pertenecer al filtro (por ejemplo, ya respondida): se quita de la lista
@@ -40,8 +41,9 @@ export default function GestionResenas() {
           </button>
         ))}
       </div>
-      {error && <p role="alert" style={{ color: "var(--tp-danger)" }}>{error}</p>}
-      {resenas === null ? <p>Cargando…</p> : resenas.length === 0 ? (
+      {error ? (
+        <p role="alert" className="m-0 px-4 py-3 rounded-[10px] text-sm font-medium" style={{ border: "2px solid var(--tp-danger)", color: "var(--tp-danger)" }}>{error}</p>
+      ) : resenas === null ? <p>Cargando…</p> : resenas.length === 0 ? (
         <p style={{ color: "var(--tp-text-2)" }}>{filtro === "sin-respuesta" ? "Todas las reseñas tienen respuesta." : "No hay reseñas en este filtro."}</p>
       ) : (
         <ul className="list-none m-0 p-0 flex flex-col gap-3">

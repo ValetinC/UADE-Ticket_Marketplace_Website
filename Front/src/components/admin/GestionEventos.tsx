@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { ApiError, crearEvento, darDeBajaEvento, editarEvento, listarEventosAdmin, urlImagen, type EventoAdmin, type EventoForm } from "../../api";
+import { ApiError, mensajeDeError, crearEvento, darDeBajaEvento, editarEvento, listarEventosAdmin, urlImagen, type EventoAdmin, type EventoForm } from "../../api";
 import { NOMBRES_RECINTOS } from "../../recintos";
 import { eventoFinalizado } from "../../fechas";
 
@@ -41,7 +41,7 @@ export default function GestionEventos() {
   const [aviso, setAviso] = useState("");
 
   function cargar() {
-    listarEventosAdmin(token()).then(setEventos).catch((e) => setError(e instanceof ApiError ? e.message : "No se pudieron cargar los eventos."));
+    listarEventosAdmin(token()).then((evs) => { setEventos(evs); setError(""); }).catch((e) => setError(mensajeDeError(e, "No se pudieron cargar los eventos.")));
   }
   useEffect(cargar, []);
 
@@ -81,7 +81,7 @@ export default function GestionEventos() {
         })}
       </div>
       {aviso && <p className="m-0 mb-4 text-sm font-medium" aria-live="polite">{aviso}</p>}
-      {error && <p role="alert" style={{ color: "var(--tp-danger)" }}>{error}</p>}
+      {error && <p role="alert" className="m-0 mb-4 px-4 py-3 rounded-[10px] text-sm font-medium" style={{ border: "2px solid var(--tp-danger)", color: "var(--tp-danger)" }}>{error}</p>}
       {!eventos && !error && <p>Cargando…</p>}
 
       <ul className="list-none m-0 p-0 flex flex-col gap-2">
