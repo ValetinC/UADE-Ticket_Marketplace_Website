@@ -8,6 +8,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.ticketpass.data.entity.Evento;
 import com.ticketpass.data.repository.EventoRepository;
+import com.ticketpass.data.repository.ResenaRepository;
 import com.ticketpass.data.repository.VentaRepository;
 import com.ticketpass.dto.EventoResponse;
 import com.ticketpass.dto.AsientoResponse;
@@ -20,7 +21,8 @@ import org.springframework.stereotype.Service;
 public class ServicioEventos {
     private final EventoRepository eventos;
     private final VentaRepository ventas;
-    public ServicioEventos(EventoRepository eventos, VentaRepository ventas) { this.eventos = eventos; this.ventas = ventas; }
+    private final ResenaRepository resenas;
+    public ServicioEventos(EventoRepository eventos, VentaRepository ventas, ResenaRepository resenas) { this.eventos = eventos; this.ventas = ventas; this.resenas = resenas; }
     /** Cartelera publica: solo eventos activos. */
     public List<EventoResponse> listar(String categoria) { return (categoria == null || categoria.isBlank() ? eventos.findByActivoTrue() : eventos.findByCategoriaIgnoreCaseAndActivoTrue(categoria)).stream().map(EventoResponse::from).toList(); }
 
@@ -50,6 +52,25 @@ public class ServicioEventos {
     /** Baja logica: el evento deja de venderse; las entradas ya vendidas siguen siendo validas. */
     @Transactional
     public void darDeBaja(Long id) { buscarIncluyendoBajas(id).setActivo(false); }
+
+    /**
+     * Eliminacion definitiva: solo de un evento ya dado de baja y sin entradas vendidas (borrarlo dejaria a los
+     * compradores sin sus entradas). Se borran tambien sus reseñas.
+     */
+    @Transactional
+    public void eliminarDefinitivo(Long id) {
+        var evento = buscarIncluyendoBajas(id);
+        if (evento.isActivo())
+            throw new ReglaNegocioException(HttpStatus.CONFLICT, "evento-activo", "Evento activo",
+                "Primero dá de baja \"" + evento.getTitulo() + "\"; recién ahí se puede eliminar.");
+        int vendidas = ventas.findByEventoId(id).stream().mapToInt(com.ticketpass.data.entity.Venta::getCantidad).sum();
+        if (vendidas > 0)
+            throw new ReglaNegocioException(HttpStatus.CONFLICT, "evento-con-ventas", "Evento con entradas vendidas",
+                "\"" + evento.getTitulo() + "\" tiene " + vendidas + (vendidas == 1 ? " entrada vendida" : " entradas vendidas")
+                    + ": no se puede eliminar porque sus compradores perderían sus entradas. Queda dado de baja.");
+        resenas.deleteAll(resenas.findByEventoId(id));
+        eventos.delete(evento);
+    }
 
     private static ReglaNegocioException noEncontrado(Long id) {
         return new ReglaNegocioException(HttpStatus.NOT_FOUND, "evento-no-encontrado", "Evento no encontrado", "No existe el evento " + id + ".");

@@ -74,10 +74,14 @@ public class AdminController {
     @PatchMapping("/resenas/{id}")
     public ResenaResponse moderar(@PathVariable Long id, @RequestBody ModeracionRequest pedido) { return resenas.moderar(id, pedido); }
 
-    /** Baja logica: el evento deja de venderse y de listarse; las entradas vendidas siguen siendo validas. */
+    /**
+     * Sin parametros: baja logica (deja de venderse y de listarse; las entradas vendidas siguen siendo validas).
+     * Con ?definitivo=true: elimina un evento ya dado de baja y sin ventas (409 si no se cumple).
+     */
     @DeleteMapping("/eventos/{id}")
-    public ResponseEntity<Void> darDeBajaEvento(@PathVariable Long id) {
-        eventos.darDeBaja(id);
+    public ResponseEntity<Void> darDeBajaEvento(@PathVariable Long id, @RequestParam(defaultValue = "false") boolean definitivo) {
+        if (definitivo) eventos.eliminarDefinitivo(id);
+        else eventos.darDeBaja(id);
         return ResponseEntity.noContent().build();
     }
 }

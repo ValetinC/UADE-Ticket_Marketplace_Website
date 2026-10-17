@@ -2,7 +2,9 @@ package com.ticketpass.data;
 
 import com.ticketpass.data.entity.Evento;
 import com.ticketpass.data.entity.Resena;
+import com.ticketpass.data.entity.SemillaAplicada;
 import com.ticketpass.data.repository.ResenaRepository;
+import com.ticketpass.data.repository.SemillaAplicadaRepository;
 import com.ticketpass.data.repository.EventoRepository;
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -47,7 +49,7 @@ public class DataSeeder {
         });
     }
 
-    @Bean @Order(1) CommandLineRunner seed(EventoRepository eventos) {
+    @Bean @Order(1) CommandLineRunner seed(EventoRepository eventos, SemillaAplicadaRepository aplicadas) {
         return args -> {
             List<Evento> muestras = List.of(
                 evento("Noche de Rock Total", "Los Arcos + Banda Sombra", "Estadio Movistar Arena", "Buenos Aires", "2026-09-12", "21:00", "concert", "8500", 342, "Dos bandas icónicas en un escenario épico.", "1501386761578-eac5c94b800a", "4.7", 189),
@@ -65,19 +67,22 @@ public class DataSeeder {
                 evento("Ballet Contemporáneo: Cuerpos en Movimiento", "Compañía Nacional de Danza Contemporánea", "Teatro San Martín", "Buenos Aires", "2026-12-12", "20:30", "theater", "9000", 280, "Un espectáculo de danza contemporánea que combina música en vivo y escenografía digital.", "1547153760-18fc86324498", "4.5", 64),
                 evento("Noche de Jazz", "Quinteto de jazz + invitados", "Thelonious Bar", "Buenos Aires", "2026-10-30", "22:00", "concert", "6500", 60, "Standards clásicos y composiciones propias en el club de jazz más tradicional de Palermo.", "1415201364774-f6f0bb35f28f", "4.6", 73)
             );
-            // Cada muestra se identifica por su titulo original (semilla): si el admin la renombra o la da de baja,
-            // el seeder no la vuelve a crear. Las bases anteriores a la semilla se reconocen por el titulo.
-            eventos.saveAll(muestras.stream().map(muestra -> eventos.findBySemilla(muestra.getTitulo())
-                .or(() -> eventos.findByTitulo(muestra.getTitulo()).filter(e -> e.getSemilla() == null)
-                    .map(existente -> {
-                        existente.setAsientosNumerados(muestra.isAsientosNumerados());
-                        existente.setSemilla(muestra.getTitulo());
-                        return existente;
-                    }))
-                .orElseGet(() -> {
-                    muestra.setSemilla(muestra.getTitulo());
-                    return muestra;
-                })).toList());
+            // Cada muestra se carga una sola vez y queda anotada por su titulo original (semilla): si el admin la
+            // renombra, la da de baja o la elimina, el seeder no la vuelve a crear. Las bases anteriores a la
+            // semilla se reconocen por el titulo.
+            for (Evento muestra : muestras) {
+                String semilla = muestra.getTitulo();
+                if (aplicadas.existsById(semilla)) continue;
+                var existente = eventos.findBySemilla(semilla).or(() -> eventos.findByTitulo(semilla).filter(e -> e.getSemilla() == null));
+                if (existente.isPresent()) {
+                    existente.get().setSemilla(semilla);
+                    eventos.save(existente.get());
+                } else {
+                    muestra.setSemilla(semilla);
+                    eventos.save(muestra);
+                }
+                aplicadas.save(new SemillaAplicada(semilla));
+            }
         };
     }
 

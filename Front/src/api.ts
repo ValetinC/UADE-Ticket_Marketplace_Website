@@ -289,6 +289,11 @@ export function darDeBajaEvento(auth: string | null, id: number) {
   return request<void>(`/admin/eventos/${id}`, { method: "DELETE", headers: conToken(auth) });
 }
 
+/** Solo para eventos dados de baja y sin entradas vendidas. */
+export function eliminarEvento(auth: string | null, id: number) {
+  return request<void>(`/admin/eventos/${id}?definitivo=true`, { method: "DELETE", headers: conToken(auth) });
+}
+
 // ---------- Reseñas ----------
 
 const tokenActual = () => localStorage.getItem("ticketpass_token");

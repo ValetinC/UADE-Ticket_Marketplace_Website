@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { ApiError, mensajeDeError, crearEvento, darDeBajaEvento, editarEvento, listarEventosAdmin, urlImagen, type EventoAdmin, type EventoForm } from "../../api";
+import { ApiError, mensajeDeError, crearEvento, darDeBajaEvento, eliminarEvento, editarEvento, listarEventosAdmin, urlImagen, type EventoAdmin, type EventoForm } from "../../api";
 import { NOMBRES_RECINTOS } from "../../recintos";
 import { eventoFinalizado } from "../../fechas";
 
@@ -57,6 +57,17 @@ export default function GestionEventos() {
     }
   }
 
+  async function eliminar(e: EventoAdmin) {
+    if (!window.confirm(`¿Eliminar "${e.evento.titulo}" para siempre? Se borran también sus reseñas y no se puede deshacer.`)) return;
+    try {
+      await eliminarEvento(token(), e.evento.id);
+      setAviso(`"${e.evento.titulo}" se eliminó.`);
+      cargar();
+    } catch (err) {
+      setAviso(mensajeDeError(err, "No se pudo eliminar el evento."));
+    }
+  }
+
   const visibles = (eventos ?? []).filter((e) => filtro === "todos" || estadoDe(e) === filtro);
 
   return (
@@ -104,7 +115,19 @@ export default function GestionEventos() {
                 {e.activo ? (
                   <button type="button" onClick={() => cambiarActivo(e, false)} className="text-sm font-semibold bg-transparent border-0 cursor-pointer hover:underline p-0" style={{ color: "var(--tp-danger)" }}>Dar de baja</button>
                 ) : (
-                  <button type="button" onClick={() => cambiarActivo(e, true)} className="text-sm font-semibold bg-transparent border-0 cursor-pointer hover:underline p-0" style={{ color: "var(--tp-text)" }}>Reactivar</button>
+                  <>
+                    <button type="button" onClick={() => cambiarActivo(e, true)} className="text-sm font-semibold bg-transparent border-0 cursor-pointer hover:underline p-0" style={{ color: "var(--tp-text)" }}>Reactivar</button>
+                    <button
+                      type="button"
+                      onClick={() => eliminar(e)}
+                      disabled={e.vendidas > 0}
+                      title={e.vendidas > 0 ? "Tiene entradas vendidas: no se puede eliminar, queda dado de baja" : "Eliminar para siempre"}
+                      className="text-sm font-semibold bg-transparent border-0 cursor-pointer hover:underline p-0 disabled:cursor-not-allowed disabled:no-underline disabled:opacity-50"
+                      style={{ color: "var(--tp-danger)" }}
+                    >
+                      Eliminar
+                    </button>
+                  </>
                 )}
               </div>
             </li>

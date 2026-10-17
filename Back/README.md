@@ -57,7 +57,7 @@ Se guardan en la base (`resenas`, `valoraciones_resena`). Leerlas es publico: `G
 Cuenta administradora: copiar `Back/admin.properties.example` como `Back/admin.properties` (fuera de Git) y completar email y contrasena; al arrancar se crea la cuenta (o se promueve una existente) y se le aplica la contrasena del archivo: para cambiarla, se edita ahi y se reinicia. Al iniciar sesion con ella, la barra superior lleva a las secciones del panel:
 
 - **Resumen:** recaudacion del dia y del mes, usuarios, resenas sin responder y ocupacion de los proximos eventos (`GET /api/v1/admin/resumen`).
-- **Eventos:** alta (`POST /api/v1/admin/eventos` -> 201 + Location), edicion (`PUT`), baja logica (`DELETE` -> 204: deja de venderse, las entradas vendidas siguen validas) y reactivacion.
+- **Eventos:** alta (`POST /api/v1/admin/eventos` -> 201 + Location), edicion (`PUT`), baja logica (`DELETE` -> 204: deja de venderse, las entradas vendidas siguen validas), reactivacion y eliminacion definitiva de un evento dado de baja (`DELETE ...?definitivo=true`; 409 si tiene entradas vendidas, para no dejar a nadie sin su entrada).
 - **Resenas:** responder en nombre de TicketPass (`PUT /api/v1/admin/resenas/{id}/respuesta`), ocultar o volver a mostrar y descartar reportes (`PATCH /api/v1/admin/resenas/{id}`).
 - **Mensajeria** (en vivo, cada 3 s): outbox, las tres suscripciones del topico, la DLQ con el motivo de cada fallo y el boton para reintentarlos, y las notificaciones del servicio SOAP. Reemplaza a la consola web, que el broker embebido no trae.
 - **Ver como usuario:** el sitio publico tal como lo ve un cliente, en solo lectura (sin comprar ni escribir resenas).
