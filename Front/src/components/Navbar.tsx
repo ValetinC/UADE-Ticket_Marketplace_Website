@@ -14,22 +14,31 @@ interface Props {
   inicial: string;
   tema: Tema;
   onCambiarTema: () => void;
+  esAdmin?: boolean;
 }
 
 const CIRCULO = { width: 50, height: 50, borderRadius: 9999, background: "var(--tp-accent)", color: "var(--tp-on-accent)" } as const;
 
-export default function Navbar({ currentPage, onNavigate, cartCount, notifications, onMarkNotificationsRead, inicial, tema, onCambiarTema }: Props) {
+export default function Navbar({ currentPage, onNavigate, cartCount, notifications, onMarkNotificationsRead, inicial, tema, onCambiarTema, esAdmin = false }: Props) {
   const [showNotifications, setShowNotifications] = useState(false);
   const [showMenu, setShowMenu] = useState(false);
   const unread = notifications.filter((n) => !n.leida).length;
 
-  const navItems: { label: string; page: Page }[] = [
-    { label: "Inicio", page: "home" },
-    { label: "Eventos", page: "events" },
-    { label: "Mis Tickets", page: "mis-tickets" },
-    { label: "Reseñas", page: "resenas" },
-    { label: "Devoluciones", page: "devoluciones" },
-  ];
+  // Una cuenta administradora no compra: en lugar de Mis Tickets y Devoluciones ve el panel
+  const navItems: { label: string; page: Page }[] = esAdmin
+    ? [
+        { label: "Administración", page: "admin" },
+        { label: "Inicio", page: "home" },
+        { label: "Eventos", page: "events" },
+        { label: "Reseñas", page: "resenas" },
+      ]
+    : [
+        { label: "Inicio", page: "home" },
+        { label: "Eventos", page: "events" },
+        { label: "Mis Tickets", page: "mis-tickets" },
+        { label: "Reseñas", page: "resenas" },
+        { label: "Devoluciones", page: "devoluciones" },
+      ];
 
   return (
     <header className="fixed top-0 left-0 right-0 z-50" style={{ background: "var(--tp-bg)", borderBottom: "2px solid var(--tp-surface)" }}>
@@ -105,7 +114,7 @@ export default function Navbar({ currentPage, onNavigate, cartCount, notificatio
           </div>
 
           {/* Carrito */}
-          <button
+          {!esAdmin && <button
             type="button"
             aria-label={cartCount > 0 ? `Carrito, ${cartCount} entradas` : "Carrito"}
             onClick={() => { onNavigate("cart"); setShowNotifications(false); }}
@@ -120,7 +129,7 @@ export default function Navbar({ currentPage, onNavigate, cartCount, notificatio
                 {cartCount}
               </span>
             )}
-          </button>
+          </button>}
 
           {/* Perfil: segundo circulo rosa */}
           <button

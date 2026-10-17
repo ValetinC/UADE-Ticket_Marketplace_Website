@@ -13,6 +13,7 @@ import Resenas from "./pages/Resenas";
 import Devoluciones from "./pages/Devoluciones";
 import Perfil from "./pages/Perfil";
 import Auth from "./pages/Auth";
+import Admin from "./pages/Admin";
 import * as api from "./api";
 
 
@@ -58,7 +59,7 @@ export default function App() {
     localStorage.setItem("ticketpass_token", session.token);
     await cargarUsuario(session);
     setIsAuthenticated(true);
-    setPage(destinoAlEntrar);
+    setPage(session.rol === "ADMIN" ? "admin" : destinoAlEntrar);
     setDestinoAlEntrar("home");
   }
 
@@ -72,7 +73,7 @@ export default function App() {
     localStorage.setItem("ticketpass_token", session.token);
     await cargarUsuario(session);
     setIsAuthenticated(true);
-    setPage(destinoAlEntrar);
+    setPage(session.rol === "ADMIN" ? "admin" : destinoAlEntrar);
     setDestinoAlEntrar("home");
   }
 
@@ -234,6 +235,7 @@ export default function App() {
             inicial={(usuario?.nombre ?? "U").charAt(0).toUpperCase()}
             tema={tema}
             onCambiarTema={cambiarTema}
+            esAdmin={usuario?.rol === "ADMIN"}
             onMarkNotificationsRead={
               markNotificationsRead
             }
@@ -305,6 +307,8 @@ export default function App() {
             />
           )}
 
+
+          {page === "admin" && usuario?.rol === "ADMIN" && <Admin />}
 
           {page === "perfil" && (
             <Perfil

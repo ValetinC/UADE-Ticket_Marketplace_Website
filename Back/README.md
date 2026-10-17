@@ -47,3 +47,13 @@ El backend envia el codigo de validacion del registro, el mail de cada compra (c
 
 - **Por defecto (Mailpit):** los mails no salen a internet; se ven en `http://localhost:8025`. Levantarlo con `docker compose up -d mailpit` desde la raiz del repo.
 - **Envio real con Gmail:** copiar `Back/correo.properties.example` como `Back/correo.properties` y completar la cuenta y su contrasena de aplicacion. Ese archivo esta en `.gitignore`: cada uno usa el suyo y las credenciales nunca se suben. Para volver a Mailpit, borrarlo o renombrarlo.
+
+## Administracion
+
+Cuenta administradora: copiar `Back/admin.properties.example` como `Back/admin.properties` (fuera de Git) y completar email y contrasena; al arrancar se crea la cuenta (o se promueve una existente). Al iniciar sesion con ella se abre el panel **Administracion**:
+
+- **Resumen:** recaudacion del dia y del mes, usuarios y ocupacion de los proximos eventos (`GET /api/v1/admin/resumen`).
+- **Integracion y mensajeria** (en vivo, cada 3 s): outbox, las tres suscripciones del topico con mensajes en cola, recibidos y consumidos, la DLQ con sus mensajes y el boton para reintentarlos, y las ultimas notificaciones del servicio SOAP (`GET /api/v1/admin/mensajeria`, `POST /api/v1/admin/mensajeria/dlq/reintentar`). Reemplaza a la consola web, que el broker embebido no trae.
+
+Todo `/api/v1/admin/**` exige el rol ADMIN (`SecurityConfig` + `@PreAuthorize`). Una cuenta administradora no compra entradas.
+

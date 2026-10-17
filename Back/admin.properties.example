@@ -1,0 +1,9 @@
+# Cuenta administradora de TicketPass.
+# 1. Copia este archivo como admin.properties (en esta misma carpeta Back). Ese archivo no se sube a Git.
+# 2. Completa el email y la contrasena (minimo 6 caracteres) y reinicia el backend.
+#    Si el email no existe, se crea la cuenta como administradora y con el mail ya validado.
+#    Si ya existe (por ejemplo, tu cuenta), se la convierte en administradora sin cambiarle la contrasena.
+# Recomendado: una cuenta aparte, porque una cuenta administradora no compra entradas.
+app.admin.email=admin@ticketpass.com
+app.admin.password=cambiar-esta-contrasena
+app.admin.nombre=Administracion

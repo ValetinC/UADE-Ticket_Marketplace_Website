@@ -193,3 +193,42 @@ export async function fetchEvents(): Promise<Event[]> {
 export async function fetchEvent(id: string): Promise<Event> {
   return mapEvent(await request<ApiEvent>(`/eventos/${id}`));
 }
+
+// ---------- Administracion (requiere rol ADMIN) ----------
+
+export interface PeriodoAdmin { compras: number; entradas: number; recaudacion: number }
+export interface OcupacionEvento { id: number; titulo: string; fecha: string; venue: string; vendidas: number; capacidad: number; stock: number }
+export interface ResumenAdmin {
+  hoy: PeriodoAdmin;
+  mes: PeriodoAdmin;
+  usuarios: number;
+  usuariosVerificados: number;
+  suscriptos: number;
+  proximosEventos: OcupacionEvento[];
+}
+
+export interface ColaBroker { nombre: string; descripcion: string; pendientes: number; recibidos: number; consumidos: number; consumidores: number }
+export interface MensajeFallido { id: number; tipo: string | null; colaOriginal: string | null; fecha: string; contenido: string | null }
+export interface EventoOutboxResumen { id: number; tipo: string; estado: string; intentos: number; creado: string; publicado: string | null; ultimoError: string | null }
+export interface NotificacionSoap { codigo: string; destinatario: string; tipo: string; asunto: string | null; fecha: string }
+export interface MensajeriaAdmin {
+  topico: string;
+  colas: ColaBroker[];
+  dlq: { mensajes: number; ultimos: MensajeFallido[] };
+  outbox: { pendientes: number; publicados: number; ultimos: EventoOutboxResumen[] };
+  notificacionesSoap: NotificacionSoap[];
+}
+
+const conToken = (auth: string | null) => ({ Authorization: `Bearer ${auth}` });
+
+export function obtenerResumenAdmin(auth: string | null) {
+  return request<ResumenAdmin>("/admin/resumen", { method: "GET", headers: conToken(auth) });
+}
+
+export function obtenerMensajeria(auth: string | null) {
+  return request<MensajeriaAdmin>("/admin/mensajeria", { method: "GET", headers: conToken(auth) });
+}
+
+export function reintentarDlq(auth: string | null) {
+  return request<{ reintentados: number }>("/admin/mensajeria/dlq/reintentar", { method: "POST", headers: conToken(auth) });
+}

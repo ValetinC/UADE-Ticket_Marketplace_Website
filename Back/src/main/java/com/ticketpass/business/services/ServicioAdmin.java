@@ -1,0 +1,85 @@
+package com.ticketpass.business.services;
+
+import com.ticketpass.data.entity.EventoOutbox;
+import com.ticketpass.data.entity.Usuario;
+import com.ticketpass.data.entity.Venta;
+import com.ticketpass.data.repository.EventoOutboxRepository;
+import com.ticketpass.data.repository.EventoRepository;
+import com.ticketpass.data.repository.NotificacionRegistroRepository;
+import com.ticketpass.data.repository.UsuarioRepository;
+import com.ticketpass.data.repository.VentaRepository;
+import com.ticketpass.dto.AdminDtos.*;
+import com.ticketpass.messaging.MessagingConfig;
+import com.ticketpass.messaging.MonitorBroker;
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Map;
+import java.util.function.Predicate;
+import java.util.stream.Collectors;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+/** Datos del panel de administracion: resumen de ventas y estado de la integracion asincronica. */
+@Service
+public class ServicioAdmin {
+    private final VentaRepository ventas;
+    private final EventoRepository eventos;
+    private final UsuarioRepository usuarios;
+    private final EventoOutboxRepository outbox;
+    private final NotificacionRegistroRepository notificaciones;
+    private final MonitorBroker broker;
+
+    public ServicioAdmin(VentaRepository ventas, EventoRepository eventos, UsuarioRepository usuarios, EventoOutboxRepository outbox,
+                         NotificacionRegistroRepository notificaciones, MonitorBroker broker) {
+        this.ventas = ventas; this.eventos = eventos; this.usuarios = usuarios; this.outbox = outbox; this.notificaciones = notificaciones; this.broker = broker;
+    }
+
+    @Transactional(readOnly = true)
+    public Resumen resumen() {
+        var hoy = LocalDate.now(ServicioVentas.ZONA);
+        var todas = ventas.findAll();
+        var periodoHoy = periodo(todas, v -> v.getFecha().toLocalDate().equals(hoy));
+        var periodoMes = periodo(todas, v -> v.getFecha().getYear() == hoy.getYear() && v.getFecha().getMonth() == hoy.getMonth());
+
+        Map<Long, Integer> vendidasPorEvento = todas.stream()
+            .collect(Collectors.groupingBy(v -> v.getEvento().getId(), Collectors.summingInt(Venta::getCantidad)));
+        var proximos = eventos.findAll().stream()
+            .filter(e -> !e.getFecha().isBefore(hoy))
+            .sorted(Comparator.comparing(com.ticketpass.data.entity.Evento::getFecha))
+            .limit(6)
+            .map(e -> {
+                int vendidas = vendidasPorEvento.getOrDefault(e.getId(), 0);
+                return new OcupacionEvento(e.getId(), e.getTitulo(), e.getFecha(), e.getVenue(), vendidas, vendidas + e.getStock(), e.getStock());
+            })
+            .toList();
+
+        var todos = usuarios.findAll();
+        long verificados = todos.stream().filter(Usuario::isEmailVerificado).count();
+        long suscriptos = todos.stream().filter(u -> u.isSuscritoNoticias() || u.isSuscritoPromociones() || u.isSuscritoSorteos()).count();
+        return new Resumen(periodoHoy, periodoMes, todos.size(), verificados, suscriptos, proximos);
+    }
+
+    private static Periodo periodo(List<Venta> todas, Predicate<Venta> filtro) {
+        var elegidas = todas.stream().filter(filtro).toList();
+        return new Periodo(elegidas.size(),
+            elegidas.stream().mapToLong(Venta::getCantidad).sum(),
+            elegidas.stream().map(Venta::getTotal).reduce(BigDecimal.ZERO, BigDecimal::add));
+    }
+
+    @Transactional(readOnly = true)
+    public Mensajeria mensajeria() {
+        var ultimosOutbox = outbox.findTop8ByOrderByIdDesc().stream()
+            .map(e -> new EventoOutboxResumen(e.getId(), e.getTipo(), e.getEstado().name(), e.getIntentos(), e.getCreado(), e.getPublicado(), e.getUltimoError()))
+            .toList();
+        var soap = notificaciones.findTop8ByOrderByIdDesc().stream()
+            .map(n -> new NotificacionSoap(n.getCodigo(), n.getDestinatario(), n.getTipo(), n.getAsunto(), n.getFecha()))
+            .toList();
+        return new Mensajeria(MessagingConfig.TOPICO_EVENTOS, broker.colas(), broker.dlq(),
+            new Outbox(outbox.countByEstado(EventoOutbox.Estado.PENDIENTE), outbox.countByEstado(EventoOutbox.Estado.PUBLICADO), ultimosOutbox),
+            soap);
+    }
+
+    public Reintento reintentarDlq() { return new Reintento(broker.reintentarDlq()); }
+}
