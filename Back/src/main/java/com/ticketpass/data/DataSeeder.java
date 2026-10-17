@@ -1,6 +1,8 @@
 package com.ticketpass.data;
 
 import com.ticketpass.data.entity.Evento;
+import com.ticketpass.data.entity.Resena;
+import com.ticketpass.data.repository.ResenaRepository;
 import com.ticketpass.data.repository.EventoRepository;
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -9,6 +11,7 @@ import java.util.Set;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.annotation.Order;
 
 @Configuration
 public class DataSeeder {
@@ -22,7 +25,29 @@ public class DataSeeder {
         "Ballet Contemporáneo: Cuerpos en Movimiento"
     );
 
-    @Bean CommandLineRunner seed(EventoRepository eventos) {
+    // Despues de los eventos: las reseñas de ejemplo los necesitan
+    @Bean @Order(2) CommandLineRunner seedResenas(EventoRepository eventos, ResenaRepository resenas) {
+        return args -> {
+            if (resenas.count() > 0) return;
+            resenaEjemplo(eventos, resenas, "Noche de Rock Total", "Martina López", 5, "Experiencia increíble de principio a fin. El sonido estuvo perfecto y la producción visual fue impecable. Definitivamente volvería.", "2026-09-13", 34);
+            resenaEjemplo(eventos, resenas, "Noche de Rock Total", "Tomás Ríos", 4, "Muy buen show aunque el acceso fue un poco caótico. Las bandas estuvieron al nivel de siempre.", "2026-09-13", 12);
+            resenaEjemplo(eventos, resenas, "Noche de Rock Total", "Valentina Cruz", 4, "Sonido un poco bajo para el estadio en los primeros temas, pero después mejoró mucho. La energía del público fue increíble.", "2026-09-14", 8);
+            resenaEjemplo(eventos, resenas, "Boca vs River - Superclásico", "Lucas Fernández", 5, "Un ambiente que no se vive en ningún otro lado. La entrada con QR fue rapidísima.", "2026-10-06", 21);
+            resenaEjemplo(eventos, resenas, "Stand-Up: Comedia sin Filtros", "Camila Gómez", 3, "Algunos números muy buenos y otros flojos. La sala, impecable.", "2026-09-29", 5);
+            resenaEjemplo(eventos, resenas, "Techno Dimensions", "Nicolás Paz", 4, "Gran line-up y muy buen sonido. Faltaba ventilación a la madrugada.", "2026-09-21", 9);
+        };
+    }
+
+    private static void resenaEjemplo(EventoRepository eventos, ResenaRepository resenas, String evento, String autor, int rating, String comentario, String fecha, int utiles) {
+        eventos.findBySemilla(evento).or(() -> eventos.findByTitulo(evento)).ifPresent(e -> {
+            var r = new Resena(e, null, autor, rating, comentario);
+            r.setFecha(LocalDate.parse(fecha));
+            r.setUtilesIniciales(utiles);
+            resenas.save(r);
+        });
+    }
+
+    @Bean @Order(1) CommandLineRunner seed(EventoRepository eventos) {
         return args -> {
             List<Evento> muestras = List.of(
                 evento("Noche de Rock Total", "Los Arcos + Banda Sombra", "Estadio Movistar Arena", "Buenos Aires", "2026-09-12", "21:00", "concert", "8500", 342, "Dos bandas icónicas en un escenario épico.", "1501386761578-eac5c94b800a", "4.7", 189),

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
-import type { Page, Review, Devolucion, CartItem, Notification, Ticket } from "./types";
-import { INITIAL_REVIEWS, INITIAL_DEVOLUCIONES, MY_TICKETS, NOTIFICATIONS } from "./data";
+import type { Page, Devolucion, CartItem, Notification, SeccionAdmin, Ticket } from "./types";
+import BarraVistaPrevia from "./components/admin/BarraVistaPrevia";
+import { INITIAL_DEVOLUCIONES, MY_TICKETS, NOTIFICATIONS } from "./data";
 import Navbar from "./components/Navbar";
 import IntroTicket from "./components/IntroTicket";
 import { aplicarTema, temaInicial, type Tema } from "./tema";
@@ -17,7 +18,6 @@ import Admin from "./pages/Admin";
 import * as api from "./api";
 
 
-let reviewCounter = 10;
 let devCounter = 10;
 
 /** Pagina a la que se va despues de iniciar sesion: el mail de compra enlaza con ?ver=mis-tickets.
@@ -31,6 +31,9 @@ const PAGINA_AL_ENTRAR: Page = (() => {
 export default function App() {
   const [isAuthenticated, setIsAuthenticated] = useState<boolean>(false);
   const [destinoAlEntrar, setDestinoAlEntrar] = useState<Page>(PAGINA_AL_ENTRAR);
+  // Administracion: seccion del panel y "ver como usuario" (el sitio publico en solo lectura)
+  const [seccionAdmin, setSeccionAdmin] = useState<SeccionAdmin>("resumen");
+  const [vistaUsuario, setVistaUsuario] = useState(false);
   const [tema, setTema] = useState<Tema>(temaInicial);
   useEffect(() => aplicarTema(tema), [tema]);
   const cambiarTema = () => setTema((t) => (t === "oscuro" ? "claro" : "oscuro"));
@@ -38,7 +41,6 @@ export default function App() {
   const [page, setPage] = useState<Page>("home");
   const [selectedEventId, setSelectedEventId] = useState<string>("");
   const [cart, setCart] = useState<CartItem[]>([]);
-  const [reviews, setReviews] = useState<Review[]>(INITIAL_REVIEWS);
   const [devoluciones, setDevoluciones] = useState<Devolucion[]>(INITIAL_DEVOLUCIONES);
   const [notifications, setNotifications] = useState<Notification[]>(NOTIFICATIONS);
   // null mientras se cargan las compras del usuario desde el backend
@@ -95,11 +97,11 @@ export default function App() {
     if (!usuario) return;
     const actualizado = await api.actualizarNombre(localStorage.getItem("ticketpass_token"), nombre);
     setUsuario(actualizado);
-    // Las resenas ya escritas por el usuario pasan a mostrar el nombre nuevo
-    setReviews((prev) => prev.map((r) => r.usuarioId === String(actualizado.id) ? { ...r, usuarioNombre: actualizado.nombre } : r));
   }
 
   function handleLogout() {
+    setVistaUsuario(false);
+    setSeccionAdmin("resumen");
     localStorage.removeItem("ticketpass_token");
     setUsuario(null);
     setIsAuthenticated(false);
@@ -131,35 +133,6 @@ export default function App() {
 
   function removeFromCart(eventId: string, section?: string) {
     setCart((prev) => prev.filter((i) => !(i.eventId === eventId && (section === undefined || i.section === section))));
-  }
-
-  // Reseñas
-  function crearResena(r: Omit<Review, "id" | "fecha" | "likes" | "reportada" | "valoraciones">) {
-    const newR: Review = { ...r, id: `r${++reviewCounter}`, fecha: new Date().toISOString().split("T")[0], likes: 0, reportada: false, valoraciones: [] };
-    setReviews((prev) => [newR, ...prev]);
-  }
-
-  function editarResena(resenaId: string, usuarioId: string, comentario: string, rating: number) {
-    setReviews((prev) => prev.map((r) => r.id === resenaId && r.usuarioId === usuarioId ? { ...r, comentario, rating } : r));
-  }
-
-  function eliminarResena(resenaId: string, usuarioId: string) {
-    setReviews((prev) => prev.filter((r) => !(r.id === resenaId && r.usuarioId === usuarioId)));
-  }
-
-  function reportarResena(resenaId: string, _motivo: string) {
-    setReviews((prev) => prev.map((r) => r.id === resenaId ? { ...r, reportada: true } : r));
-  }
-
-  function valorarResena(usuarioId: string, resenaId: string, valor: "util" | "no-util") {
-    setReviews((prev) => prev.map((r) => {
-      if (r.id !== resenaId) return r;
-      const exists = r.valoraciones.find((v) => v.usuarioId === usuarioId);
-      // Tocar de nuevo el mismo voto lo quita; tocar el otro lo cambia
-      if (exists?.valor === valor) return { ...r, valoraciones: r.valoraciones.filter((v) => v.usuarioId !== usuarioId) };
-      if (exists) return { ...r, valoraciones: r.valoraciones.map((v) => v.usuarioId === usuarioId ? { ...v, valor } : v) };
-      return { ...r, valoraciones: [...r.valoraciones, { usuarioId, valor }] };
-    }));
   }
 
   // Devoluciones
@@ -235,7 +208,10 @@ export default function App() {
             inicial={(usuario?.nombre ?? "U").charAt(0).toUpperCase()}
             tema={tema}
             onCambiarTema={cambiarTema}
-            esAdmin={usuario?.rol === "ADMIN"}
+            modo={usuario?.rol !== "ADMIN" ? "cliente" : vistaUsuario ? "vista-previa" : "admin"}
+            seccionAdmin={seccionAdmin}
+            onSeccionAdmin={(s) => { setSeccionAdmin(s); navigate("admin"); }}
+            onVerComoUsuario={() => { setVistaUsuario(true); navigate("home"); }}
             onMarkNotificationsRead={
               markNotificationsRead
             }
@@ -258,11 +234,8 @@ export default function App() {
               onNavigate={navigate}
               onAddToCart={addToCart}
               cartItems={cart}
-              reviews={reviews}
-              onAddReview={crearResena}
-              onValorateReview={valorarResena}
-              onReportReview={reportarResena}
               usuario={usuario}
+              soloLectura={usuario?.rol === "ADMIN"}
             />
           )}
 
@@ -285,16 +258,7 @@ export default function App() {
           )}
 
           {page === "resenas" && (
-            <Resenas
-              usuario={usuario}
-              reviews={reviews}
-              onNavigate={navigate}
-              onAddReview={crearResena}
-              onEditReview={editarResena}
-              onDeleteReview={eliminarResena}
-              onReportReview={reportarResena}
-              onValorateReview={valorarResena}
-            />
+            <Resenas onNavigate={navigate} soloLectura={usuario?.rol === "ADMIN"} />
           )}
 
           {page === "devoluciones" && (
@@ -308,7 +272,11 @@ export default function App() {
           )}
 
 
-          {page === "admin" && usuario?.rol === "ADMIN" && <Admin />}
+          {page === "admin" && usuario?.rol === "ADMIN" && <Admin seccion={seccionAdmin} />}
+
+          {usuario?.rol === "ADMIN" && vistaUsuario && (
+            <BarraVistaPrevia onVolver={() => { setVistaUsuario(false); navigate("admin"); }} />
+          )}
 
           {page === "perfil" && (
             <Perfil

@@ -1,4 +1,4 @@
-import type { Event, Ticket } from "./types";
+import type { Event, Review, Ticket } from "./types";
 import { eventoFinalizado } from "./fechas";
 
 const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:8080/api/v1";
@@ -211,6 +211,8 @@ export interface ResumenAdmin {
   usuarios: number;
   usuariosVerificados: number;
   suscriptos: number;
+  resenasSinResponder: number;
+  resenasReportadas: number;
   proximosEventos: OcupacionEvento[];
 }
 
@@ -274,3 +276,52 @@ export function editarEvento(auth: string | null, id: number, datos: EventoForm)
 export function darDeBajaEvento(auth: string | null, id: number) {
   return request<void>(`/admin/eventos/${id}`, { method: "DELETE", headers: conToken(auth) });
 }
+
+// ---------- Reseñas ----------
+
+const tokenActual = () => localStorage.getItem("ticketpass_token");
+/** Con sesion, el backend marca cuales son mias y como las vote. */
+const conSesion = (): Record<string, string> => (tokenActual() ? { Authorization: `Bearer ${tokenActual()}` } : {});
+
+export function listarResenas(eventoId?: string | number) {
+  return request<Review[]>(eventoId === undefined ? "/resenas" : `/eventos/${eventoId}/resenas`, { method: "GET", headers: conSesion() });
+}
+
+export function crearResena(eventoId: string | number, rating: number, comentario: string) {
+  return request<Review>(`/eventos/${eventoId}/resenas`, { method: "POST", headers: conSesion(), body: JSON.stringify({ rating, comentario }) });
+}
+
+export function editarResena(id: number, rating: number, comentario: string) {
+  return request<Review>(`/resenas/${id}`, { method: "PUT", headers: conSesion(), body: JSON.stringify({ rating, comentario }) });
+}
+
+export function eliminarResena(id: number) {
+  return request<void>(`/resenas/${id}`, { method: "DELETE", headers: conSesion() });
+}
+
+export function reportarResena(id: number, motivo: string) {
+  return request<void>(`/resenas/${id}/reportes`, { method: "POST", headers: conSesion(), body: JSON.stringify({ motivo }) });
+}
+
+export function valorarResena(id: number, valor: "util" | "no-util" | null) {
+  return request<Review>(`/resenas/${id}/valoracion`, { method: "PUT", headers: conSesion(), body: JSON.stringify({ valor }) });
+}
+
+export type FiltroResenasAdmin = "todas" | "sin-respuesta" | "reportadas" | "ocultas";
+
+export function listarResenasAdmin(filtro: FiltroResenasAdmin) {
+  return request<Review[]>(`/admin/resenas?filtro=${filtro}`, { method: "GET", headers: conSesion() });
+}
+
+export function responderResena(id: number, texto: string) {
+  return request<Review>(`/admin/resenas/${id}/respuesta`, { method: "PUT", headers: conSesion(), body: JSON.stringify({ texto }) });
+}
+
+export function borrarRespuestaResena(id: number) {
+  return request<Review>(`/admin/resenas/${id}/respuesta`, { method: "DELETE", headers: conSesion() });
+}
+
+export function moderarResena(id: number, cambios: { oculta?: boolean; descartarReporte?: boolean }) {
+  return request<Review>(`/admin/resenas/${id}`, { method: "PATCH", headers: conSesion(), body: JSON.stringify(cambios) });
+}
+

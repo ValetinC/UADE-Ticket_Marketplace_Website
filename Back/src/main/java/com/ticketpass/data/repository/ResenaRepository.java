@@ -1,0 +1,13 @@
+package com.ticketpass.data.repository;
+
+import com.ticketpass.data.entity.Resena;
+import java.util.List;
+import org.springframework.data.jpa.repository.JpaRepository;
+
+public interface ResenaRepository extends JpaRepository<Resena, Long> {
+    List<Resena> findByOcultaFalseOrderByFechaDescIdDesc();
+    List<Resena> findByEventoIdAndOcultaFalseOrderByFechaDescIdDesc(Long eventoId);
+    List<Resena> findAllByOrderByFechaDescIdDesc();
+    long countByReportadaTrue();
+    long countByOcultaFalseAndRespuestaIsNull();
+}

@@ -9,7 +9,7 @@ import java.util.List;
 public final class AdminDtos {
     private AdminDtos() {}
 
-    public record Resumen(Periodo hoy, Periodo mes, long usuarios, long usuariosVerificados, long suscriptos, List<OcupacionEvento> proximosEventos) {}
+    public record Resumen(Periodo hoy, Periodo mes, long usuarios, long usuariosVerificados, long suscriptos, long resenasSinResponder, long resenasReportadas, List<OcupacionEvento> proximosEventos) {}
 
     public record Periodo(long compras, long entradas, BigDecimal recaudacion) {}
 

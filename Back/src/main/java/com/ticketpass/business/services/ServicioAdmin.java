@@ -7,6 +7,7 @@ import com.ticketpass.data.repository.EventoOutboxRepository;
 import com.ticketpass.data.repository.EventoRepository;
 import com.ticketpass.data.repository.FalloConsumoRepository;
 import com.ticketpass.data.repository.NotificacionRegistroRepository;
+import com.ticketpass.data.repository.ResenaRepository;
 import com.ticketpass.data.repository.UsuarioRepository;
 import com.ticketpass.data.repository.VentaRepository;
 import com.ticketpass.dto.AdminDtos.*;
@@ -32,10 +33,11 @@ public class ServicioAdmin {
     private final NotificacionRegistroRepository notificaciones;
     private final MonitorBroker broker;
     private final FalloConsumoRepository fallos;
+    private final ResenaRepository resenas;
 
     public ServicioAdmin(VentaRepository ventas, EventoRepository eventos, UsuarioRepository usuarios, EventoOutboxRepository outbox,
-                         NotificacionRegistroRepository notificaciones, MonitorBroker broker, FalloConsumoRepository fallos) {
-        this.ventas = ventas; this.eventos = eventos; this.usuarios = usuarios; this.outbox = outbox; this.notificaciones = notificaciones; this.broker = broker; this.fallos = fallos;
+                         NotificacionRegistroRepository notificaciones, MonitorBroker broker, FalloConsumoRepository fallos, ResenaRepository resenas) {
+        this.ventas = ventas; this.eventos = eventos; this.usuarios = usuarios; this.outbox = outbox; this.notificaciones = notificaciones; this.broker = broker; this.fallos = fallos; this.resenas = resenas;
     }
 
     @Transactional(readOnly = true)
@@ -60,7 +62,8 @@ public class ServicioAdmin {
         var todos = usuarios.findAll();
         long verificados = todos.stream().filter(Usuario::isEmailVerificado).count();
         long suscriptos = todos.stream().filter(u -> u.isSuscritoNoticias() || u.isSuscritoPromociones() || u.isSuscritoSorteos()).count();
-        return new Resumen(periodoHoy, periodoMes, todos.size(), verificados, suscriptos, proximos);
+        return new Resumen(periodoHoy, periodoMes, todos.size(), verificados, suscriptos,
+            resenas.countByOcultaFalseAndRespuestaIsNull(), resenas.countByReportadaTrue(), proximos);
     }
 
     private static Periodo periodo(List<Venta> todas, Predicate<Venta> filtro) {

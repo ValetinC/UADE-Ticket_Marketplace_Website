@@ -62,7 +62,8 @@ export default function GestionEventos() {
   return (
     <section aria-labelledby="titulo-eventos">
       <div className="flex flex-wrap items-end justify-between gap-4 mb-6">
-        <h2 id="titulo-eventos" className="font-display m-0" style={{ fontSize: 40, lineHeight: 0.9, color: "var(--tp-display)" }}>Eventos</h2>
+        <h2 id="titulo-eventos" className="sr-only">Eventos</h2>
+        <p className="m-0 text-base max-w-[60ch]">Creá, editá o dá de baja eventos. Los dados de baja dejan de venderse, pero las entradas ya vendidas siguen siendo válidas.</p>
         <button type="button" onClick={() => setEditando({ id: null, datos: VACIO })} className="rounded-[10px] px-5 py-3 font-bold border-0 cursor-pointer" style={{ background: "var(--tp-accent)", color: "var(--tp-on-accent)" }}>
           + Nuevo evento
         </button>

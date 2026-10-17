@@ -1,3 +1,5 @@
+export type SeccionAdmin = "resumen" | "eventos" | "resenas" | "mensajeria";
+
 export type Page = "login" | "home" | "events" | "event-detail" | "cart" | "mis-tickets" | "resenas" | "devoluciones" | "perfil" | "admin";
 
 export interface Event {
@@ -37,18 +39,24 @@ export interface Ticket {
   seats?: string[];
 }
 
+/** Reseña tal como la devuelve el backend. */
 export interface Review {
-  id: string;
-  usuarioId: string;
-  usuarioNombre: string;
-  productoId: string;
-  ventaId: string;
-  comentario: string;
+  id: number;
+  eventoId: number;
+  evento: string;
+  autor: string;
+  esMia: boolean;
   rating: number;
+  comentario: string;
   fecha: string;
-  likes: number;
+  utiles: number;
+  noUtiles: number;
+  miValoracion: "util" | "no-util" | null;
   reportada: boolean;
-  valoraciones: { usuarioId: string; valor: "util" | "no-util" }[];
+  motivoReporte: string | null;
+  oculta: boolean;
+  respuesta: string | null;
+  fechaRespuesta: string | null;
 }
 
 export interface Devolucion {

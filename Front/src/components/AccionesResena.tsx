@@ -5,18 +5,18 @@ type Valor = "util" | "no-util";
 
 interface PropsValoracion {
   resena: Review;
-  usuarioId: string;
-  /** Votar el mismo valor otra vez quita el voto. */
-  onValorar: (usuarioId: string, resenaId: string, valor: Valor) => void;
+  /** Sin permiso (admin, vista previa, reseña propia) solo se muestra cuantas personas la encontraron util. */
+  puedeVotar: boolean;
+  /** Votar el mismo valor otra vez quita el voto (null). */
+  onValorar: (valor: Valor | null) => void;
 }
 
-/** "¿Te sirvió?" con Sí / No. Quien escribio la resena solo ve cuantas personas la encontraron util. */
-export function ValoracionResena({ resena, usuarioId, onValorar }: PropsValoracion) {
-  const si = resena.likes + resena.valoraciones.filter((v) => v.valor === "util").length;
-  const no = resena.valoraciones.filter((v) => v.valor === "no-util").length;
-  const mio = resena.valoraciones.find((v) => v.usuarioId === usuarioId)?.valor;
+/** "¿Te sirvió?" con Sí / No. */
+export function ValoracionResena({ resena, puedeVotar, onValorar }: PropsValoracion) {
+  const mio = resena.miValoracion;
 
-  if (!usuarioId || resena.usuarioId === usuarioId) {
+  if (!puedeVotar || resena.esMia) {
+    const si = resena.utiles;
     return (
       <span className="text-xs" style={{ color: "var(--tp-text-2)" }}>
         {si === 0 ? "Todavía nadie la valoró" : `Le sirvió a ${si} ${si === 1 ? "persona" : "personas"}`}
@@ -30,7 +30,7 @@ export function ValoracionResena({ resena, usuarioId, onValorar }: PropsValoraci
       <button
         type="button"
         aria-pressed={activa}
-        onClick={() => onValorar(usuarioId, resena.id, valor)}
+        onClick={() => onValorar(activa ? null : valor)}
         className="rounded-full px-3 py-1 text-xs font-medium cursor-pointer hover:border-[var(--tp-accent)]"
         style={{
           background: activa ? "var(--tp-accent)" : "transparent",
@@ -46,8 +46,8 @@ export function ValoracionResena({ resena, usuarioId, onValorar }: PropsValoraci
   return (
     <div className="flex items-center gap-2" role="group" aria-label="¿Te sirvió esta reseña?">
       <span className="text-xs" style={{ color: "var(--tp-text-2)" }}>¿Te sirvió?</span>
-      {opcion("util", "Sí", si)}
-      {opcion("no-util", "No", no)}
+      {opcion("util", "Sí", resena.utiles)}
+      {opcion("no-util", "No", resena.noUtiles)}
     </div>
   );
 }
@@ -59,9 +59,11 @@ const MOTIVOS = [
   { id: "irrelevante", texto: "Irrelevante" },
 ];
 
+export const textoMotivo = (id: string | null) => MOTIVOS.find((m) => m.id === id)?.texto ?? id ?? "";
+
 interface PropsReporte {
   resena: Review;
-  onReportar: (resenaId: string, motivo: string) => void;
+  onReportar: (motivo: string) => void;
 }
 
 /** Enlace "Reportar" que despliega el motivo. Una vez enviada, queda la marca de reportada. */
@@ -95,7 +97,7 @@ export function ReportarResena({ resena, onReportar }: PropsReporte) {
       <button
         type="button"
         disabled={!motivo}
-        onClick={() => onReportar(resena.id, motivo)}
+        onClick={() => { onReportar(motivo); setAbierto(false); }}
         className="rounded-full px-3 py-1 text-xs font-semibold border-0 cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
         style={{ background: "var(--tp-danger)", color: "var(--tp-bg)" }}
       >

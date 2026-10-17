@@ -1,5 +1,5 @@
 import { useState } from "react";
-import type { Page } from "../types";
+import type { Page, SeccionAdmin } from "../types";
 import type { Notification } from "../types";
 import type { Tema } from "../tema";
 import BotonTema from "./BotonTema";
@@ -14,50 +14,61 @@ interface Props {
   inicial: string;
   tema: Tema;
   onCambiarTema: () => void;
-  esAdmin?: boolean;
+  /** cliente: compra. admin: navega su panel. vista-previa: el admin mira el sitio como un usuario, sin comprar. */
+  modo?: "cliente" | "admin" | "vista-previa";
+  seccionAdmin?: SeccionAdmin;
+  onSeccionAdmin?: (s: SeccionAdmin) => void;
+  onVerComoUsuario?: () => void;
 }
+
+const SECCIONES_ADMIN: { label: string; seccion: SeccionAdmin }[] = [
+  { label: "Resumen", seccion: "resumen" },
+  { label: "Eventos", seccion: "eventos" },
+  { label: "Reseñas", seccion: "resenas" },
+  { label: "Mensajería", seccion: "mensajeria" },
+];
 
 const CIRCULO = { width: 50, height: 50, borderRadius: 9999, background: "var(--tp-accent)", color: "var(--tp-on-accent)" } as const;
 
-export default function Navbar({ currentPage, onNavigate, cartCount, notifications, onMarkNotificationsRead, inicial, tema, onCambiarTema, esAdmin = false }: Props) {
+export default function Navbar({ currentPage, onNavigate, cartCount, notifications, onMarkNotificationsRead, inicial, tema, onCambiarTema, modo = "cliente", seccionAdmin, onSeccionAdmin, onVerComoUsuario }: Props) {
   const [showNotifications, setShowNotifications] = useState(false);
   const [showMenu, setShowMenu] = useState(false);
   const unread = notifications.filter((n) => !n.leida).length;
 
-  // Una cuenta administradora no compra: en lugar de Mis Tickets y Devoluciones ve el panel
-  const navItems: { label: string; page: Page }[] = esAdmin
-    ? [
-        { label: "Administración", page: "admin" },
-        { label: "Inicio", page: "home" },
-        { label: "Eventos", page: "events" },
-        { label: "Reseñas", page: "resenas" },
-      ]
-    : [
-        { label: "Inicio", page: "home" },
-        { label: "Eventos", page: "events" },
-        { label: "Mis Tickets", page: "mis-tickets" },
-        { label: "Reseñas", page: "resenas" },
-        { label: "Devoluciones", page: "devoluciones" },
-      ];
+  const esAdmin = modo !== "cliente";
+  // El admin navega su panel; en la vista previa ve el sitio publico (sin Mis Tickets ni Devoluciones: no compra)
+  const navItems: { clave: string; label: string; activa: boolean; ir: () => void }[] =
+    modo === "admin"
+      ? SECCIONES_ADMIN.map((s) => ({ clave: s.seccion, label: s.label, activa: currentPage === "admin" && seccionAdmin === s.seccion, ir: () => onSeccionAdmin?.(s.seccion) }))
+      : (modo === "vista-previa"
+          ? [{ label: "Inicio", page: "home" as Page }, { label: "Eventos", page: "events" as Page }, { label: "Reseñas", page: "resenas" as Page }]
+          : [
+              { label: "Inicio", page: "home" as Page },
+              { label: "Eventos", page: "events" as Page },
+              { label: "Mis Tickets", page: "mis-tickets" as Page },
+              { label: "Reseñas", page: "resenas" as Page },
+              { label: "Devoluciones", page: "devoluciones" as Page },
+            ]
+        ).map((i) => ({ clave: i.page, label: i.label, activa: currentPage === i.page, ir: () => onNavigate(i.page) }));
 
   return (
     <header className="fixed top-0 left-0 right-0 z-50" style={{ background: "var(--tp-bg)", borderBottom: "2px solid var(--tp-surface)" }}>
       <div className="max-w-[1440px] mx-auto px-5 md:px-10 flex items-center justify-between gap-6 h-20">
         <div className="flex items-center gap-8 min-w-0">
           {/* Marca: la entrada con "TP" y la palabra TICKETPASS (en el celular, solo la entrada) */}
-          <button type="button" onClick={() => onNavigate("home")} aria-label="TicketPass, ir al inicio" className="shrink-0 flex items-center bg-transparent border-0 p-0 cursor-pointer">
+          <button type="button" onClick={() => (modo === "admin" ? onSeccionAdmin?.("resumen") : onNavigate("home"))} aria-label={modo === "admin" ? "TicketPass, ir al resumen del panel" : "TicketPass, ir al inicio"} className="shrink-0 flex items-center bg-transparent border-0 p-0 cursor-pointer">
             <Logo variante="horizontal" alto={40} className="hidden sm:block" />
             <Logo variante="icono" alto={40} className="sm:hidden" />
           </button>
 
           <nav aria-label="Principal" className="hidden lg:flex items-center gap-6">
             {navItems.map((item) => {
-              const activa = currentPage === item.page;
+              const activa = item.activa;
               return (
                 <button
-                  key={item.page}
+                  key={item.clave}
                   type="button"
-                  onClick={() => onNavigate(item.page)}
+                  onClick={item.ir}
                   aria-current={activa ? "page" : undefined}
                   className="bg-transparent border-0 cursor-pointer text-base font-medium hover:underline"
                   style={{ color: "var(--tp-text)", textDecorationLine: activa ? "underline" : undefined, textDecorationColor: "var(--tp-accent)", textDecorationThickness: 2, textUnderlineOffset: 6 }}
@@ -70,6 +81,17 @@ export default function Navbar({ currentPage, onNavigate, cartCount, notificatio
         </div>
 
         <div className="flex items-center gap-3">
+          {modo === "admin" && (
+            <button
+              type="button"
+              onClick={onVerComoUsuario}
+              className="hidden md:inline-flex items-center gap-2 whitespace-nowrap rounded-full px-4 py-2 text-sm font-semibold cursor-pointer bg-transparent hover:border-[var(--tp-accent)]"
+              style={{ border: "1.5px solid var(--tp-line)", color: "var(--tp-text)" }}
+            >
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></svg>
+              Ver como usuario
+            </button>
+          )}
           <BotonTema tema={tema} onCambiar={onCambiarTema} />
 
           {/* Notificaciones */}
@@ -162,15 +184,20 @@ export default function Navbar({ currentPage, onNavigate, cartCount, notificatio
         <nav aria-label="Principal" className="lg:hidden px-5 pb-6 flex flex-col" style={{ background: "var(--tp-bg)" }}>
           {navItems.map((item) => (
             <button
-              key={item.page}
+              key={item.clave}
               type="button"
-              onClick={() => { onNavigate(item.page); setShowMenu(false); }}
+              onClick={() => { item.ir(); setShowMenu(false); }}
               className="text-left py-3 font-display text-4xl bg-transparent border-0 cursor-pointer"
-              style={{ color: currentPage === item.page ? "var(--tp-accent)" : "var(--tp-echo)", borderBottom: "2px solid var(--tp-surface)" }}
+              style={{ color: item.activa ? "var(--tp-accent)" : "var(--tp-echo)", borderBottom: "2px solid var(--tp-surface)" }}
             >
               {item.label}
             </button>
           ))}
+          {modo === "admin" && (
+            <button type="button" onClick={() => { onVerComoUsuario?.(); setShowMenu(false); }} className="text-left py-3 font-display text-4xl bg-transparent border-0 cursor-pointer" style={{ color: "var(--tp-text)" }}>
+              Ver como usuario
+            </button>
+          )}
         </nav>
       )}
     </header>

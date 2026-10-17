@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
-import { fetchAsientos, fetchEvent, type AsientoResponse, type Usuario, urlImagen } from "../api";
+import { fetchAsientos, fetchEvent, listarResenas, type AsientoResponse, type Usuario, urlImagen } from "../api";
 import { describirAsientos } from "../asientos";
 import MapaAsientosModal from "../components/MapaAsientosModal";
-import { ReportarResena, ValoracionResena } from "../components/AccionesResena";
+import FormularioResena from "../components/resenas/FormularioResena";
+import TarjetaResena from "../components/resenas/TarjetaResena";
 import { enlaceMapa, recintoDe } from "../recintos";
 import { eventoFinalizado } from "../fechas";
 import type { CartItem, Event, Page, Review } from "../types";
@@ -12,11 +13,9 @@ interface Props {
   onNavigate: (page: Page, id?: string) => void;
   onAddToCart: (item: CartItem) => void;
   cartItems: CartItem[];
-  reviews: Review[];
-  onAddReview: (r: Omit<Review, "id" | "fecha" | "likes" | "reportada" | "valoraciones">) => void;
-  onValorateReview: (usuarioId: string, resenaId: string, valor: "util" | "no-util") => void;
-  onReportReview: (resenaId: string, motivo: string) => void;
   usuario: Usuario | null;
+  /** Admin o vista previa: se ve todo, pero no se compra ni se escriben reseñas. */
+  soloLectura?: boolean;
 }
 
 /** Como se llama a quienes se presentan, segun el tipo de evento. */
@@ -43,30 +42,7 @@ const sections = [
   { id: "platea-alta", label: "Platea Alta", price: 0.8, desc: "Asientos numerados nivel superior" },
 ];
 
-function Stars({ rating, interactive = false, onSet }: { rating: number; interactive?: boolean; onSet?: (r: number) => void }) {
-  const [hover, setHover] = useState(0);
-  return (
-    <span className="flex gap-1">
-      {[1, 2, 3, 4, 5].map((s) => (
-        <svg
-          key={s}
-          width="18"
-          height="18"
-          viewBox="0 0 20 20"
-          style={{ fill: s <= (interactive ? (hover || rating) : Math.round(rating)) ? "var(--tp-accent)" : "var(--tp-line)" }}
-          className={interactive ? "cursor-pointer" : ""}
-          onMouseEnter={() => interactive && setHover(s)}
-          onMouseLeave={() => interactive && setHover(0)}
-          onClick={() => interactive && onSet && onSet(s)}
-        >
-          <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
-        </svg>
-      ))}
-    </span>
-  );
-}
-
-export default function EventDetail({ eventId, onNavigate, onAddToCart, cartItems, reviews, onAddReview, onValorateReview, onReportReview, usuario }: Props) {
+export default function EventDetail({ eventId, onNavigate, onAddToCart, cartItems, soloLectura = false }: Props) {
   const [event, setEvent] = useState<Event | null>(null);
   const [loading, setLoading] = useState(true);
   const [selectedSection, setSelectedSection] = useState(sections[0].id);
@@ -77,9 +53,13 @@ export default function EventDetail({ eventId, onNavigate, onAddToCart, cartItem
   const [qty, setQty] = useState(1);
   const [tab, setTab] = useState<"info" | "resenas">("info");
   const [showReviewForm, setShowReviewForm] = useState(false);
-  const [newComment, setNewComment] = useState("");
-  const [newRating, setNewRating] = useState(5);
+  const [resenas, setResenas] = useState<Review[]>([]);
   const [addedToCart, setAddedToCart] = useState(false);
+
+  useEffect(() => {
+    setShowReviewForm(false);
+    listarResenas(eventId).then(setResenas).catch(() => setResenas([]));
+  }, [eventId]);
 
   useEffect(() => {
     let cancelled = false;
@@ -131,7 +111,7 @@ export default function EventDetail({ eventId, onNavigate, onAddToCart, cartItem
   const effectiveQty = ev.hasAssignedSeats ? selectedSeats.length : qty;
   const ticketPrice = Math.round(ev.price * sec.price);
   const total = ticketPrice * effectiveQty;
-  const eventReviews = reviews.filter((r) => r.productoId === ev.id);
+  const eventReviews = resenas;
   const cartSeatIds = new Set(cartItems.filter((item) => item.eventId === ev.id).flatMap((item) => item.seats ?? []));
   const cantidadEnCarrito = cartItems
     .filter((item) => item.eventId === ev.id && item.sectionId === sec.id)
@@ -162,21 +142,6 @@ export default function EventDetail({ eventId, onNavigate, onAddToCart, cartItem
       if (current.length >= Math.max(0, 8 - cantidadEnCarrito)) return current;
       return [...current, asiento].sort(); // "platea-baja-C-04": el orden alfabetico ya ordena por fila y numero
     });
-  }
-
-  function handleSubmitReview() {
-    if (!newComment.trim()) return;
-    onAddReview({
-      usuarioId: usuario ? String(usuario.id) : "anonimo",
-      usuarioNombre: usuario?.nombre ?? "Usuario",
-      productoId: ev.id,
-      ventaId: "ORD-2026-00821",
-      comentario: newComment,
-      rating: newRating,
-    });
-    setNewComment("");
-    setNewRating(5);
-    setShowReviewForm(false);
   }
 
   return (
@@ -285,65 +250,38 @@ export default function EventDetail({ eventId, onNavigate, onAddToCart, cartItem
             ) : (
               <div>
                 <div className="flex items-center justify-between mb-6">
-                  <p className="text-sm" style={{ color: "var(--tp-text-2)" }}>{eventReviews.length} reseñas verificadas</p>
-                  <button
-                    onClick={() => setShowReviewForm(!showReviewForm)}
-                    className="px-4 py-2 rounded-xl text-sm font-semibold"
-                    style={{ background: "var(--tp-surface)", color: "var(--tp-text)", border: "1px solid color-mix(in srgb, var(--tp-accent) 30%, transparent)" }}
-                  >
-                    + Escribir reseña
-                  </button>
+                  <p className="text-sm" style={{ color: "var(--tp-text-2)" }}>{eventReviews.length} {eventReviews.length === 1 ? "reseña" : "reseñas"}</p>
+                  {!soloLectura && (
+                    <button
+                      type="button"
+                      onClick={() => setShowReviewForm(!showReviewForm)}
+                      className="px-4 py-2 rounded-xl text-sm font-semibold cursor-pointer"
+                      style={{ background: "var(--tp-surface)", color: "var(--tp-text)", border: "1px solid color-mix(in srgb, var(--tp-accent) 30%, transparent)" }}
+                    >
+                      + Escribir reseña
+                    </button>
+                  )}
                 </div>
 
                 {showReviewForm && (
-                  <div className="mb-6 p-5 rounded-2xl border animate-fade-in" style={{ background: "var(--tp-surface)", borderColor: "var(--tp-line)" }}>
-                    <h4 className="font-semibold text-[var(--tp-text)] mb-4">Tu reseña</h4>
-                    <div className="flex items-center gap-3 mb-4">
-                      <Stars rating={newRating} interactive onSet={setNewRating} />
-                      <span className="text-sm" style={{ color: "var(--tp-text-2)" }}>{newRating}/5</span>
-                    </div>
-                    <textarea
-                      value={newComment}
-                      onChange={(e) => setNewComment(e.target.value)}
-                      placeholder="Compartí tu experiencia con este evento…"
-                      rows={3}
-                      className="w-full px-4 py-3 rounded-xl text-sm outline-none resize-none text-[var(--tp-text)] placeholder-[var(--tp-text-3)]"
-                      style={{ background: "var(--tp-bg)", border: "1px solid var(--tp-line)" }}
-                    />
-                    <div className="flex gap-3 mt-3">
-                      <button onClick={handleSubmitReview} className="px-4 py-2 rounded-xl text-sm font-semibold" style={{ background: "var(--tp-accent)", color: "var(--tp-on-accent)" }}>
-                        Publicar reseña
-                      </button>
-                      <button onClick={() => setShowReviewForm(false)} className="px-4 py-2 rounded-xl text-sm" style={{ color: "var(--tp-text-2)" }}>
-                        Cancelar
-                      </button>
-                    </div>
-                  </div>
+                  <FormularioResena
+                    eventoId={ev.id}
+                    onCreada={(r) => { setResenas((prev) => [r, ...prev]); setShowReviewForm(false); }}
+                    onCancelar={() => setShowReviewForm(false)}
+                  />
                 )}
 
                 <div className="space-y-4">
                   {eventReviews.length === 0 ? (
-                    <p className="text-center py-12" style={{ color: "var(--tp-text-3)" }}>Todavía no hay reseñas para este evento.</p>
+                    <p className="text-center py-12" style={{ color: "var(--tp-text-2)" }}>Todavía no hay reseñas para este evento.</p>
                   ) : eventReviews.map((r) => (
-                    <div key={r.id} className="p-5 rounded-2xl border" style={{ background: "var(--tp-surface)", borderColor: "var(--tp-line)" }}>
-                      <div className="flex items-start justify-between mb-3">
-                        <div className="flex items-center gap-3">
-                          <div className="w-9 h-9 rounded-full flex items-center justify-center text-sm font-bold" style={{ background: "var(--tp-accent)", color: "var(--tp-on-accent)" }}>
-                            {r.usuarioNombre.charAt(0)}
-                          </div>
-                          <div>
-                            <p className="text-sm font-semibold text-[var(--tp-text)]">{r.usuarioNombre}</p>
-                            <p className="text-xs" style={{ color: "var(--tp-text-3)" }}>{r.fecha}</p>
-                          </div>
-                        </div>
-                        <Stars rating={r.rating} />
-                      </div>
-                      <p className="text-sm leading-relaxed" style={{ color: "var(--tp-text-2)" }}>{r.comentario}</p>
-                      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 mt-4">
-                        <ValoracionResena resena={r} usuarioId={usuario ? String(usuario.id) : ""} onValorar={onValorateReview} />
-                        {r.usuarioId !== String(usuario?.id ?? "") && <span className="ml-auto"><ReportarResena resena={r} onReportar={onReportReview} /></span>}
-                      </div>
-                    </div>
+                    <TarjetaResena
+                      key={r.id}
+                      resena={r}
+                      puedeInteractuar={!soloLectura}
+                      onActualizada={(act) => setResenas((prev) => prev.map((x) => (x.id === act.id ? act : x)))}
+                      onEliminada={(id) => setResenas((prev) => prev.filter((x) => x.id !== id))}
+                    />
                   ))}
                 </div>
               </div>
@@ -480,6 +418,11 @@ export default function EventDetail({ eventId, onNavigate, onAddToCart, cartItem
                 </div>
               </div>
 
+              {soloLectura ? (
+                <p className="m-0 w-full py-4 rounded-xl text-center text-sm font-semibold" style={{ background: "var(--tp-bg)", border: "2px dashed var(--tp-line)", color: "var(--tp-text-2)" }}>
+                  Vista previa: la compra está deshabilitada
+                </p>
+              ) : (
               <button
                 onClick={sinAsientosElegidos ? () => setMapaAbierto(true) : handleAddToCart}
                 className="w-full py-4 rounded-xl font-bold text-base transition-all duration-200 cursor-pointer"
@@ -490,6 +433,7 @@ export default function EventDetail({ eventId, onNavigate, onAddToCart, cartItem
               >
                 {addedToCart ? "✓ Agregado al carrito" : sinAsientosElegidos ? `Elegí tus asientos en ${sec.label}` : "Agregar al carrito"}
               </button>
+              )}
 
               <p className="text-xs text-center mt-3" style={{ color: "var(--tp-text-3)" }}>
                 Compra segura · Garantía de devolución

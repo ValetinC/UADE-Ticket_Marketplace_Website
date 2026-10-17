@@ -160,48 +160,6 @@ export const MY_TICKETS: Ticket[] = [
   },
 ];
 
-export const INITIAL_REVIEWS: Review[] = [
-  {
-    id: "r1",
-    usuarioId: "u2",
-    usuarioNombre: "Martina López",
-    productoId: "e1",
-    ventaId: "ORD-2025-00301",
-    comentario: "Experiencia increíble de principio a fin. El sonido estuvo perfecto y la producción visual fue impecable. Definitivamente volvería.",
-    rating: 5,
-    fecha: "2026-07-15",
-    likes: 34,
-    reportada: false,
-    valoraciones: [],
-  },
-  {
-    id: "r2",
-    usuarioId: "u3",
-    usuarioNombre: "Tomás Ríos",
-    productoId: "e1",
-    ventaId: "ORD-2025-00298",
-    comentario: "Muy buen show aunque el acceso fue un poco caótico. Las bandas estuvieron al nivel de siempre.",
-    rating: 4,
-    fecha: "2026-07-16",
-    likes: 12,
-    reportada: false,
-    valoraciones: [],
-  },
-  {
-    id: "r3",
-    usuarioId: "u4",
-    usuarioNombre: "Valentina Cruz",
-    productoId: "e1",
-    ventaId: "ORD-2025-00312",
-    comentario: "Sonido un poco bajo para el estadio en los primeros temas, pero después mejoró mucho. La energía del público fue increíble.",
-    rating: 4,
-    fecha: "2026-07-17",
-    likes: 8,
-    reportada: false,
-    valoraciones: [],
-  },
-];
-
 export const INITIAL_DEVOLUCIONES: Devolucion[] = [
   {
     id: "d1",

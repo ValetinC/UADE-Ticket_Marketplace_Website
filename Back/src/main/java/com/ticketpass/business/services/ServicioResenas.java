@@ -1,0 +1,133 @@
+package com.ticketpass.business.services;
+
+import com.ticketpass.business.ReglaNegocioException;
+import com.ticketpass.data.entity.Resena;
+import com.ticketpass.data.entity.Usuario;
+import com.ticketpass.data.entity.ValoracionResena;
+import com.ticketpass.data.repository.ResenaRepository;
+import com.ticketpass.data.repository.UsuarioRepository;
+import com.ticketpass.dto.ResenaDtos.ModeracionRequest;
+import com.ticketpass.dto.ResenaDtos.ResenaRequest;
+import com.ticketpass.dto.ResenaDtos.ResenaResponse;
+import java.util.List;
+import java.util.function.Predicate;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+/** Reseñas de eventos: las escriben los clientes, las valora la comunidad y las responde/modera la administracion. */
+@Service
+public class ServicioResenas {
+    public enum FiltroAdmin { TODAS, SIN_RESPUESTA, REPORTADAS, OCULTAS }
+
+    private final ResenaRepository resenas;
+    private final UsuarioRepository usuarios;
+    private final ServicioEventos eventos;
+
+    public ServicioResenas(ResenaRepository resenas, UsuarioRepository usuarios, ServicioEventos eventos) {
+        this.resenas = resenas; this.usuarios = usuarios; this.eventos = eventos;
+    }
+
+    /** Reseñas visibles (no ocultas), de un evento o de todos, de la mas nueva a la mas vieja. */
+    @Transactional(readOnly = true)
+    public List<ResenaResponse> listar(Long eventoId, String email) {
+        var actual = usuarioOpcional(email);
+        var lista = eventoId == null ? resenas.findByOcultaFalseOrderByFechaDescIdDesc() : resenas.findByEventoIdAndOcultaFalseOrderByFechaDescIdDesc(eventoId);
+        return lista.stream().map(r -> ResenaResponse.from(r, actual)).toList();
+    }
+
+    @Transactional
+    public ResenaResponse crear(String email, Long eventoId, ResenaRequest pedido) {
+        var usuario = usuario(email);
+        var resena = resenas.save(new Resena(eventos.buscar(eventoId), usuario, usuario.getNombre(), pedido.rating(), pedido.comentario().trim()));
+        return ResenaResponse.from(resena, usuario);
+    }
+
+    @Transactional
+    public ResenaResponse editar(String email, Long id, ResenaRequest pedido) {
+        var usuario = usuario(email);
+        var resena = propia(buscar(id), usuario);
+        resena.editar(pedido.rating(), pedido.comentario().trim());
+        return ResenaResponse.from(resena, usuario);
+    }
+
+    @Transactional
+    public void eliminar(String email, Long id) {
+        resenas.delete(propia(buscar(id), usuario(email)));
+    }
+
+    @Transactional
+    public void reportar(String email, Long id, String motivo) {
+        var resena = buscar(id);
+        if (resena.esDe(usuario(email)))
+            throw new ReglaNegocioException(HttpStatus.CONFLICT, "resena-propia", "Reseña propia", "No podés reportar tu propia reseña.");
+        resena.reportar(motivo);
+    }
+
+    /** Votar "util" / "no-util", o quitar el voto con null. No se vota la reseña propia. */
+    @Transactional
+    public ResenaResponse valorar(String email, Long id, String valor) {
+        var usuario = usuario(email);
+        var resena = buscar(id);
+        if (resena.esDe(usuario))
+            throw new ReglaNegocioException(HttpStatus.CONFLICT, "resena-propia", "Reseña propia", "No podés valorar tu propia reseña.");
+        var existente = resena.getValoraciones().stream().filter(v -> v.getUsuario().getId().equals(usuario.getId())).findFirst();
+        if (valor == null) existente.ifPresent(v -> resena.getValoraciones().remove(v));
+        else if (existente.isPresent()) existente.get().setUtil("util".equals(valor));
+        else resena.getValoraciones().add(new ValoracionResena(resena, usuario, "util".equals(valor)));
+        return ResenaResponse.from(resena, usuario);
+    }
+
+    // ---------- Administracion ----------
+
+    @Transactional(readOnly = true)
+    public List<ResenaResponse> listarAdmin(FiltroAdmin filtro) {
+        Predicate<Resena> criterio = switch (filtro) {
+            case SIN_RESPUESTA -> r -> !r.isOculta() && r.getRespuesta() == null;
+            case REPORTADAS -> Resena::isReportada;
+            case OCULTAS -> Resena::isOculta;
+            case TODAS -> r -> true;
+        };
+        return resenas.findAllByOrderByFechaDescIdDesc().stream().filter(criterio).map(r -> ResenaResponse.from(r, null)).toList();
+    }
+
+    /** Responde (o corrige la respuesta) en nombre de TicketPass. */
+    @Transactional
+    public ResenaResponse responder(Long id, String texto) {
+        var resena = buscar(id);
+        resena.responder(texto.trim());
+        return ResenaResponse.from(resena, null);
+    }
+
+    @Transactional
+    public ResenaResponse borrarRespuesta(Long id) {
+        var resena = buscar(id);
+        resena.responder(null);
+        return ResenaResponse.from(resena, null);
+    }
+
+    @Transactional
+    public ResenaResponse moderar(Long id, ModeracionRequest pedido) {
+        var resena = buscar(id);
+        if (pedido.oculta() != null) resena.setOculta(pedido.oculta());
+        if (Boolean.TRUE.equals(pedido.descartarReporte())) resena.descartarReporte();
+        return ResenaResponse.from(resena, null);
+    }
+
+    private Resena buscar(Long id) {
+        return resenas.findById(id).orElseThrow(() ->
+            new ReglaNegocioException(HttpStatus.NOT_FOUND, "resena-no-encontrada", "Reseña no encontrada", "No existe la reseña " + id + "."));
+    }
+
+    private static Resena propia(Resena resena, Usuario usuario) {
+        if (!resena.esDe(usuario))
+            throw new ReglaNegocioException(HttpStatus.FORBIDDEN, "resena-ajena", "Reseña de otra persona", "Solo podés modificar tus propias reseñas.");
+        return resena;
+    }
+
+    private Usuario usuario(String email) {
+        return usuarios.findByEmail(email).orElseThrow(() -> new ReglaNegocioException(HttpStatus.UNAUTHORIZED, "sin-sesion", "Sin sesion", "Iniciá sesión de nuevo."));
+    }
+
+    private Usuario usuarioOpcional(String email) { return email == null ? null : usuarios.findByEmail(email).orElse(null); }
+}

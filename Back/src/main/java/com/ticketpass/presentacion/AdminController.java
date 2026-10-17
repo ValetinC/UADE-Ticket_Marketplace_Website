@@ -2,6 +2,10 @@ package com.ticketpass.presentacion;
 
 import com.ticketpass.business.services.ServicioAdmin;
 import com.ticketpass.business.services.ServicioEventos;
+import com.ticketpass.business.services.ServicioResenas;
+import com.ticketpass.dto.ResenaDtos.ModeracionRequest;
+import com.ticketpass.dto.ResenaDtos.ResenaResponse;
+import com.ticketpass.dto.ResenaDtos.RespuestaRequest;
 import com.ticketpass.dto.AdminDtos.EventoAdmin;
 import com.ticketpass.dto.AdminDtos.Mensajeria;
 import com.ticketpass.dto.EventoRequest;
@@ -22,7 +26,8 @@ import org.springframework.web.bind.annotation.*;
 public class AdminController {
     private final ServicioEventos eventos;
     private final ServicioAdmin admin;
-    public AdminController(ServicioEventos eventos, ServicioAdmin admin) { this.eventos = eventos; this.admin = admin; }
+    private final ServicioResenas resenas;
+    public AdminController(ServicioEventos eventos, ServicioAdmin admin, ServicioResenas resenas) { this.eventos = eventos; this.admin = admin; this.resenas = resenas; }
 
     @GetMapping("/resumen")
     public Resumen resumen() { return admin.resumen(); }
@@ -49,6 +54,25 @@ public class AdminController {
     public EventoResponse editarEvento(@PathVariable Long id, @Valid @RequestBody EventoRequest request) {
         return EventoResponse.from(eventos.actualizar(id, request));
     }
+
+    // ---------- Reseñas: responder y moderar ----------
+
+    /** filtro: todas, sin-respuesta, reportadas u ocultas. */
+    @GetMapping("/resenas")
+    public List<ResenaResponse> resenas(@RequestParam(defaultValue = "todas") String filtro) {
+        return resenas.listarAdmin(ServicioResenas.FiltroAdmin.valueOf(filtro.toUpperCase().replace('-', '_')));
+    }
+
+    /** Respuesta publica de TicketPass a una reseña (PUT: crea o reemplaza). */
+    @PutMapping("/resenas/{id}/respuesta")
+    public ResenaResponse responder(@PathVariable Long id, @Valid @RequestBody RespuestaRequest pedido) { return resenas.responder(id, pedido.texto()); }
+
+    @DeleteMapping("/resenas/{id}/respuesta")
+    public ResenaResponse borrarRespuesta(@PathVariable Long id) { return resenas.borrarRespuesta(id); }
+
+    /** Ocultar o volver a mostrar una reseña y descartar su reporte. */
+    @PatchMapping("/resenas/{id}")
+    public ResenaResponse moderar(@PathVariable Long id, @RequestBody ModeracionRequest pedido) { return resenas.moderar(id, pedido); }
 
     /** Baja logica: el evento deja de venderse y de listarse; las entradas vendidas siguen siendo validas. */
     @DeleteMapping("/eventos/{id}")

@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import GestionEventos from "../components/admin/GestionEventos";
+import GestionResenas from "../components/admin/GestionResenas";
 import { ApiError, obtenerMensajeria, obtenerResumenAdmin, reintentarDlq, type MensajeriaAdmin, type ResumenAdmin } from "../api";
 
-type Pestana = "resumen" | "eventos" | "mensajeria";
+import type { SeccionAdmin } from "../types";
 
 const token = () => localStorage.getItem("ticketpass_token");
 const pesos = (n: number) => `$${Number(n).toLocaleString("es-AR", { maximumFractionDigits: 0 })}`;
@@ -19,34 +20,19 @@ function mensajeError(e: unknown) {
 }
 
 /** Panel de administracion: resumen de ventas y estado de la integracion asincronica (broker, outbox, DLQ, SOAP). */
-export default function Admin() {
-  const [pestana, setPestana] = useState<Pestana>("resumen");
+const TITULOS: Record<SeccionAdmin, string> = { resumen: "Resumen", eventos: "Eventos", resenas: "Reseñas", mensajeria: "Integración y mensajería" };
 
+/** Panel de administracion. La seccion se elige desde la barra superior. */
+export default function Admin({ seccion }: { seccion: SeccionAdmin }) {
   return (
     <main className="min-h-screen pt-28 pb-20" style={{ background: "var(--tp-bg)", color: "var(--tp-text)" }}>
       <div className="max-w-[1440px] mx-auto px-5 md:px-10">
-        <p className={`${etiqueta} m-0 mb-3`}>Panel interno</p>
-        <h1 className="font-display m-0" style={{ fontSize: "clamp(40px, 8vw, 120px)", lineHeight: 0.88, color: "var(--tp-display)" }}>Administración</h1>
-
-        <div role="tablist" aria-label="Secciones del panel" className="flex flex-wrap gap-2 mt-8 mb-10">
-          {([["resumen", "Resumen"], ["eventos", "Eventos"], ["mensajeria", "Integración y mensajería"]] as const).map(([id, texto]) => (
-            <button
-              key={id}
-              type="button"
-              role="tab"
-              aria-selected={pestana === id}
-              onClick={() => setPestana(id)}
-              className="px-[18px] py-2.5 rounded-full text-sm font-medium border-0 cursor-pointer"
-              style={{ background: pestana === id ? "var(--tp-text)" : "var(--tp-surface)", color: pestana === id ? "var(--tp-bg)" : "var(--tp-text)" }}
-            >
-              {texto}
-            </button>
-          ))}
-        </div>
-
-        {pestana === "resumen" && <PanelResumen />}
-        {pestana === "eventos" && <GestionEventos />}
-        {pestana === "mensajeria" && <PanelMensajeria />}
+        <p className={`${etiqueta} m-0 mb-3`}>Administración</p>
+        <h1 className="font-display m-0 mb-10" style={{ fontSize: "clamp(40px, 7vw, 104px)", lineHeight: 0.88, color: "var(--tp-display)" }}>{TITULOS[seccion]}</h1>
+        {seccion === "resumen" && <PanelResumen />}
+        {seccion === "eventos" && <GestionEventos />}
+        {seccion === "resenas" && <GestionResenas />}
+        {seccion === "mensajeria" && <PanelMensajeria />}
       </div>
     </main>
   );
@@ -72,6 +58,7 @@ function PanelResumen() {
         <Dato titulo="Recaudación del mes" valor={pesos(datos.mes.recaudacion)} detalle={detallePeriodo(datos.mes)} />
         <Dato titulo="Usuarios" valor={numero(datos.usuarios)} detalle={`${numero(datos.usuariosVerificados)} con el mail validado`} />
         <Dato titulo="Suscriptos a novedades" valor={numero(datos.suscriptos)} detalle="Noticias, promociones o sorteos" />
+        <Dato titulo="Reseñas sin responder" valor={numero(datos.resenasSinResponder)} detalle={datos.resenasReportadas > 0 ? `${plural(datos.resenasReportadas, "reportada", "reportadas")} para revisar` : "Ninguna reportada"} />
       </div>
 
       <h2 className="font-display m-0 mb-5" style={{ fontSize: 40, lineHeight: 0.9, color: "var(--tp-display)" }}>Próximos eventos</h2>
