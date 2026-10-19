@@ -4,9 +4,11 @@
 #    requiere la verificacion en 2 pasos). La contrasena va sin espacios.
 # 3. Reinicia el backend. Para volver a Mailpit, borra o renombra correo.properties.
 spring.mail.host=smtp.gmail.com
-spring.mail.port=587
+spring.mail.port=465
 spring.mail.username=tucuenta@gmail.com
 spring.mail.password=contrasenadeaplicacion
 spring.mail.properties.mail.smtp.auth=true
-spring.mail.properties.mail.smtp.starttls.enable=true
+spring.mail.properties.mail.smtp.starttls.enable=false
 app.mail.remitente=TicketPass <tucuenta@gmail.com>
+# Puerto 465 con SSL directo: funciona aunque la red bloquee el 587 (pasa en muchas redes de facultad u oficina)
+spring.mail.properties.mail.smtp.ssl.enable=true
