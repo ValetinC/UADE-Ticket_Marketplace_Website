@@ -38,6 +38,7 @@ const admiteCambioDeSituacion = (e: EventoAdmin) =>
 const VACIO: EventoForm = {
   titulo: "", artista: "", venue: "", ciudad: "Buenos Aires", fecha: "", hora: "21:00", categoria: "concert",
   precio: 0, stock: 0, descripcion: "", imagenId: "", asientosNumerados: false, activo: true,
+  logoUrl: "", lineupUrl: "", lineup: "", galeria: "", sitioOficial: "",
 };
 
 /** Alta, edicion y baja logica de eventos. Vista compacta: una fila por evento. */
@@ -177,6 +178,7 @@ function aFormulario(e: EventoAdmin): EventoForm {
   return {
     titulo: ev.titulo, artista: ev.artista, venue: ev.venue, ciudad: ev.ciudad, fecha: ev.fecha, hora: ev.hora, categoria: ev.categoria,
     precio: Number(ev.precio), stock: ev.stock, descripcion: ev.descripcion ?? "", imagenId: ev.imagenId ?? "", asientosNumerados: ev.asientosNumerados, activo: e.activo,
+    logoUrl: ev.logoUrl ?? "", lineupUrl: ev.lineupUrl ?? "", lineup: ev.lineup ?? "", galeria: ev.galeria ?? "", sitioOficial: ev.sitioOficial ?? "",
   };
 }
 
@@ -277,6 +279,20 @@ function FormularioEvento({ id, inicial, conVentas, onCerrar, onGuardado }: Prop
             <input value={datos.imagenId} onChange={(e) => set("imagenId", e.target.value)} placeholder="https://…" className={campo} style={estilo} />
           </Campo>
           {vista && <img src={vista} alt="Vista previa de la imagen" className="w-full h-36 object-cover rounded-[12px]" style={{ gridColumn: "1 / -1" }} />}
+          <details className="rounded-[12px] px-4 py-3" style={{ gridColumn: "1 / -1", border: "2px solid var(--tp-line)" }} open={!!(datos.logoUrl || datos.lineup || datos.galeria)}>
+            <summary className="cursor-pointer font-medium">Ficha del festival (opcional): logo, line-up y fotos</summary>
+            <div className="grid gap-4 mt-4" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 280px), 1fr))" }}>
+              <Campo etiqueta="Logo (URL)"><input value={datos.logoUrl} onChange={(e) => set("logoUrl", e.target.value)} placeholder="https://…" className={campo} style={estilo} /></Campo>
+              <Campo etiqueta="Afiche del line-up (URL)"><input value={datos.lineupUrl} onChange={(e) => set("lineupUrl", e.target.value)} placeholder="https://…" className={campo} style={estilo} /></Campo>
+              <Campo etiqueta="Sitio oficial" ancho><input value={datos.sitioOficial} onChange={(e) => set("sitioOficial", e.target.value)} placeholder="https://…" className={campo} style={estilo} /></Campo>
+              <Campo etiqueta="Line-up" ancho ayuda='Un grupo por línea: "Sábado 28: Artista, Artista, …". El primer grupo se destaca.'>
+                <textarea rows={4} maxLength={4000} value={datos.lineup} onChange={(e) => set("lineup", e.target.value)} className={`${campo} resize-y`} style={estilo} />
+              </Campo>
+              <Campo etiqueta="Fotos de ediciones anteriores" ancho ayuda='Una por línea: "URL | epígrafe | autor y licencia".'>
+                <textarea rows={4} maxLength={4000} value={datos.galeria} onChange={(e) => set("galeria", e.target.value)} className={`${campo} resize-y`} style={estilo} />
+              </Campo>
+            </div>
+          </details>
           <label className="flex items-center gap-3 text-base cursor-pointer" style={{ gridColumn: "1 / -1" }}>
             <input type="checkbox" checked={datos.asientosNumerados} onChange={(e) => set("asientosNumerados", e.target.checked)} className="w-5 h-5" style={{ accentColor: "var(--tp-accent)" }} />
             Asientos numerados (se elige butaca en el mapa)

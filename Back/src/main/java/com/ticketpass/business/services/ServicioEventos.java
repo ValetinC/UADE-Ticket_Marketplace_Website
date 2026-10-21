@@ -44,6 +44,7 @@ public class ServicioEventos {
             r.descripcion(), r.imagenId(), BigDecimal.ZERO, 0);
         evento.setAsientosNumerados(r.asientosNumerados());
         evento.setActivo(r.activo() == null || r.activo());
+        evento.setContenido(limpio(r.logoUrl()), limpio(r.lineupUrl()), limpio(r.lineup()), limpio(r.galeria()), limpio(r.sitioOficial()));
         return eventos.save(evento);
     }
 
@@ -53,6 +54,7 @@ public class ServicioEventos {
         evento.actualizar(r.titulo().trim(), r.artista().trim(), r.venue().trim(), r.ciudad().trim(), r.fecha(), r.hora(), r.categoria(), r.precio(), r.stock(),
             r.descripcion(), r.imagenId(), r.asientosNumerados());
         if (r.activo() != null) evento.setActivo(r.activo());
+        evento.setContenido(limpio(r.logoUrl()), limpio(r.lineupUrl()), limpio(r.lineup()), limpio(r.galeria()), limpio(r.sitioOficial()));
         return evento;
     }
 

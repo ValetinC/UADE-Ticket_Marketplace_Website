@@ -6,6 +6,7 @@ import FormularioResena from "../components/resenas/FormularioResena";
 import TarjetaResena from "../components/resenas/TarjetaResena";
 import { enlaceMapa, recintoDe } from "../recintos";
 import AvisoSituacion from "../components/AvisoSituacion";
+import { SeccionGaleria, SeccionLineup } from "../components/ContenidoFestival";
 import { eventoFinalizado } from "../fechas";
 import type { CartItem, Event, Page, Review } from "../types";
 
@@ -52,6 +53,7 @@ export default function EventDetail({ eventId, onNavigate, onAddToCart, cartItem
   const [selectedSeats, setSelectedSeats] = useState<string[]>([]);
   const [mapaAbierto, setMapaAbierto] = useState(false);
   const [qty, setQty] = useState(1);
+  const [sinLogo, setSinLogo] = useState(false);
   const [tab, setTab] = useState<"info" | "resenas">("info");
   const [showReviewForm, setShowReviewForm] = useState(false);
   const [resenas, setResenas] = useState<Review[]>([]);
@@ -162,6 +164,11 @@ export default function EventDetail({ eventId, onNavigate, onAddToCart, cartItem
         <p className="text-sm font-medium uppercase tracking-[0.08em] mb-5">
           {ev.situacion === "SUSPENDIDO" ? "Suspendido · fecha a confirmar" : ev.situacion === "CANCELADO" ? "Evento cancelado" : <>{finalizado ? "Evento finalizado" : ev.situacion === "REPROGRAMADO" ? "Reprogramado" : "Próximo evento"} · {ev.date} · {ev.time}</>}
         </p>
+        {ev.logoUrl && !sinLogo && (
+          <span className="inline-flex mb-6 rounded-[14px] px-4 py-2.5" style={{ background: "#fff" }}>
+            <img src={ev.logoUrl} alt={`Logo de ${ev.title}`} onError={() => setSinLogo(true)} className="block h-16 sm:h-20 w-[220px] sm:w-[280px] max-w-[70vw] object-contain" />
+          </span>
+        )}
         <h1 className="font-display m-0" style={{ fontSize: "clamp(72px, 11vw, 180px)", lineHeight: 0.85, color: finalizado ? "var(--tp-accent-2)" : "var(--tp-display)" }}>
           {ev.title}
         </h1>
@@ -230,9 +237,19 @@ export default function EventDetail({ eventId, onNavigate, onAddToCart, cartItem
                     <Dato etiqueta="Categoría">{CATEGORIAS[ev.category] ?? ev.category}</Dato>
                     <Dato etiqueta={ETIQUETA_ARTISTAS[ev.category] ?? "Artistas"}>{ev.artist}</Dato>
                     <Dato etiqueta="Ubicaciones">{ev.hasAssignedSeats ? "Numeradas: elegís tu asiento en las plateas" : "Por sector, sin numerar"}</Dato>
+                    {ev.sitioOficial && (
+                      <Dato etiqueta="Sitio oficial">
+                        <a href={ev.sitioOficial} target="_blank" rel="noopener noreferrer" className="underline" style={{ color: "var(--tp-text)", textDecorationColor: "var(--tp-accent)" }}>
+                          {ev.sitioOficial.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "")} ↗<span className="sr-only"> (se abre en otra pestaña)</span>
+                        </a>
+                      </Dato>
+                    )}
                     <Dato etiqueta="Entradas">{finalizado ? "Evento finalizado" : `Desde $${Math.round(ev.price * Math.min(...availableSections.map((x) => x.price))).toLocaleString("es-AR")} · ${ev.stock} disponibles`}</Dato>
                   </dl>
                 </section>
+
+                <SeccionLineup titulo={ev.title} logoUrl={ev.logoUrl} lineupUrl={ev.lineupUrl} lineup={ev.lineup} />
+                <SeccionGaleria galeria={ev.galeria} />
 
                 {/* El recinto */}
                 {(() => {

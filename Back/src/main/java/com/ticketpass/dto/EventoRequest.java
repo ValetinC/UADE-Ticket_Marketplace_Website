@@ -18,4 +18,9 @@ public record EventoRequest(
     @Size(max = 255) String descripcion,
     @Size(max = 500) String imagenId,
     boolean asientosNumerados,
-    Boolean activo) {}
+    Boolean activo,
+    @Size(max = 500) String logoUrl,
+    @Size(max = 500) String lineupUrl,
+    @Size(max = 4000, message = "El line-up no puede superar los 4000 caracteres") String lineup,
+    @Size(max = 4000, message = "La galeria no puede superar los 4000 caracteres") String galeria,
+    @Size(max = 300) String sitioOficial) {}

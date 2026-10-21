@@ -83,6 +83,14 @@ public class DataSeeder {
                 }
                 aplicadas.save(new SemillaAplicada(semilla));
             }
+            // Datos reales de los festivales: se aplican una sola vez, tambien sobre bases ya cargadas. Despues quedan
+            // libres para que el admin los edite.
+            for (var festival : FestivalesReales.TODOS) {
+                String clave = "datos-reales-2026-10:" + festival.semilla();
+                if (aplicadas.existsById(clave)) continue;
+                eventos.findBySemilla(festival.semilla()).ifPresent(e -> { festival.aplicarA(e); eventos.save(e); });
+                aplicadas.save(new SemillaAplicada(clave));
+            }
         };
     }
 

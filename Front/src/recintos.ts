@@ -52,6 +52,11 @@ const RECINTOS: Record<string, Recinto> = {
     capacidad: "3.300 espectadores aprox.",
     descripcion: "Clásica sala de la calle Corrientes para recitales, comedia y espectáculos.",
   },
+  "Club Ciudad de Buenos Aires": {
+    tipo: "Predio deportivo al aire libre",
+    zona: "Núñez, Ciudad de Buenos Aires",
+    descripcion: "Club con amplios espacios verdes en el norte de la ciudad, sede de Primavera Sound Buenos Aires.",
+  },
   "Parque Sarmiento": {
     tipo: "Parque al aire libre",
     direccion: "Av. Ricardo Balbín 4750",

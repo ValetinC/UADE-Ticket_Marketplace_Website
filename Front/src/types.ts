@@ -23,6 +23,12 @@ export interface Event {
   motivoSituacion?: string | null;
   fechaOriginal?: string | null;
   horaOriginal?: string | null;
+  /** Ficha del festival: logo, afiche del line-up, grilla ("Titulo: a, b" por linea), fotos ("url | epigrafe | credito") y sitio. */
+  logoUrl?: string | null;
+  lineupUrl?: string | null;
+  lineup?: string | null;
+  galeria?: string | null;
+  sitioOficial?: string | null;
 }
 
 export interface Ticket {

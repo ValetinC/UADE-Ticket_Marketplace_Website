@@ -209,6 +209,11 @@ export interface ApiEvent {
   motivoSituacion: string | null;
   fechaOriginal: string | null;
   horaOriginal: string | null;
+  logoUrl: string | null;
+  lineupUrl: string | null;
+  lineup: string | null;
+  galeria: string | null;
+  sitioOficial: string | null;
 }
 
 function mapEvent(event: ApiEvent): Event {
@@ -219,6 +224,7 @@ function mapEvent(event: ApiEvent): Event {
     rating: event.rating, reviewCount: event.cantidadResenas, description: event.descripcion ?? "", tags: [],
     hasAssignedSeats: event.asientosNumerados,
     situacion: event.situacion ?? "NORMAL", motivoSituacion: event.motivoSituacion, fechaOriginal: event.fechaOriginal, horaOriginal: event.horaOriginal,
+    logoUrl: event.logoUrl, lineupUrl: event.lineupUrl, lineup: event.lineup, galeria: event.galeria, sitioOficial: event.sitioOficial,
   };
 }
 
@@ -296,6 +302,11 @@ export interface EventoForm {
   imagenId: string;
   asientosNumerados: boolean;
   activo: boolean;
+  logoUrl: string;
+  lineupUrl: string;
+  lineup: string;
+  galeria: string;
+  sitioOficial: string;
 }
 
 export function listarEventosAdmin(auth: string | null) {

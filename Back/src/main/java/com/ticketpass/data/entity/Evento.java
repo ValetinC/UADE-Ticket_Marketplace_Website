@@ -34,6 +34,13 @@ public class Evento {
     /** Fecha y hora con las que se vendio originalmente (se completan al reprogramar). */
     private LocalDate fechaOriginal;
     private String horaOriginal;
+    // Contenido de la ficha. lineup: un grupo por linea, "Titulo: artista, artista". galeria: una foto por linea,
+    // "url | epigrafe | credito". Las imagenes se enlazan desde su sitio de origen (no se guardan en el proyecto).
+    @Column(length = 500) private String logoUrl;
+    @Column(length = 500) private String lineupUrl;
+    @Column(length = 4000) private String lineup;
+    @Column(length = 4000) private String galeria;
+    @Column(length = 300) private String sitioOficial;
     // Titulo original de los eventos de ejemplo: el seeder los reconoce aunque el admin les cambie el nombre
     private String semilla;
     public Evento() {}
@@ -42,6 +49,8 @@ public class Evento {
     public boolean isActivo(){return activo;} public String getSemilla(){return semilla;}
     public Situacion getSituacion(){return situacion;} public String getMotivoSituacion(){return motivoSituacion;}
     public LocalDate getFechaOriginal(){return fechaOriginal;} public String getHoraOriginal(){return horaOriginal;}
+    public String getLogoUrl(){return logoUrl;} public String getLineupUrl(){return lineupUrl;} public String getLineup(){return lineup;}
+    public String getGaleria(){return galeria;} public String getSitioOficial(){return sitioOficial;}
     /** Se puede comprar: activo, no suspendido ni cancelado (la fecha la controla la venta). */
     public boolean admiteVentas(){return activo && (situacion == Situacion.NORMAL || situacion == Situacion.REPROGRAMADO);}
     public void suspender(String motivo){this.situacion = Situacion.SUSPENDIDO; this.motivoSituacion = motivo;}
@@ -60,4 +69,8 @@ public class Evento {
         this.precio=precio; this.stock=stock; this.descripcion=descripcion; this.imagenId=imagenId; this.asientosNumerados=asientosNumerados;
     }
     public void setAsientosNumerados(boolean asientosNumerados){this.asientosNumerados=asientosNumerados;}
+    /** Logo, afiche y grilla del line-up, fotos de ediciones anteriores y sitio oficial. */
+    public void setContenido(String logoUrl, String lineupUrl, String lineup, String galeria, String sitioOficial) {
+        this.logoUrl=logoUrl; this.lineupUrl=lineupUrl; this.lineup=lineup; this.galeria=galeria; this.sitioOficial=sitioOficial;
+    }
 }
