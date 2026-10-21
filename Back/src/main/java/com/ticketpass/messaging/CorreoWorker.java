@@ -20,6 +20,7 @@ import org.springframework.stereotype.Component;
  * CompraRealizada: el correo con las entradas (QR de cada una, datos del evento y ubicacion).
  * SuscripcionActivada: la confirmacion de los temas a los que se suscribio.
  * AvisoCambioEvento: el aviso de suspension, reprogramacion o cancelacion (uno por compra).
+ * CorreoManual: un correo que el admin escribio desde el panel (uno por destinatario).
  * ReintegroRealizado: la confirmacion de que se devolvio el dinero. Si el servidor de correo no responde, la excepcion
  * revierte la sesion JMS y Artemis reintenta (5s, 10s, 20s, 40s) antes de mandar el mensaje a la DLQ.
  */
@@ -30,8 +31,11 @@ public class CorreoWorker {
     private final ServicioCorreo correo;
     private final ObjectMapper json;
     private final FalloConsumoRepository fallos;
+    private final com.ticketpass.data.repository.EnvioManualRepository enviosManuales;
 
-    public CorreoWorker(VentaRepository ventas, ServicioCorreo correo, ObjectMapper json, FalloConsumoRepository fallos) {
+    public CorreoWorker(VentaRepository ventas, ServicioCorreo correo, ObjectMapper json, FalloConsumoRepository fallos,
+                        com.ticketpass.data.repository.EnvioManualRepository enviosManuales) {
+        this.enviosManuales = enviosManuales;
         this.ventas = ventas;
         this.correo = correo;
         this.json = json;
@@ -45,6 +49,11 @@ public class CorreoWorker {
             else if (SuscripcionActivada.TIPO.equals(tipo)) confirmarSuscripcion(json.readValue(payload, SuscripcionActivada.class));
             else if (com.ticketpass.messaging.eventos.AvisoCambioEvento.TIPO.equals(tipo)) correo.enviarAvisoCambio(json.readValue(payload, com.ticketpass.messaging.eventos.AvisoCambioEvento.class));
             else if (com.ticketpass.messaging.eventos.ReintegroRealizado.TIPO.equals(tipo)) correo.enviarReintegro(json.readValue(payload, com.ticketpass.messaging.eventos.ReintegroRealizado.class));
+            else if (com.ticketpass.messaging.eventos.CorreoManual.TIPO.equals(tipo)) {
+                var manual = json.readValue(payload, com.ticketpass.messaging.eventos.CorreoManual.class);
+                correo.enviarManual(manual);
+                enviosManuales.sumarEnviado(manual.envioId());
+            }
         } catch (MailException e) {
             // Queda registrado el motivo para el panel; la excepcion sigue para que Artemis reintente
             fallos.save(new FalloConsumo(outboxId, MessagingConfig.SUSCRIPCION_CORREOS, tipo, motivo(e)));

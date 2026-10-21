@@ -25,6 +25,7 @@ const SECCIONES_ADMIN: { label: string; seccion: SeccionAdmin }[] = [
   { label: "Resumen", seccion: "resumen" },
   { label: "Eventos", seccion: "eventos" },
   { label: "Reseñas", seccion: "resenas" },
+  { label: "Correos", seccion: "correos" },
   { label: "Mensajería", seccion: "mensajeria" },
 ];
 

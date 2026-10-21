@@ -27,7 +27,25 @@ public class AdminController {
     private final ServicioEventos eventos;
     private final ServicioAdmin admin;
     private final ServicioResenas resenas;
-    public AdminController(ServicioEventos eventos, ServicioAdmin admin, ServicioResenas resenas) { this.eventos = eventos; this.admin = admin; this.resenas = resenas; }
+    private final com.ticketpass.business.services.ServicioCorreosManuales correos;
+    public AdminController(ServicioEventos eventos, ServicioAdmin admin, ServicioResenas resenas, com.ticketpass.business.services.ServicioCorreosManuales correos) {
+        this.eventos = eventos; this.admin = admin; this.resenas = resenas; this.correos = correos;
+    }
+
+    /** Cuantos suscriptores hay por tema y las cuentas de clientes, para elegir a quien escribir. */
+    @GetMapping("/correos/audiencia")
+    public com.ticketpass.dto.CorreoDtos.Audiencia audienciaCorreos() { return correos.audiencia(); }
+
+    /** Ultimos correos manuales, con cuantos ya salieron. */
+    @GetMapping("/correos")
+    public List<com.ticketpass.dto.CorreoDtos.EnvioResponse> historialCorreos() { return correos.historial(); }
+
+    /** 202: el envio queda registrado y los correos salen por la cola, de a uno. */
+    @PostMapping("/correos")
+    public ResponseEntity<com.ticketpass.dto.CorreoDtos.EnvioResponse> enviarCorreo(@Valid @RequestBody com.ticketpass.dto.CorreoDtos.EnvioRequest pedido,
+                                                                                   org.springframework.security.core.Authentication auth) {
+        return ResponseEntity.accepted().body(correos.enviar(pedido, auth.getName()));
+    }
 
     @GetMapping("/resumen")
     public Resumen resumen() { return admin.resumen(); }

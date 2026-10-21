@@ -1,4 +1,4 @@
-export type SeccionAdmin = "resumen" | "eventos" | "resenas" | "mensajeria";
+export type SeccionAdmin = "resumen" | "eventos" | "resenas" | "correos" | "mensajeria";
 
 export type Page = "login" | "home" | "events" | "event-detail" | "cart" | "mis-tickets" | "resenas" | "devoluciones" | "perfil" | "admin";
 

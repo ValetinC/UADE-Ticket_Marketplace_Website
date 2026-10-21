@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import GestionEventos from "../components/admin/GestionEventos";
 import GestionResenas from "../components/admin/GestionResenas";
+import GestionCorreos from "../components/admin/GestionCorreos";
 import { ApiError, obtenerMensajeria, obtenerResumenAdmin, reintentarDlq, type MensajeriaAdmin, type ResumenAdmin } from "../api";
 
 import type { SeccionAdmin } from "../types";
@@ -20,7 +21,7 @@ function mensajeError(e: unknown) {
 }
 
 /** Panel de administracion: resumen de ventas y estado de la integracion asincronica (broker, outbox, DLQ, SOAP). */
-const TITULOS: Record<SeccionAdmin, string> = { resumen: "Resumen", eventos: "Eventos", resenas: "Reseñas", mensajeria: "Integración y mensajería" };
+const TITULOS: Record<SeccionAdmin, string> = { resumen: "Resumen", eventos: "Eventos", resenas: "Reseñas", correos: "Correos", mensajeria: "Integración y mensajería" };
 
 /** Panel de administracion. La seccion se elige desde la barra superior. */
 export default function Admin({ seccion }: { seccion: SeccionAdmin }) {
@@ -32,6 +33,7 @@ export default function Admin({ seccion }: { seccion: SeccionAdmin }) {
         {seccion === "resumen" && <PanelResumen />}
         {seccion === "eventos" && <GestionEventos />}
         {seccion === "resenas" && <GestionResenas />}
+        {seccion === "correos" && <GestionCorreos />}
         {seccion === "mensajeria" && <PanelMensajeria />}
       </div>
     </main>

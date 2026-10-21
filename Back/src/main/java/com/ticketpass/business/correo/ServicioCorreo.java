@@ -170,6 +170,21 @@ public class ServicioCorreo {
         enviar(email, "Te suscribiste a las novedades de TicketPass", "Vas a recibir " + lista, cuerpo, "Te suscribiste a: " + lista + ". Podés cambiarlo desde tu perfil.", List.of());
     }
 
+    /** Correo escrito por el admin. El texto se escapa: una linea en blanco separa parrafos y un salto simple se respeta. */
+    public void enviarManual(com.ticketpass.messaging.eventos.CorreoManual c) {
+        var parrafos = new StringBuilder();
+        for (var p : c.mensaje().split("\\R\\s*\\R")) parrafos.append(parrafo(htmlEscape(p.strip()).replaceAll("\\R", "<br>")));
+        var cuerpo = titulo(htmlEscape(c.asunto()))
+            + (c.nombre() != null ? parrafo("Hola " + htmlEscape(c.nombre()) + ",") : "")
+            + parrafos
+            + (c.textoBoton() != null && c.urlBoton() != null ? boton(htmlEscape(c.textoBoton()), c.urlBoton()) : "")
+            + "<p style=\"margin:24px 0 0;font-size:13px;line-height:1.5;color:" + TEXTO_2 + ";\">" + htmlEscape(c.motivo()) + "</p>";
+        String texto = (c.nombre() != null ? "Hola " + c.nombre() + ",\n\n" : "") + c.mensaje()
+            + (c.urlBoton() != null ? "\n\n" + (c.textoBoton() != null ? c.textoBoton() + ": " : "") + c.urlBoton() : "") + "\n\n" + c.motivo();
+        String pre = c.mensaje().replaceAll("\\s+", " ");
+        enviar(c.email(), c.asunto(), pre.length() > 110 ? pre.substring(0, 110) + "…" : pre, cuerpo, texto, List.of());
+    }
+
     private record Adjunto(String cid, byte[] png) {}
 
     private void enviar(String para, String asunto, String preencabezado, String cuerpo, String texto, List<Adjunto> imagenes) {

@@ -391,3 +391,33 @@ export function moderarResena(id: number, cambios: { oculta?: boolean; descartar
   return request<Review>(`/admin/resenas/${id}`, { method: "PATCH", headers: conSesion(), body: JSON.stringify(cambios) });
 }
 
+
+// ---------------------------------------------------------------- Correos manuales (admin)
+
+export type TemaSuscripcion = "noticias" | "promociones" | "sorteos";
+
+export interface DestinatarioCorreo { nombre: string; email: string; verificado: boolean; noticias: boolean; promociones: boolean; sorteos: boolean }
+export interface AudienciaCorreos { noticias: number; promociones: number; sorteos: number; usuarios: DestinatarioCorreo[] }
+export interface EnvioCorreo { id: number; fecha: string; asunto: string; destino: string; destinatarios: number; enviados: number; autor: string }
+export interface EnvioCorreoForm {
+  destino: "persona" | "suscriptores";
+  email: string;
+  temas: TemaSuscripcion[];
+  asunto: string;
+  mensaje: string;
+  textoBoton: string;
+  urlBoton: string;
+}
+
+export function obtenerAudienciaCorreos() {
+  return request<AudienciaCorreos>("/admin/correos/audiencia", { method: "GET", headers: conSesion() });
+}
+
+export function listarEnviosCorreo() {
+  return request<EnvioCorreo[]>("/admin/correos", { method: "GET", headers: conSesion() });
+}
+
+/** El backend responde 202: el envio queda registrado y los correos salen por la cola. */
+export function enviarCorreoManual(datos: EnvioCorreoForm) {
+  return request<EnvioCorreo>("/admin/correos", { method: "POST", headers: conSesion(), body: JSON.stringify(datos) });
+}
