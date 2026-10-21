@@ -38,6 +38,7 @@ public class MonitorBroker {
             cola(MessagingConfig.SUSCRIPCION_NOTIFICACIONES, "Llama al servicio SOAP de notificaciones"),
             cola(MessagingConfig.SUSCRIPCION_AUDITORIA, "Registra cada evento en el log de auditoría"),
             cola(MessagingConfig.SUSCRIPCION_CORREOS, "Envía los mails de compras, avisos, reintegros y suscripciones"),
+            cola(MessagingConfig.SUSCRIPCION_BANDEJA, "Crea las notificaciones de la campanita de cada usuario"),
             cola(MessagingConfig.COLA_REINTEGROS, "Cola punto a punto: devuelve el dinero de cada compra, una sola vez"));
     }
 

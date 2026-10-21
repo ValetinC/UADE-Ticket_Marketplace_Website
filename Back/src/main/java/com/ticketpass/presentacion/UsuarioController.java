@@ -13,7 +13,18 @@ import org.springframework.web.bind.annotation.*;
 @RequestMapping("/api/v1/usuarios/me")
 public class UsuarioController {
     private final ServicioUsuarios usuarios;
-    public UsuarioController(ServicioUsuarios usuarios) { this.usuarios = usuarios; }
+    private final com.ticketpass.business.services.ServicioBandeja bandeja;
+    public UsuarioController(ServicioUsuarios usuarios, com.ticketpass.business.services.ServicioBandeja bandeja) { this.usuarios = usuarios; this.bandeja = bandeja; }
+
+    /** Las ultimas 30 notificaciones del usuario y cuantas no leyo. */
+    @GetMapping("/notificaciones")
+    public com.ticketpass.dto.NotificacionDtos.Bandeja notificaciones(Authentication auth) { return bandeja.bandeja(auth.getName()); }
+
+    @PostMapping("/notificaciones/leidas")
+    public com.ticketpass.dto.NotificacionDtos.Bandeja marcarTodasLeidas(Authentication auth) { return bandeja.marcarTodasLeidas(auth.getName()); }
+
+    @PostMapping("/notificaciones/{id}/leida")
+    public com.ticketpass.dto.NotificacionDtos.Bandeja marcarLeida(Authentication auth, @PathVariable Long id) { return bandeja.marcarLeida(auth.getName(), id); }
 
     @GetMapping
     public UsuarioResponse obtener(Authentication auth) { return UsuarioResponse.from(usuarios.buscarPorEmail(auth.getName())); }

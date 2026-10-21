@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import type { Page, CartItem, Notification, SeccionAdmin, Ticket } from "./types";
 import BarraVistaPrevia from "./components/admin/BarraVistaPrevia";
-import { NOTIFICATIONS } from "./data";
 import Navbar from "./components/Navbar";
 import IntroTicket from "./components/IntroTicket";
 import { aplicarTema, temaInicial, type Tema } from "./tema";
@@ -40,7 +39,7 @@ export default function App() {
   const [page, setPage] = useState<Page>("home");
   const [selectedEventId, setSelectedEventId] = useState<string>("");
   const [cart, setCart] = useState<CartItem[]>([]);
-  const [notifications, setNotifications] = useState<Notification[]>(NOTIFICATIONS);
+  const [notifications, setNotifications] = useState<Notification[]>([]);
   // null mientras se cargan las compras del usuario desde el backend
   const [tickets, setTickets] = useState<Ticket[] | null>(null);
   const [ticketsError, setTicketsError] = useState<string | null>(null);
@@ -54,10 +53,46 @@ export default function App() {
       .catch(() => { setTickets([]); setTicketsError("No pudimos cargar tus tickets. Intentá de nuevo en unos minutos."); });
   }, [page, isAuthenticated]);
 
+  // Notificaciones del usuario: se piden al entrar y cada 15 s (las crea un consumidor del broker, asi que llegan
+  // unos instantes despues de la compra, el cambio de un evento o el reintegro)
+  async function cargarNotificaciones() {
+    try { setNotifications((await api.obtenerNotificaciones()).notificaciones); } catch { /* se reintenta en el proximo ciclo */ }
+  }
+
+  useEffect(() => {
+    if (!isAuthenticated) { setNotifications([]); return; }
+    cargarNotificaciones();
+    const ciclo = setInterval(cargarNotificaciones, 15000);
+    const alVolver = () => { if (document.visibilityState === "visible") cargarNotificaciones(); };
+    document.addEventListener("visibilitychange", alVolver);
+    return () => { clearInterval(ciclo); document.removeEventListener("visibilitychange", alVolver); };
+  }, [isAuthenticated]);
+
+  /** Despues de una accion que genera una notificacion por el broker, se vuelve a pedir en unos segundos. */
+  const refrescarNotificacionesEnBreve = () => { setTimeout(cargarNotificaciones, 1500); setTimeout(cargarNotificaciones, 5000); };
+
+  async function marcarNotificacionesLeidas() {
+    setNotifications((prev) => prev.map((n) => ({ ...n, leida: true })));
+    try { setNotifications((await api.marcarNotificacionesLeidas()).notificaciones); } catch { /* queda marcada en pantalla */ }
+  }
+
+  /** Tocar una notificacion la marca leida y lleva a donde corresponde. */
+  function abrirNotificacion(n: Notification) {
+    if (!n.leida) {
+      setNotifications((prev) => prev.map((x) => (x.id === n.id ? { ...x, leida: true } : x)));
+      api.marcarNotificacionLeida(n.id).catch(() => {});
+    }
+    const destino = n.destino ?? "";
+    if (destino.startsWith("evento:")) navigate("event-detail", destino.slice("evento:".length));
+    else if (destino.startsWith("admin:")) { setSeccionAdmin(destino.slice("admin:".length) as SeccionAdmin); setVistaUsuario(false); navigate("admin"); }
+    else if (destino === "mis-tickets" || destino === "devoluciones" || destino === "perfil") navigate(destino);
+  }
+
   /** Pide el reintegro (202: se procesa desde la cola) y vuelve a cargar las compras para ver el nuevo estado. */
   async function pedirReintegro(ventaId: string) {
     const token = localStorage.getItem("ticketpass_token");
     await api.pedirReintegro(token, ventaId);
+    refrescarNotificacionesEnBreve();
     setTickets(await api.fetchMisTickets(token));
   }
 
@@ -85,7 +120,8 @@ export default function App() {
   }
 
   function handleCheckout(carritoItem: CartItem, payMethod: string) {
-    return api.comprar(localStorage.getItem("ticketpass_token"), carritoItem.eventId, carritoItem.quantity, payMethod, carritoItem.sectionId, carritoItem.seats);
+    return api.comprar(localStorage.getItem("ticketpass_token"), carritoItem.eventId, carritoItem.quantity, payMethod, carritoItem.sectionId, carritoItem.seats)
+      .then((r) => { refrescarNotificacionesEnBreve(); return r; });
   }
 
   async function cargarUsuario(session: api.AuthResponse) {
@@ -133,20 +169,10 @@ export default function App() {
       });
       return [...prev, item];
     });
-    addNotification({ tipo: "compra", titulo: "Entrada agregada al carrito", mensaje: `${item.title} — ${item.section} fue agregada a tu carrito.` });
   }
 
   function removeFromCart(eventId: string, section?: string) {
     setCart((prev) => prev.filter((i) => !(i.eventId === eventId && (section === undefined || i.section === section))));
-  }
-
-  // Notifications
-  function addNotification(n: Omit<Notification, "id" | "fecha" | "leida">) {
-    setNotifications((prev) => [{ ...n, id: `n${Date.now()}`, fecha: new Date().toISOString().split("T")[0], leida: false }, ...prev]);
-  }
-
-  function markNotificationsRead() {
-    setNotifications((prev) => prev.map((n) => ({ ...n, leida: true })));
   }
 
   return (
@@ -183,9 +209,9 @@ export default function App() {
             seccionAdmin={seccionAdmin}
             onSeccionAdmin={(s) => { setSeccionAdmin(s); navigate("admin"); }}
             onVerComoUsuario={() => { setVistaUsuario(true); navigate("home"); }}
-            onMarkNotificationsRead={
-              markNotificationsRead
-            }
+            onMarkNotificationsRead={marcarNotificacionesLeidas}
+            onAbrirNotificacion={abrirNotificacion}
+            onAbrirBandeja={cargarNotificaciones}
           />
 
           {page === "home" && (

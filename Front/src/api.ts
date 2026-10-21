@@ -1,4 +1,4 @@
-import type { EstadoVenta, Event, Review, SituacionEvento, Ticket } from "./types";
+import type { EstadoVenta, Event, Notification, Review, SituacionEvento, Ticket } from "./types";
 import { eventoFinalizado } from "./fechas";
 
 const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:8080/api/v1";
@@ -420,4 +420,20 @@ export function listarEnviosCorreo() {
 /** El backend responde 202: el envio queda registrado y los correos salen por la cola. */
 export function enviarCorreoManual(datos: EnvioCorreoForm) {
   return request<EnvioCorreo>("/admin/correos", { method: "POST", headers: conSesion(), body: JSON.stringify(datos) });
+}
+
+// ---------------------------------------------------------------- Notificaciones (campanita)
+
+export interface BandejaNotificaciones { noLeidas: number; notificaciones: Notification[] }
+
+export function obtenerNotificaciones() {
+  return request<BandejaNotificaciones>("/usuarios/me/notificaciones", { method: "GET", headers: conSesion() });
+}
+
+export function marcarNotificacionesLeidas() {
+  return request<BandejaNotificaciones>("/usuarios/me/notificaciones/leidas", { method: "POST", headers: conSesion() });
+}
+
+export function marcarNotificacionLeida(id: number) {
+  return request<BandejaNotificaciones>(`/usuarios/me/notificaciones/${id}/leida`, { method: "POST", headers: conSesion() });
 }

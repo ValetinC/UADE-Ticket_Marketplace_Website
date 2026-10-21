@@ -107,11 +107,14 @@ export interface CartItem {
   seats?: string[];
 }
 
+/** Notificacion de la campanita, guardada en el backend para cada usuario. destino: a donde lleva al tocarla. */
 export interface Notification {
-  id: string;
-  tipo: "compra" | "pago" | "envio" | "devolucion" | "promo";
+  id: number;
+  tipo: "compra" | "evento" | "devolucion" | "resena" | "promo" | "cuenta" | "admin";
   titulo: string;
   mensaje: string;
+  destino: string | null;
+  /** Fecha y hora ISO */
   fecha: string;
   leida: boolean;
 }

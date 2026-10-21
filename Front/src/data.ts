@@ -1,4 +1,4 @@
-import type { Event, Ticket, Review, Devolucion, Notification } from "./types";
+import type { Event, Ticket, Review, Devolucion } from "./types";
 
 export const EVENTS: Event[] = [
   {
@@ -105,37 +105,3 @@ export const EVENTS: Event[] = [
   },
 ];
 
-export const NOTIFICATIONS: Notification[] = [
-  {
-    id: "n1",
-    tipo: "compra",
-    titulo: "¡Compra confirmada!",
-    mensaje: "Tus entradas para Lollapalooza Argentina ya están disponibles en Mis Tickets.",
-    fecha: "2026-08-20",
-    leida: false,
-  },
-  {
-    id: "n2",
-    tipo: "promo",
-    titulo: "Acceso anticipado — Coldplay Tour",
-    mensaje: "Como miembro premium tenés 48hs de acceso anticipado a las entradas del Tour Music of the Spheres.",
-    fecha: "2026-08-19",
-    leida: false,
-  },
-  {
-    id: "n3",
-    tipo: "devolucion",
-    titulo: "Devolución procesada",
-    mensaje: "Tu reintegro de $4.200 por Techno Dimensions fue acreditado en tu tarjeta terminada en 4821.",
-    fecha: "2026-08-05",
-    leida: true,
-  },
-  {
-    id: "n4",
-    tipo: "pago",
-    titulo: "Pago verificado",
-    mensaje: "El pago de $12.000 por el Superclásico fue confirmado. Número de orden: ORD-2026-00934.",
-    fecha: "2026-08-15",
-    leida: true,
-  },
-];

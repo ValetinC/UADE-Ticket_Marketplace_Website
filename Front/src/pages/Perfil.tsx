@@ -2,7 +2,8 @@ import { useState } from "react";
 import { ApiError, type Usuario } from "../api";
 import type { Ticket, Notification, Page } from "../types";
 import SuscripcionesCorreo from "../components/SuscripcionesCorreo";
-import { IconoCaja, IconoDevolucion, IconoEntrada, IconoNovedad, IconoTarjeta } from "../components/Iconos";
+import { IconoCaja, IconoDevolucion, IconoEntrada, IconoNovedad } from "../components/Iconos";
+import { haceCuanto } from "../components/Navbar";
 
 interface Props {
   tickets: Ticket[];
@@ -158,7 +159,7 @@ export default function Perfil({ tickets, notifications, onNavigate, onLogout, u
                 <div className="flex-1">
                   <p className="text-sm font-semibold text-[var(--tp-text)]">{n.titulo}</p>
                   <p className="text-xs mt-1" style={{ color: "var(--tp-text-2)" }}>{n.mensaje}</p>
-                  <p className="text-xs mt-1" style={{ color: "var(--tp-text-3)" }}>{n.fecha}</p>
+                  <p className="text-xs mt-1" style={{ color: "var(--tp-text-3)" }}>{haceCuanto(n.fecha)}</p>
                 </div>
                 {!n.leida && <div className="w-2 h-2 rounded-full mt-1" style={{ background: "var(--tp-accent)" }} />}
               </div>
@@ -175,8 +176,7 @@ export default function Perfil({ tickets, notifications, onNavigate, onLogout, u
 function IconoNotificacion({ tipo }: { tipo: Notification["tipo"] }) {
   switch (tipo) {
     case "compra": return <IconoEntrada />;
-    case "pago": return <IconoTarjeta />;
-    case "envio": return <IconoCaja />;
+    case "evento": return <IconoCaja />;
     case "devolucion": return <IconoDevolucion />;
     default: return <IconoNovedad />;
   }

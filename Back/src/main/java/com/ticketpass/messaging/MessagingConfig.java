@@ -21,10 +21,12 @@ public class MessagingConfig {
     public static final String SUSCRIPCION_NOTIFICACIONES = "notificaciones";
     public static final String SUSCRIPCION_AUDITORIA = "auditoria";
     public static final String SUSCRIPCION_CORREOS = "correos";
+    public static final String SUSCRIPCION_BANDEJA = "bandeja";
     // Fully Qualified Queue Name: direccion::cola
     public static final String COLA_NOTIFICACIONES = TOPICO_EVENTOS + "::" + SUSCRIPCION_NOTIFICACIONES;
     public static final String COLA_AUDITORIA = TOPICO_EVENTOS + "::" + SUSCRIPCION_AUDITORIA;
     public static final String COLA_CORREOS = TOPICO_EVENTOS + "::" + SUSCRIPCION_CORREOS;
+    public static final String COLA_BANDEJA = TOPICO_EVENTOS + "::" + SUSCRIPCION_BANDEJA;
     /** Cola punto a punto (ANYCAST): cada reintegro lo procesa un solo consumidor, una sola vez. */
     public static final String COLA_REINTEGROS = "ticketpass.reintegros";
 
@@ -36,7 +38,8 @@ public class MessagingConfig {
                 .addRoutingType(RoutingType.MULTICAST)
                 .addQueueConfiguration(suscripcion(SUSCRIPCION_NOTIFICACIONES))
                 .addQueueConfiguration(suscripcion(SUSCRIPCION_AUDITORIA))
-                .addQueueConfiguration(suscripcion(SUSCRIPCION_CORREOS)));
+                .addQueueConfiguration(suscripcion(SUSCRIPCION_CORREOS))
+                .addQueueConfiguration(suscripcion(SUSCRIPCION_BANDEJA)));
 
             config.addAddressConfiguration(new CoreAddressConfiguration()
                 .setName(COLA_REINTEGROS)

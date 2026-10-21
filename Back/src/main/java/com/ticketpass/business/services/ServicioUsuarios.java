@@ -34,9 +34,11 @@ public class ServicioUsuarios {
     private final ServicioCorreo correo;
     private final EventPublisher eventos;
     private final boolean codigoEnLog;
+    private final ServicioBandeja bandeja;
     private final SecureRandom azar = new SecureRandom();
 
-    public ServicioUsuarios(UsuarioRepository usuarios, PasswordEncoder passwordEncoder, ServicioCorreo correo, EventPublisher eventos, @Value("${app.mail.codigo-en-log:false}") boolean codigoEnLog) {
+    public ServicioUsuarios(UsuarioRepository usuarios, PasswordEncoder passwordEncoder, ServicioCorreo correo, EventPublisher eventos, @Value("${app.mail.codigo-en-log:false}") boolean codigoEnLog, ServicioBandeja bandeja) {
+        this.bandeja = bandeja;
         this.usuarios = usuarios;
         this.passwordEncoder = passwordEncoder;
         this.correo = correo;
@@ -112,6 +114,8 @@ public class ServicioUsuarios {
         }
         usuario.setEmailVerificado(true);
         usuario.limpiarCodigo();
+        bandeja.crear(usuario.getId(), "cuenta", "¡Bienvenido a TicketPass, " + usuario.getNombre() + "!",
+            "Tu correo quedó validado. Desde tu perfil podés suscribirte a promociones, noticias y sorteos.", "perfil", "bienvenida:" + usuario.getId());
         return usuario;
     }
 

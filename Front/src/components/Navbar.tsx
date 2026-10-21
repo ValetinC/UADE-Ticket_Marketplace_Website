@@ -11,6 +11,9 @@ interface Props {
   cartCount: number;
   notifications: Notification[];
   onMarkNotificationsRead: () => void;
+  onAbrirNotificacion: (n: Notification) => void;
+  /** Al desplegar la campanita se vuelven a pedir, para mostrar lo mas reciente. */
+  onAbrirBandeja: () => void;
   inicial: string;
   tema: Tema;
   onCambiarTema: () => void;
@@ -29,9 +32,19 @@ const SECCIONES_ADMIN: { label: string; seccion: SeccionAdmin }[] = [
   { label: "Mensajería", seccion: "mensajeria" },
 ];
 
+/** "hace 5 min", "hace 3 h", "ayer" o la fecha. */
+export function haceCuanto(iso: string) {
+  const minutos = Math.round((Date.now() - new Date(iso).getTime()) / 60000);
+  if (minutos < 1) return "Recién";
+  if (minutos < 60) return `Hace ${minutos} min`;
+  if (minutos < 24 * 60) return `Hace ${Math.round(minutos / 60)} h`;
+  if (minutos < 48 * 60) return "Ayer";
+  return new Date(iso).toLocaleDateString("es-AR", { day: "numeric", month: "short" });
+}
+
 const CIRCULO = { width: 50, height: 50, borderRadius: 9999, background: "var(--tp-accent)", color: "var(--tp-on-accent)" } as const;
 
-export default function Navbar({ currentPage, onNavigate, cartCount, notifications, onMarkNotificationsRead, inicial, tema, onCambiarTema, modo = "cliente", seccionAdmin, onSeccionAdmin, onVerComoUsuario }: Props) {
+export default function Navbar({ currentPage, onNavigate, cartCount, notifications, onMarkNotificationsRead, onAbrirNotificacion, onAbrirBandeja, inicial, tema, onCambiarTema, modo = "cliente", seccionAdmin, onSeccionAdmin, onVerComoUsuario }: Props) {
   const [showNotifications, setShowNotifications] = useState(false);
   const [showMenu, setShowMenu] = useState(false);
   const unread = notifications.filter((n) => !n.leida).length;
@@ -100,7 +113,7 @@ export default function Navbar({ currentPage, onNavigate, cartCount, notificatio
             <button
               type="button"
               aria-label={unread > 0 ? `Notificaciones, ${unread} sin leer` : "Notificaciones"}
-              onClick={() => { setShowNotifications(!showNotifications); setShowMenu(false); }}
+              onClick={() => { if (!showNotifications) onAbrirBandeja(); setShowNotifications(!showNotifications); setShowMenu(false); }}
               className="relative w-11 h-11 flex items-center justify-center bg-transparent border-0 cursor-pointer hover:text-[var(--tp-accent)]"
               style={{ color: showNotifications ? "var(--tp-accent)" : "var(--tp-text)" }}
             >
@@ -118,18 +131,27 @@ export default function Navbar({ currentPage, onNavigate, cartCount, notificatio
               <div className="absolute right-0 top-14 w-80 rounded-[20px] overflow-hidden" style={{ background: "var(--tp-surface)", border: "2px solid var(--tp-line)" }}>
                 <div className="flex items-center justify-between px-5 py-4" style={{ borderBottom: "2px solid var(--tp-line)" }}>
                   <span className="font-display text-2xl" style={{ color: "var(--tp-display)" }}>Notificaciones</span>
-                  <button type="button" onClick={onMarkNotificationsRead} className="text-sm font-medium bg-transparent border-0 cursor-pointer hover:underline" style={{ color: "var(--tp-text)" }}>Marcar leídas</button>
+                  {unread > 0 && <button type="button" onClick={onMarkNotificationsRead} className="text-sm font-medium bg-transparent border-0 cursor-pointer hover:underline" style={{ color: "var(--tp-text)" }}>Marcar leídas</button>}
                 </div>
                 <div className="max-h-72 overflow-y-auto">
+                  {notifications.length === 0 && (
+                    <p className="m-0 px-5 py-8 text-sm text-center" style={{ color: "var(--tp-text-2)" }}>No tenés notificaciones todavía. Te avisamos acá cuando compres, cambie un evento o haya novedades.</p>
+                  )}
                   {notifications.map((n) => (
-                    <div key={n.id} className="px-5 py-3 flex gap-3" style={{ borderBottom: "1px solid var(--tp-line)", background: n.leida ? "transparent" : "var(--tp-bg)" }}>
-                      <div className="flex-1 min-w-0">
-                        <p className="text-sm font-bold truncate" style={{ color: "var(--tp-text)" }}>{n.titulo}</p>
-                        <p className="text-sm mt-0.5 leading-snug" style={{ color: "var(--tp-text-2)" }}>{n.mensaje}</p>
-                        <p className="text-xs mt-1" style={{ color: "var(--tp-text-3)" }}>{n.fecha}</p>
-                      </div>
+                    <button
+                      key={n.id}
+                      type="button"
+                      onClick={() => { onAbrirNotificacion(n); if (n.destino) setShowNotifications(false); }}
+                      className="w-full text-left px-5 py-3 flex gap-3 border-0 cursor-pointer hover:brightness-110"
+                      style={{ borderBottom: "1px solid var(--tp-line)", background: n.leida ? "transparent" : "var(--tp-bg)", color: "inherit", font: "inherit" }}
+                    >
+                      <span className="flex-1 min-w-0">
+                        <span className="block text-sm font-bold" style={{ color: "var(--tp-text)" }}>{n.titulo}</span>
+                        <span className="block text-sm mt-0.5 leading-snug" style={{ color: "var(--tp-text-2)" }}>{n.mensaje}</span>
+                        <span className="block text-xs mt-1" style={{ color: "var(--tp-text-3)" }}>{haceCuanto(n.fecha)}</span>
+                      </span>
                       {!n.leida && <span className="w-2.5 h-2.5 rounded-full mt-1.5 shrink-0" style={{ background: "var(--tp-accent)" }} aria-label="Sin leer" />}
-                    </div>
+                    </button>
                   ))}
                 </div>
               </div>

@@ -23,9 +23,10 @@ public class ServicioResenas {
     private final ResenaRepository resenas;
     private final UsuarioRepository usuarios;
     private final ServicioEventos eventos;
+    private final ServicioBandeja bandeja;
 
-    public ServicioResenas(ResenaRepository resenas, UsuarioRepository usuarios, ServicioEventos eventos) {
-        this.resenas = resenas; this.usuarios = usuarios; this.eventos = eventos;
+    public ServicioResenas(ResenaRepository resenas, UsuarioRepository usuarios, ServicioEventos eventos, ServicioBandeja bandeja) {
+        this.resenas = resenas; this.usuarios = usuarios; this.eventos = eventos; this.bandeja = bandeja;
     }
 
     /** Reseñas visibles (no ocultas), de un evento o de todos, de la mas nueva a la mas vieja. */
@@ -62,6 +63,7 @@ public class ServicioResenas {
         if (resena.esDe(usuario(email)))
             throw new ReglaNegocioException(HttpStatus.CONFLICT, "resena-propia", "Reseña propia", "No podés reportar tu propia reseña.");
         resena.reportar(motivo);
+        bandeja.avisarAdmins("Reseña reportada", resena.getAutor() + " sobre " + resena.getEvento().getTitulo() + ": \"" + resena.getComentario() + "\"", "admin:resenas");
     }
 
     /** Votar "util" / "no-util", o quitar el voto con null. No se vota la reseña propia. */
@@ -96,6 +98,9 @@ public class ServicioResenas {
     public ResenaResponse responder(Long id, String texto) {
         var resena = buscar(id);
         resena.responder(texto.trim());
+        if (resena.getUsuario() != null)
+            bandeja.crear(resena.getUsuario().getId(), "resena", "TicketPass respondió tu reseña",
+                "Sobre " + resena.getEvento().getTitulo() + ": \"" + texto.trim() + "\"", "evento:" + resena.getEvento().getId(), null);
         return ResenaResponse.from(resena, null);
     }
 
