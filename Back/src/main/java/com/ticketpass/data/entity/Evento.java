@@ -3,6 +3,9 @@ package com.ticketpass.data.entity;
 import jakarta.persistence.*;
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
 
 @Entity
 @Table(name = "eventos")
@@ -41,6 +44,10 @@ public class Evento {
     @Column(length = 4000) private String lineup;
     @Column(length = 4000) private String galeria;
     @Column(length = 300) private String sitioOficial;
+    // Tipos de entrada. Pocos por evento: se cargan siempre junto con el evento
+    @OneToMany(mappedBy = "evento", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.EAGER)
+    @OrderBy("orden ASC, id ASC")
+    private List<SectorEvento> sectores = new ArrayList<>();
     // Titulo original de los eventos de ejemplo: el seeder los reconoce aunque el admin les cambie el nombre
     private String semilla;
     public Evento() {}
@@ -63,10 +70,24 @@ public class Evento {
     public void setStock(int stock){this.stock=stock;}
     public void setActivo(boolean activo){this.activo=activo;}
     public void setSemilla(String semilla){this.semilla=semilla;}
-    /** Datos editables desde el panel de administracion. */
-    public void actualizar(String titulo, String artista, String venue, String ciudad, LocalDate fecha, String hora, String categoria, BigDecimal precio, int stock, String descripcion, String imagenId, boolean asientosNumerados) {
+    /** Datos editables desde el panel de administracion. Precio, stock y asientos salen de los tipos de entrada. */
+    public void actualizar(String titulo, String artista, String venue, String ciudad, LocalDate fecha, String hora, String categoria, String descripcion, String imagenId) {
         this.titulo=titulo; this.artista=artista; this.venue=venue; this.ciudad=ciudad; this.fecha=fecha; this.hora=hora; this.categoria=categoria;
-        this.precio=precio; this.stock=stock; this.descripcion=descripcion; this.imagenId=imagenId; this.asientosNumerados=asientosNumerados;
+        this.descripcion=descripcion; this.imagenId=imagenId;
+    }
+
+    public List<SectorEvento> getSectores() { return sectores; }
+    public java.util.Optional<SectorEvento> sector(String codigo) { return sectores.stream().filter(s -> s.getCodigo().equals(codigo)).findFirst(); }
+
+    /**
+     * El resumen que usa el resto del sistema: precio = la entrada mas barata ("desde"), stock = suma de lo que queda
+     * a la venta, asientos numerados = si algun sector lo es.
+     */
+    public void recalcularResumen() {
+        if (sectores.isEmpty()) return;
+        this.precio = sectores.stream().map(SectorEvento::getPrecio).min(Comparator.naturalOrder()).orElse(precio);
+        this.stock = sectores.stream().mapToInt(SectorEvento::getDisponibles).sum();
+        this.asientosNumerados = sectores.stream().anyMatch(SectorEvento::isNumerado);
     }
     public void setAsientosNumerados(boolean asientosNumerados){this.asientosNumerados=asientosNumerados;}
     /** Logo, afiche y grilla del line-up, fotos de ediciones anteriores y sitio oficial. */

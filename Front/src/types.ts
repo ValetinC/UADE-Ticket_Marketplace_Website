@@ -2,6 +2,19 @@ export type SeccionAdmin = "resumen" | "eventos" | "resenas" | "correos" | "mens
 
 export type Page = "login" | "home" | "events" | "event-detail" | "cart" | "mis-tickets" | "resenas" | "devoluciones" | "perfil" | "admin";
 
+/** Tipo de entrada de un evento, definido por el admin. codigo: prefijo de los asientos si es numerado. */
+export interface SectorEvento {
+  id: number;
+  codigo: string;
+  nombre: string;
+  descripcion: string | null;
+  precio: number;
+  disponibles: number;
+  numerado: boolean;
+  filas: number | null;
+  asientosPorFila: number | null;
+}
+
 export interface Event {
   id: string;
   title: string;
@@ -18,7 +31,9 @@ export interface Event {
   reviewCount: number;
   description: string;
   tags: string[];
+  /** Si algun tipo de entrada es numerado */
   hasAssignedSeats?: boolean;
+  sectores: SectorEvento[];
   situacion?: SituacionEvento;
   motivoSituacion?: string | null;
   fechaOriginal?: string | null;

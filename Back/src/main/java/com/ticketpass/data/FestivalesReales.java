@@ -18,8 +18,7 @@ final class FestivalesReales {
     record Festival(String semilla, String titulo, String artista, String venue, String ciudad, String fecha, String hora,
                     String descripcion, String imagen, String logo, String afiche, String lineup, String galeria, String sitio) {
         void aplicarA(Evento e) {
-            e.actualizar(titulo, artista, venue, ciudad, LocalDate.parse(fecha), hora, e.getCategoria(), e.getPrecio(), e.getStock(),
-                descripcion, imagen, e.isAsientosNumerados());
+            e.actualizar(titulo, artista, venue, ciudad, LocalDate.parse(fecha), hora, e.getCategoria(), descripcion, imagen);
             e.setContenido(logo, afiche, lineup, galeria, sitio);
         }
     }

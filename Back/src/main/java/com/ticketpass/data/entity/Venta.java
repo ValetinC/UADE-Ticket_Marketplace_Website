@@ -15,6 +15,8 @@ public class Venta {
     @Column(nullable = false) private int cantidad;
     // Nullables para no romper las ventas registradas antes de que existieran los sectores
     private String sector;
+    /** Tipo de entrada comprado (para devolver el cupo si se reintegra). Null en ventas anteriores a los tipos por evento. */
+    private Long sectorId;
     @Column(precision = 12, scale = 2) private BigDecimal precioUnitario;
     @Column(precision = 12, scale = 2) private BigDecimal cargoServicio;
     @Column(nullable = false, precision = 12, scale = 2) private BigDecimal total;
@@ -31,6 +33,7 @@ public class Venta {
     public Venta() {}
     public Venta(Usuario usuario, Evento evento, String sector, int cantidad, BigDecimal precioUnitario, BigDecimal cargoServicio, BigDecimal total, String metodoPago, String referenciaPago, List<String> asientos) { this.usuario=usuario; this.evento=evento; this.sector=sector; this.cantidad=cantidad; this.precioUnitario=precioUnitario; this.cargoServicio=cargoServicio; this.total=total; this.metodoPago=metodoPago; this.referenciaPago=referenciaPago; this.asientosCsv=asientos == null || asientos.isEmpty() ? null : String.join(",", asientos); }
     public Long getId(){return id;} public Usuario getUsuario(){return usuario;} public Evento getEvento(){return evento;} public String getSector(){return sector;} public int getCantidad(){return cantidad;} public BigDecimal getPrecioUnitario(){return precioUnitario;} public BigDecimal getCargoServicio(){return cargoServicio;} public BigDecimal getTotal(){return total;} public String getMetodoPago(){return metodoPago;} public String getReferenciaPago(){return referenciaPago;} public LocalDateTime getFecha(){return fecha;} public Estado getEstado(){return estado;} public String getReferenciaReintegro(){return referenciaReintegro;} public LocalDateTime getFechaReintegro(){return fechaReintegro;}
+    public Long getSectorId(){return sectorId;} public void setSectorId(Long sectorId){this.sectorId=sectorId;}
     public void pedirReintegro(){ if (estado == Estado.CONFIRMADA) estado = Estado.REINTEGRO_PENDIENTE; }
     public void marcarReintegrada(String referencia){ estado = Estado.REINTEGRADA; referenciaReintegro = referencia; fechaReintegro = LocalDateTime.now(); }
     public List<String> getAsientos(){return asientosCsv == null || asientosCsv.isBlank() ? List.of() : Arrays.asList(asientosCsv.split(","));}

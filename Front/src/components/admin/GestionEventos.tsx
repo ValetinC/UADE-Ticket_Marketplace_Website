@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
+import EditorTiposEntrada from "./EditorTiposEntrada";
 import { ApiError, mensajeDeError, cancelarEvento, crearEvento, darDeBajaEvento, eliminarEvento, editarEvento, listarEventosAdmin, reprogramarEvento, suspenderEvento, urlImagen, type EventoAdmin, type EventoForm } from "../../api";
 import { NOMBRES_RECINTOS } from "../../recintos";
 import { eventoFinalizado } from "../../fechas";
@@ -37,7 +38,8 @@ const admiteCambioDeSituacion = (e: EventoAdmin) =>
 
 const VACIO: EventoForm = {
   titulo: "", artista: "", venue: "", ciudad: "Buenos Aires", fecha: "", hora: "21:00", categoria: "concert",
-  precio: 0, stock: 0, descripcion: "", imagenId: "", asientosNumerados: false, activo: true,
+  descripcion: "", imagenId: "", activo: true,
+  sectores: [{ clave: "nuevo-0", id: null, nombre: "Campo General", descripcion: "Área de campo con vista al escenario", precio: 0, disponibles: 1000, numerado: false, filas: 6, asientosPorFila: 8 }],
   logoUrl: "", lineupUrl: "", lineup: "", galeria: "", sitioOficial: "",
 };
 
@@ -46,7 +48,7 @@ export default function GestionEventos() {
   const [eventos, setEventos] = useState<EventoAdmin[] | null>(null);
   const [error, setError] = useState("");
   const [filtro, setFiltro] = useState<Filtro>("todos");
-  const [editando, setEditando] = useState<{ id: number | null; datos: EventoForm; conVentas?: boolean } | null>(null);
+  const [editando, setEditando] = useState<{ id: number | null; datos: EventoForm; conVentas?: boolean; vendidas?: Record<number, number> } | null>(null);
   const [aviso, setAviso] = useState("");
   const [cambiando, setCambiando] = useState<EventoAdmin | null>(null);
 
@@ -124,7 +126,7 @@ export default function GestionEventos() {
               <span className="text-sm w-28" title="Vendidas de la capacidad total">{e.vendidas} / {capacidad} vendidas</span>
               <Pastilla estado={estado} reprogramado={ev.situacion === "REPROGRAMADO"} />
               <div className="flex gap-3 ml-auto">
-                <button type="button" onClick={() => setEditando({ id: ev.id, datos: aFormulario(e), conVentas: e.vendidas > 0 })} className="text-sm font-semibold bg-transparent border-0 cursor-pointer hover:underline p-0" style={{ color: "var(--tp-accent)" }}>Editar</button>
+                <button type="button" onClick={() => setEditando({ id: ev.id, datos: aFormulario(e), conVentas: e.vendidas > 0, vendidas: e.vendidasPorSector ?? {} })} className="text-sm font-semibold bg-transparent border-0 cursor-pointer hover:underline p-0" style={{ color: "var(--tp-accent)" }}>Editar</button>
                 {admiteCambioDeSituacion(e) && (
                   <button type="button" onClick={() => setCambiando(e)} className="text-sm font-semibold bg-transparent border-0 cursor-pointer hover:underline p-0" style={{ color: "var(--tp-text)" }}>Suspender / reprogramar</button>
                 )}
@@ -157,6 +159,7 @@ export default function GestionEventos() {
           id={editando.id}
           inicial={editando.datos}
           conVentas={editando.conVentas ?? false}
+          vendidas={editando.vendidas ?? {}}
           onCerrar={() => setEditando(null)}
           onGuardado={(titulo, nuevo) => { setEditando(null); setAviso(nuevo ? `Se creó "${titulo}".` : `Se guardaron los cambios de "${titulo}".`); cargar(); }}
         />
@@ -177,7 +180,11 @@ function aFormulario(e: EventoAdmin): EventoForm {
   const ev = e.evento;
   return {
     titulo: ev.titulo, artista: ev.artista, venue: ev.venue, ciudad: ev.ciudad, fecha: ev.fecha, hora: ev.hora, categoria: ev.categoria,
-    precio: Number(ev.precio), stock: ev.stock, descripcion: ev.descripcion ?? "", imagenId: ev.imagenId ?? "", asientosNumerados: ev.asientosNumerados, activo: e.activo,
+    descripcion: ev.descripcion ?? "", imagenId: ev.imagenId ?? "", activo: e.activo,
+    sectores: (ev.sectores ?? []).map((s) => ({
+      clave: `sector-${s.id}`, id: s.id, nombre: s.nombre, descripcion: s.descripcion ?? "", precio: Number(s.precio),
+      disponibles: s.disponibles, numerado: s.numerado, filas: s.filas ?? 6, asientosPorFila: s.asientosPorFila ?? 8,
+    })),
     logoUrl: ev.logoUrl ?? "", lineupUrl: ev.lineupUrl ?? "", lineup: ev.lineup ?? "", galeria: ev.galeria ?? "", sitioOficial: ev.sitioOficial ?? "",
   };
 }
@@ -197,12 +204,14 @@ interface PropsFormulario {
   inicial: EventoForm;
   /** Con entradas vendidas, la fecha se cambia con "Reprogramar" (avisa a los compradores), no editando. */
   conVentas: boolean;
+  /** Entradas vendidas de cada tipo de entrada (por id). */
+  vendidas: Record<number, number>;
   onCerrar: () => void;
   onGuardado: (titulo: string, nuevo: boolean) => void;
 }
 
 /** Ventana con el formulario de alta o edicion. Los errores de validacion vienen del backend (Problem Details). */
-function FormularioEvento({ id, inicial, conVentas, onCerrar, onGuardado }: PropsFormulario) {
+function FormularioEvento({ id, inicial, conVentas, vendidas, onCerrar, onGuardado }: PropsFormulario) {
   const [datos, setDatos] = useState<EventoForm>(inicial);
   const [error, setError] = useState("");
   const [guardando, setGuardando] = useState(false);
@@ -272,8 +281,6 @@ function FormularioEvento({ id, inicial, conVentas, onCerrar, onGuardado }: Prop
             <input required type="date" disabled={conVentas} value={datos.fecha} onChange={(e) => set("fecha", e.target.value)} className={`${campo} disabled:opacity-60`} style={estilo} />
           </Campo>
           <Campo etiqueta="Hora"><input required type="time" disabled={conVentas} value={datos.hora} onChange={(e) => set("hora", e.target.value)} className={`${campo} disabled:opacity-60`} style={estilo} /></Campo>
-          <Campo etiqueta="Precio base ($)" ayuda="Campo general. Los demás sectores se calculan a partir de este."><input required type="number" min={1} step={100} value={datos.precio || ""} onChange={(e) => set("precio", Number(e.target.value))} className={campo} style={estilo} /></Campo>
-          <Campo etiqueta="Entradas disponibles"><input required type="number" min={0} value={datos.stock} onChange={(e) => set("stock", Number(e.target.value))} className={campo} style={estilo} /></Campo>
           <Campo etiqueta="Descripción" ancho><textarea rows={3} maxLength={255} value={datos.descripcion} onChange={(e) => set("descripcion", e.target.value)} className={`${campo} resize-none`} style={estilo} /></Campo>
           <Campo etiqueta="Imagen" ancho ayuda="Pegá la URL de una imagen o el ID de una foto de Unsplash.">
             <input value={datos.imagenId} onChange={(e) => set("imagenId", e.target.value)} placeholder="https://…" className={campo} style={estilo} />
@@ -293,10 +300,7 @@ function FormularioEvento({ id, inicial, conVentas, onCerrar, onGuardado }: Prop
               </Campo>
             </div>
           </details>
-          <label className="flex items-center gap-3 text-base cursor-pointer" style={{ gridColumn: "1 / -1" }}>
-            <input type="checkbox" checked={datos.asientosNumerados} onChange={(e) => set("asientosNumerados", e.target.checked)} className="w-5 h-5" style={{ accentColor: "var(--tp-accent)" }} />
-            Asientos numerados (se elige butaca en el mapa)
-          </label>
+          <EditorTiposEntrada sectores={datos.sectores} vendidas={vendidas} onCambiar={(sectores) => set("sectores", sectores)} />
 
           {error && <p role="alert" className="m-0 px-4 py-3 rounded-[10px] text-sm font-medium" style={{ gridColumn: "1 / -1", border: "2px solid var(--tp-danger)", color: "var(--tp-danger)" }}>{error}</p>}
 

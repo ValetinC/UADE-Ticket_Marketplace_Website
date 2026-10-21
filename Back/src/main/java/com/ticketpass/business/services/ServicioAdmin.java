@@ -107,10 +107,12 @@ public class ServicioAdmin {
             .collect(Collectors.groupingBy(v -> v.getEvento().getId(), Collectors.counting()));
         Map<Long, Long> reintegradas = todas.stream().filter(v -> v.getEstado() == Venta.Estado.REINTEGRADA)
             .collect(Collectors.groupingBy(v -> v.getEvento().getId(), Collectors.counting()));
+        Map<Long, Map<Long, Integer>> porSector = todas.stream().filter(v -> v.getEstado() != Venta.Estado.REINTEGRADA && v.getSectorId() != null)
+            .collect(Collectors.groupingBy(v -> v.getEvento().getId(), Collectors.groupingBy(Venta::getSectorId, Collectors.summingInt(Venta::getCantidad))));
         return eventos.findAll().stream()
             .sorted(Comparator.comparing(com.ticketpass.data.entity.Evento::getFecha))
             .map(e -> new EventoAdmin(com.ticketpass.dto.EventoResponse.from(e), e.isActivo(), vendidas.getOrDefault(e.getId(), 0),
-                pendientes.getOrDefault(e.getId(), 0L).intValue(), reintegradas.getOrDefault(e.getId(), 0L).intValue()))
+                pendientes.getOrDefault(e.getId(), 0L).intValue(), reintegradas.getOrDefault(e.getId(), 0L).intValue(), porSector.getOrDefault(e.getId(), Map.of())))
             .toList();
     }
 }

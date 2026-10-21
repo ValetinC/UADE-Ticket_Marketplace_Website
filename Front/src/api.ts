@@ -1,4 +1,4 @@
-import type { EstadoVenta, Event, Notification, Review, SituacionEvento, Ticket } from "./types";
+import type { EstadoVenta, Event, Notification, Review, SectorEvento, SituacionEvento, Ticket } from "./types";
 import { eventoFinalizado } from "./fechas";
 
 const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:8080/api/v1";
@@ -214,6 +214,7 @@ export interface ApiEvent {
   lineup: string | null;
   galeria: string | null;
   sitioOficial: string | null;
+  sectores: SectorEvento[];
 }
 
 function mapEvent(event: ApiEvent): Event {
@@ -225,6 +226,7 @@ function mapEvent(event: ApiEvent): Event {
     hasAssignedSeats: event.asientosNumerados,
     situacion: event.situacion ?? "NORMAL", motivoSituacion: event.motivoSituacion, fechaOriginal: event.fechaOriginal, horaOriginal: event.horaOriginal,
     logoUrl: event.logoUrl, lineupUrl: event.lineupUrl, lineup: event.lineup, galeria: event.galeria, sitioOficial: event.sitioOficial,
+    sectores: (event.sectores ?? []).map((s) => ({ ...s, precio: Number(s.precio) })),
   };
 }
 
@@ -285,7 +287,20 @@ export function reintentarDlq(auth: string | null) {
   return request<{ reintentados: number }>("/admin/mensajeria/dlq/reintentar", { method: "POST", headers: conToken(auth) });
 }
 
-export interface EventoAdmin { evento: ApiEvent; activo: boolean; vendidas: number; reintegrosPendientes: number; reintegradas: number }
+export interface EventoAdmin { evento: ApiEvent; activo: boolean; vendidas: number; reintegrosPendientes: number; reintegradas: number; vendidasPorSector: Record<number, number> }
+
+/** Un tipo de entrada en el formulario. clave: identificador local (los nuevos todavia no tienen id). */
+export interface SectorForm {
+  clave: string;
+  id: number | null;
+  nombre: string;
+  descripcion: string;
+  precio: number;
+  disponibles: number;
+  numerado: boolean;
+  filas: number;
+  asientosPorFila: number;
+}
 
 /** Datos del formulario de alta y edicion de eventos (mismos nombres que espera el backend). */
 export interface EventoForm {
@@ -296,12 +311,10 @@ export interface EventoForm {
   fecha: string;
   hora: string;
   categoria: Event["category"];
-  precio: number;
-  stock: number;
   descripcion: string;
   imagenId: string;
-  asientosNumerados: boolean;
   activo: boolean;
+  sectores: SectorForm[];
   logoUrl: string;
   lineupUrl: string;
   lineup: string;
@@ -313,12 +326,23 @@ export function listarEventosAdmin(auth: string | null) {
   return request<EventoAdmin[]>("/admin/eventos", { method: "GET", headers: conToken(auth) });
 }
 
+/** Lo que espera el backend: cada tipo manda disponibles (si no es numerado) o filas y asientos (si lo es). */
+function cuerpoEvento(datos: EventoForm) {
+  return JSON.stringify({
+    ...datos,
+    sectores: datos.sectores.map((s) => ({
+      id: s.id, nombre: s.nombre.trim(), descripcion: s.descripcion.trim(), precio: s.precio, numerado: s.numerado,
+      disponibles: s.numerado ? null : s.disponibles, filas: s.numerado ? s.filas : null, asientosPorFila: s.numerado ? s.asientosPorFila : null,
+    })),
+  });
+}
+
 export function crearEvento(auth: string | null, datos: EventoForm) {
-  return request<ApiEvent>("/admin/eventos", { method: "POST", headers: conToken(auth), body: JSON.stringify(datos) });
+  return request<ApiEvent>("/admin/eventos", { method: "POST", headers: conToken(auth), body: cuerpoEvento(datos) });
 }
 
 export function editarEvento(auth: string | null, id: number, datos: EventoForm) {
-  return request<ApiEvent>(`/admin/eventos/${id}`, { method: "PUT", headers: conToken(auth), body: JSON.stringify(datos) });
+  return request<ApiEvent>(`/admin/eventos/${id}`, { method: "PUT", headers: conToken(auth), body: cuerpoEvento(datos) });
 }
 
 export function darDeBajaEvento(auth: string | null, id: number) {

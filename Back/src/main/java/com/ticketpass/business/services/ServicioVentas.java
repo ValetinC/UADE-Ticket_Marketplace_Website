@@ -2,7 +2,6 @@ package com.ticketpass.business.services;
 
 import com.ticketpass.business.ReglaNegocioException;
 import com.ticketpass.business.pricing.CalculadoraPrecio;
-import com.ticketpass.business.pricing.Sector;
 import com.ticketpass.data.entity.Venta;
 import com.ticketpass.data.repository.EventoRepository;
 import com.ticketpass.data.repository.UsuarioRepository;
@@ -41,13 +40,14 @@ public class ServicioVentas {
             throw new ReglaNegocioException(HttpStatus.CONFLICT, "evento-finalizado", "Evento finalizado",
                 "El evento " + evento.getTitulo() + " ya se realizó el " + evento.getFecha() + "; no se pueden comprar entradas.");
 
-        var sector = Sector.desdeId(request.sector());
+        var sector = evento.sector(request.sector()).orElseThrow(() -> new ReglaNegocioException(HttpStatus.CONFLICT, "sector-inexistente",
+            "Tipo de entrada no disponible", "El tipo de entrada elegido ya no existe para " + evento.getTitulo() + ". Actualizá la página."));
         List<String> asientos = request.asientos() == null ? List.of() : request.asientos();
-        if (evento.isAsientosNumerados()) {
-            Set<String> mapa = Set.copyOf(MapaAsientos.generar());
+        if (sector.isNumerado()) {
+            Set<String> mapa = Set.copyOf(MapaAsientos.generar(sector));
             if (asientos.size() != request.cantidad() || new HashSet<>(asientos).size() != asientos.size())
                 throw new IllegalArgumentException("Elegí un asiento distinto para cada entrada.");
-            if (asientos.stream().anyMatch(asiento -> !mapa.contains(asiento) || !MapaAsientos.perteneceASector(asiento, sector)))
+            if (asientos.stream().anyMatch(asiento -> !mapa.contains(asiento)))
                 throw new IllegalArgumentException("Los asientos elegidos no pertenecen al sector seleccionado.");
             Set<String> ocupados = ventas.findByEventoId(evento.getId()).stream()
                 .filter(venta -> venta.getEstado() != Venta.Estado.REINTEGRADA)
@@ -57,15 +57,21 @@ public class ServicioVentas {
                 throw new ReglaNegocioException(HttpStatus.CONFLICT, "asiento-no-disponible", "Asiento no disponible",
                     "Uno o más asientos fueron ocupados. Actualizá el mapa y elegí otros.");
         } else if (!asientos.isEmpty()) {
-            throw new IllegalArgumentException("Este evento vende entradas por área, sin asientos numerados.");
+            throw new IllegalArgumentException(sector.getNombre() + " se vende sin asientos numerados.");
         }
 
-        if (evento.getStock() < request.cantidad()) throw new IllegalArgumentException("Stock insuficiente");
+        if (sector.getDisponibles() < request.cantidad())
+            throw new ReglaNegocioException(HttpStatus.CONFLICT, "sin-stock", "Sin entradas suficientes",
+                sector.getDisponibles() == 0 ? sector.getNombre() + " está agotado." : "De " + sector.getNombre() + " quedan " + sector.getDisponibles() + " entradas.");
 
-        // El precio se calcula en el servidor segun el sector elegido; el cliente solo indica que quiere comprar.
-        var precio = precios.calcular(evento.getPrecio(), sector, request.cantidad()); var total = precio.total();
+        // El precio se calcula en el servidor segun el tipo de entrada; el cliente solo indica que quiere comprar.
+        var precio = precios.calcular(sector.getPrecio(), request.cantidad()); var total = precio.total();
         var referencia = pagos.procesar(request.metodoPago(), total);
-        evento.setStock(evento.getStock() - request.cantidad()); var venta = ventas.save(new Venta(usuario, evento, sector.getNombre(), request.cantidad(), precio.precioUnitario(), precio.cargoServicio(), total, request.metodoPago(), referencia, asientos));
+        sector.setDisponibles(sector.getDisponibles() - request.cantidad());
+        evento.recalcularResumen();
+        var nueva = new Venta(usuario, evento, sector.getNombre(), request.cantidad(), precio.precioUnitario(), precio.cargoServicio(), total, request.metodoPago(), referencia, asientos);
+        nueva.setSectorId(sector.getId());
+        var venta = ventas.save(nueva);
 
         // La notificacion ya no se envia aca: se publican eventos y los consumidores reaccionan de forma asincronica.
         publisher.publicar(new PagoAprobado(venta.getId(), request.metodoPago(), referencia, total));

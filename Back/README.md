@@ -6,8 +6,9 @@ API Spring Boot 3 + JPA/JDBC SQL. En desarrollo usa H2 en archivo (`./data/ticke
 
 - Usuarios/autenticacion: `POST /api/v1/auth/registro`, `POST /api/v1/auth/login`.
 - Eventos: `GET /api/v1/eventos` y `GET /api/v1/eventos/{id}`.
-- Asientos: los eventos configurados con `asientosNumerados: true` exponen el mapa y su disponibilidad en `GET /api/v1/eventos/{id}/asientos`. La compra incluye `asientos` con un identificador único por entrada; la API bloquea el evento durante la reserva y rechaza asientos ya ocupados. Los eventos sin mapa (incluidos los festivales) continúan vendiendo por sector/área.
-- Ventas: `POST /api/v1/ventas` y `GET /api/v1/ventas/mis-compras`. El precio lo calcula el servidor: precio base x multiplicador del sector (`campo-vip` 1,4; `campo-general` 1,0; `platea-baja` 1,2; `platea-alta` 0,8) + 8% de cargo por servicio.
+- Tipos de entrada: cada evento tiene los suyos (hasta 8), definidos por el admin en el formulario del evento: nombre, descripcion, precio, entradas a la venta y si es numerado (filas x asientos por fila). El precio "desde", el stock y si tiene asientos del evento salen de ahi. Un tipo con entradas vendidas no se puede borrar ni cambiar su distribucion de asientos (si el precio, que vale para las compras nuevas). Los eventos anteriores se migraron solos a los 4 sectores fijos de antes (Campo VIP, Campo General, Platea Baja, Platea Alta), con el mismo precio y el stock repartido.
+- Asientos: los tipos de entrada numerados exponen el mapa y su disponibilidad en `GET /api/v1/eventos/{id}/asientos` (asientos `<codigo del tipo>-<fila>-<numero>`). La compra incluye `asientos` con un identificador unico por entrada; la API bloquea el evento durante la reserva y rechaza asientos ya ocupados. Los tipos no numerados se venden por cantidad.
+- Ventas: `POST /api/v1/ventas` (con `sector` = codigo del tipo de entrada) y `GET /api/v1/ventas/mis-compras`. El precio lo calcula el servidor: precio del tipo de entrada + 8% de cargo por servicio. Un reintegro devuelve el cupo (y los asientos) a su tipo de entrada.
 
 ## Arquitectura y patrones
 

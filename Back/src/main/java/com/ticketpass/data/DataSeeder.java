@@ -27,6 +27,11 @@ public class DataSeeder {
         "Ballet Contemporáneo: Cuerpos en Movimiento"
     );
 
+    // Despues de los datos de ejemplo: los eventos que no tienen tipos de entrada reciben los 4 sectores de siempre
+    @Bean @Order(3) CommandLineRunner migrarSectores(com.ticketpass.business.services.ServicioSectores sectores) {
+        return args -> sectores.migrarEventosSinSectores();
+    }
+
     // Despues de los eventos: las reseñas de ejemplo los necesitan
     @Bean @Order(2) CommandLineRunner seedResenas(EventoRepository eventos, ResenaRepository resenas) {
         return args -> {

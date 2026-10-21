@@ -21,9 +21,10 @@ public class ServicioReintegros {
     private final VentaRepository ventas;
     private final ServicioPagos pagos;
     private final EventPublisher publisher;
+    private final ServicioSectores sectores;
 
-    public ServicioReintegros(VentaRepository ventas, ServicioPagos pagos, EventPublisher publisher) {
-        this.ventas = ventas; this.pagos = pagos; this.publisher = publisher;
+    public ServicioReintegros(VentaRepository ventas, ServicioPagos pagos, EventPublisher publisher, ServicioSectores sectores) {
+        this.ventas = ventas; this.pagos = pagos; this.publisher = publisher; this.sectores = sectores;
     }
 
     /** Marca la compra como "reintegro pendiente" y deja el pedido en la cola (misma transaccion, via outbox). */
@@ -65,7 +66,7 @@ public class ServicioReintegros {
         venta.marcarReintegrada(referencia);
         // Si el evento sigue en pie (suspendido o reprogramado), esas entradas vuelven a estar a la venta
         var evento = venta.getEvento();
-        if (evento.getSituacion() != Evento.Situacion.CANCELADO) evento.setStock(evento.getStock() + venta.getCantidad());
+        if (evento.getSituacion() != Evento.Situacion.CANCELADO) sectores.devolverCupo(venta);
         publisher.publicar(new ReintegroRealizado(venta.getId(), venta.getUsuario().getEmail(), venta.getUsuario().getNombre(),
             venta.getEvento().getTitulo(), venta.getTotal(), venta.getMetodoPago(), referencia));
         log.info("Compra #{} reintegrada ({})", ventaId, referencia);

@@ -24,8 +24,9 @@ public class ServicioEventos {
     private final ResenaRepository resenas;
     private final com.ticketpass.messaging.EventPublisher publisher;
     private final ServicioReintegros reintegros;
-    public ServicioEventos(EventoRepository eventos, VentaRepository ventas, ResenaRepository resenas, com.ticketpass.messaging.EventPublisher publisher, ServicioReintegros reintegros) {
-        this.eventos = eventos; this.ventas = ventas; this.resenas = resenas; this.publisher = publisher; this.reintegros = reintegros;
+    private final ServicioSectores sectores;
+    public ServicioEventos(EventoRepository eventos, VentaRepository ventas, ResenaRepository resenas, com.ticketpass.messaging.EventPublisher publisher, ServicioReintegros reintegros, ServicioSectores sectores) {
+        this.eventos = eventos; this.ventas = ventas; this.resenas = resenas; this.publisher = publisher; this.reintegros = reintegros; this.sectores = sectores;
     }
     /** Cartelera publica: eventos activos y no cancelados (los suspendidos se muestran con "fecha a confirmar"). */
     public List<EventoResponse> listar(String categoria) {
@@ -40,9 +41,9 @@ public class ServicioEventos {
 
     @Transactional
     public Evento crear(EventoRequest r) {
-        var evento = new Evento(r.titulo().trim(), r.artista().trim(), r.venue().trim(), r.ciudad().trim(), r.fecha(), r.hora(), r.categoria(), r.precio(), r.stock(),
+        var evento = new Evento(r.titulo().trim(), r.artista().trim(), r.venue().trim(), r.ciudad().trim(), r.fecha(), r.hora(), r.categoria(), BigDecimal.ZERO, 0,
             r.descripcion(), r.imagenId(), BigDecimal.ZERO, 0);
-        evento.setAsientosNumerados(r.asientosNumerados());
+        sectores.aplicar(evento, r.sectores());
         evento.setActivo(r.activo() == null || r.activo());
         evento.setContenido(limpio(r.logoUrl()), limpio(r.lineupUrl()), limpio(r.lineup()), limpio(r.galeria()), limpio(r.sitioOficial()));
         return eventos.save(evento);
@@ -51,8 +52,9 @@ public class ServicioEventos {
     @Transactional
     public Evento actualizar(Long id, EventoRequest r) {
         var evento = buscarIncluyendoBajas(id);
-        evento.actualizar(r.titulo().trim(), r.artista().trim(), r.venue().trim(), r.ciudad().trim(), r.fecha(), r.hora(), r.categoria(), r.precio(), r.stock(),
-            r.descripcion(), r.imagenId(), r.asientosNumerados());
+        evento.actualizar(r.titulo().trim(), r.artista().trim(), r.venue().trim(), r.ciudad().trim(), r.fecha(), r.hora(), r.categoria(),
+            r.descripcion(), r.imagenId());
+        sectores.aplicar(evento, r.sectores());
         if (r.activo() != null) evento.setActivo(r.activo());
         evento.setContenido(limpio(r.logoUrl()), limpio(r.lineupUrl()), limpio(r.lineup()), limpio(r.galeria()), limpio(r.sitioOficial()));
         return evento;
@@ -153,13 +155,15 @@ public class ServicioEventos {
             .filter(venta -> venta.getEstado() != com.ticketpass.data.entity.Venta.Estado.REINTEGRADA)
             .flatMap(venta -> venta.getAsientos().stream())
             .collect(Collectors.toSet());
-        if (evento.getStock() == 0) ocupados.addAll(MapaAsientos.generar());
-        return MapaAsientos.generar().stream().map(asiento -> {
-            String[] partes = asiento.split("-");
-            int numero = Integer.parseInt(partes[partes.length - 1]);
-            String fila = partes[partes.length - 2];
-            String sector = String.join("-", java.util.Arrays.copyOf(partes, partes.length - 2));
-            return new AsientoResponse(asiento, sector, fila, numero, !ocupados.contains(asiento));
-        }).toList();
+        var asientos = new java.util.ArrayList<AsientoResponse>();
+        for (var sector : evento.getSectores()) {
+            if (!sector.isNumerado()) continue;
+            for (int f = 0; f < sector.getFilas(); f++)
+                for (int numero = 1; numero <= sector.getAsientosPorFila(); numero++) {
+                    String fila = MapaAsientos.fila(f), asiento = "%s-%s-%02d".formatted(sector.getCodigo(), fila, numero);
+                    asientos.add(new AsientoResponse(asiento, sector.getCodigo(), fila, numero, !ocupados.contains(asiento)));
+                }
+        }
+        return asientos;
     }
 }
