@@ -6,8 +6,13 @@ Back/target/
 # correo.properties SI se sube: la cuenta de Gmail es solo del TP y asi los mails funcionan en todas las PCs.
 admin.properties
 Front/dist/
+Front/coverage/
+coverage/
 build/
 .cache/
+.playwright/
+playwright-report/
+test-results/
 .env*
 .vite/
 vite.config.*.timestamp-*
