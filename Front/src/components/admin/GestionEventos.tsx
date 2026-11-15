@@ -396,7 +396,7 @@ function CambioSituacion({ evento: e, onCerrar, onHecho }: { evento: EventoAdmin
           ))}
         </div>
         <p className="m-0 mb-1 text-base">{explicacion[accion]}</p>
-        <p className="m-0 mb-5 text-sm" style={{ color: "var(--tp-text-2)" }}>Este evento tiene {compradores}{e.vendidas > 0 ? ": cada comprador recibe un mail." : "."}</p>
+        <p className="m-0 mb-5 text-sm" style={{ color: "var(--tp-text-2)" }}>{e.vendidas > 0 ? `Este evento tiene ${compradores}: cada comprador recibe un mail.` : "Este evento todavía no tiene entradas vendidas."}</p>
 
         {accion === "reprogramar" ? (
           <div className="grid gap-3 mb-5" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))" }}>
