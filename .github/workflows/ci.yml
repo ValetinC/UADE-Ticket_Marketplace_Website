@@ -61,7 +61,6 @@ jobs:
       - run: npm ci
       - name: Start the application
         run: |
-          JWT_SECRET="SECRETO-JWT-ELIMINADO-DEL-HISTORIAL-configurar-JWT_SECRET" \
           SPRING_DATASOURCE_URL="jdbc:h2:mem:ticketpass-load;MODE=PostgreSQL;DB_CLOSE_DELAY=-1" \
           SPRING_JPA_HIBERNATE_DDL_AUTO=create-drop \
           SPRING_ARTEMIS_EMBEDDED_PERSISTENT=false \

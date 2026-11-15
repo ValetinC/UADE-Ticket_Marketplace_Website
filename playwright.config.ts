@@ -23,7 +23,6 @@ export default defineConfig({
     reuseExistingServer: false,
     env: {
       PORT: "8443",
-      JWT_SECRET: "SECRETO-JWT-ELIMINADO-DEL-HISTORIAL-configurar-JWT_SECRET",
       SPRING_DATASOURCE_URL: "jdbc:h2:mem:ticketpass-e2e;MODE=PostgreSQL;DB_CLOSE_DELAY=-1",
       SPRING_JPA_HIBERNATE_DDL_AUTO: "create-drop",
       SPRING_H2_CONSOLE_ENABLED: "false",

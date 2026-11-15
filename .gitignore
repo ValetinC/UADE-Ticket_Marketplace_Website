@@ -2,9 +2,10 @@ node_modules/
 dist/
 Back/data/
 Back/target/
-# Configuracion local con credenciales (ver Back/*.properties.example).
-# correo.properties SI se sube: la cuenta de Gmail es solo del TP y asi los mails funcionan en todas las PCs.
+# Configuracion local con credenciales (ver Back/*.properties.example). Nunca se suben.
 admin.properties
+correo.properties
+secretos.properties
 Front/dist/
 Front/coverage/
 coverage/

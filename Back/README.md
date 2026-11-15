@@ -59,7 +59,16 @@ La prueba de carga `npm run test:load` requiere k6 instalado y que la aplicació
 El backend envia el codigo de validacion del registro, el mail de cada compra (con el QR de las entradas) y las confirmaciones de suscripcion.
 
 - **Por defecto (Mailpit):** los mails no salen a internet; se ven en `http://localhost:8025`. Levantarlo con `docker compose up -d mailpit` desde la raiz del repo.
-- **Envio real con Gmail:** copiar `Back/correo.properties.example` como `Back/correo.properties` y completar la cuenta y su contrasena de aplicacion. Ese archivo esta en `.gitignore`: cada uno usa el suyo y las credenciales nunca se suben. Para volver a Mailpit, borrarlo o renombrarlo.
+- **Envio real con Gmail:** copiar `Back/correo.properties.example` como `Back/correo.properties` y completar la cuenta y su contrasena de aplicacion (pedirla al equipo por un canal privado, nunca por el repo). Ese archivo esta en `.gitignore`. Para volver a Mailpit, borrarlo o renombrarlo.
+
+## Secretos
+
+Ningun secreto se versiona. El backend los toma de variables de entorno o de archivos locales en `.gitignore`:
+
+- **JWT:** `JWT_SECRET` o `Back/secretos.properties` (copiar `Back/secretos.properties.example`; minimo 32 caracteres). Si no hay ninguno, el backend genera uno al azar al arrancar y avisa en el log: funciona igual, pero las sesiones se cierran al reiniciar.
+- **Gmail:** `Back/correo.properties` (ver arriba).
+- **Administrador:** `Back/admin.properties`.
+- **MySQL (perfil `dev`, opcional):** `DB_USERNAME` y `DB_PASSWORD`.
 
 ## Devoluciones
 
