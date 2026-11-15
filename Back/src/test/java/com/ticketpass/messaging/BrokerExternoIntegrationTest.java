@@ -43,6 +43,7 @@ class BrokerExternoIntegrationTest {
     @DynamicPropertySource
     static void broker(DynamicPropertyRegistry registro) {
         registro.add("spring.artemis.mode", () -> "native");
+        registro.add("spring.artemis.embedded.enabled", () -> "false");
         registro.add("spring.artemis.broker-url", () -> "tcp://" + ARTEMIS.getHost() + ":" + ARTEMIS.getMappedPort(61616));
         registro.add("spring.artemis.user", () -> "artemis");
         registro.add("spring.artemis.password", () -> "artemis");

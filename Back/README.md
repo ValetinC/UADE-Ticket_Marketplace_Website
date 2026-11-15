@@ -48,7 +48,7 @@ npm start
 - Con el de Docker, el backend crea al arrancar el topico `ticketpass.eventos`, sus 4 suscripciones, la cola `ticketpass.reintegros` y la regla de reintentos (5, 10, 20 y 40 s, luego DLQ). No hay que configurar nada a mano.
 - Consola web de Artemis: `http://localhost:8161` (usuario y clave de desarrollo: `artemis` / `artemis`). El panel de administracion de TicketPass (seccion Mensajeria) muestra lo mismo.
 - Los mensajes persisten en el volumen `artemis-datos` aunque se apague o se recree el contenedor.
-- Para forzar un modo: `ARTEMIS_MODE=native` (Docker) o `ARTEMIS_MODE=embedded`.
+- Para forzar un modo: `ARTEMIS_MODE=native` (Docker, junto con `ARTEMIS_EMBEDDED=false` para no levantar también el embebido) o `ARTEMIS_MODE=embedded`.
 
 **Prueba de resiliencia (apagar el broker en la demo):**
 

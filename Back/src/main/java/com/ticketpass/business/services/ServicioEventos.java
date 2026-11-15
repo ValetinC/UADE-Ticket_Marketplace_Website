@@ -31,7 +31,7 @@ public class ServicioEventos {
     /** Cartelera publica: eventos activos y no cancelados (los suspendidos se muestran con "fecha a confirmar"). */
     public List<EventoResponse> listar(String categoria) {
         return (categoria == null || categoria.isBlank() ? eventos.findByActivoTrue() : eventos.findByCategoriaIgnoreCaseAndActivoTrue(categoria)).stream()
-            .filter(e -> e.getSituacion() != Evento.Situacion.CANCELADO).map(EventoResponse::from).toList();
+            .filter(e -> e.estado().visibleEnCartelera()).map(EventoResponse::from).toList();
     }
 
     /** Detalle publico: un evento dado de baja responde 404 como si no existiera. */
@@ -85,22 +85,20 @@ public class ServicioEventos {
 
     // ---------- Suspension, reprogramacion y cancelacion ----------
     // Cada cambio se guarda junto con un aviso por compra en el outbox (misma transaccion): el mail sale por el broker.
+    // Que cambio se permite lo decide el estado del evento (patron State): si no corresponde, el evento lanza
+    // TransicionInvalida y ManejadorErrores responde 409.
 
     @Transactional
     public Evento suspender(Long id, String motivo) {
         var evento = buscarIncluyendoBajas(id);
-        if (evento.getSituacion() == Evento.Situacion.CANCELADO || evento.getSituacion() == Evento.Situacion.SUSPENDIDO)
-            throw transicionInvalida(evento, "suspender");
-        var anterior = new java.time.LocalDate[] { evento.getFecha() };
         evento.suspender(limpio(motivo));
-        avisar(evento, "SUSPENDIDO", anterior[0], evento.getHora(), null, null);
+        avisar(evento, "SUSPENDIDO", evento.getFecha(), evento.getHora(), null, null);
         return evento;
     }
 
     @Transactional
     public Evento reprogramar(Long id, java.time.LocalDate fecha, String hora) {
         var evento = buscarIncluyendoBajas(id);
-        if (evento.getSituacion() == Evento.Situacion.CANCELADO) throw transicionInvalida(evento, "reprogramar");
         if (fecha.isBefore(java.time.LocalDate.now(ServicioVentas.ZONA)))
             throw new ReglaNegocioException(HttpStatus.BAD_REQUEST, "fecha-pasada", "Fecha pasada", "La nueva fecha tiene que ser hoy o más adelante.");
         var fechaAnterior = evento.getFecha();
@@ -114,7 +112,6 @@ public class ServicioEventos {
     @Transactional
     public Evento cancelar(Long id, String motivo) {
         var evento = buscarIncluyendoBajas(id);
-        if (evento.getSituacion() == Evento.Situacion.CANCELADO) throw transicionInvalida(evento, "cancelar");
         evento.cancelar(limpio(motivo));
         for (var venta : ventas.findByEventoId(id)) {
             if (venta.getEstado() == com.ticketpass.data.entity.Venta.Estado.REINTEGRADA) continue;
@@ -137,12 +134,6 @@ public class ServicioEventos {
     }
 
     private static String limpio(String texto) { return texto == null || texto.isBlank() ? null : texto.trim(); }
-
-    private static ReglaNegocioException transicionInvalida(Evento evento, String accion) {
-        String estado = switch (evento.getSituacion()) { case SUSPENDIDO -> "suspendido"; case CANCELADO -> "cancelado"; case REPROGRAMADO -> "reprogramado"; default -> "a la venta"; };
-        return new ReglaNegocioException(HttpStatus.CONFLICT, "cambio-no-permitido", "Cambio no permitido",
-            "No se puede " + accion + " \"" + evento.getTitulo() + "\": está " + estado + ".");
-    }
 
     private static ReglaNegocioException noEncontrado(Long id) {
         return new ReglaNegocioException(HttpStatus.NOT_FOUND, "evento-no-encontrado", "Evento no encontrado", "No existe el evento " + id + ".");

@@ -41,8 +41,7 @@ public class ServicioReintegros {
     public Venta solicitar(String email, Long ventaId) {
         var venta = ventas.findById(ventaId).filter(v -> v.getUsuario().getEmail().equals(email))
             .orElseThrow(() -> new ReglaNegocioException(HttpStatus.NOT_FOUND, "compra-no-encontrada", "Compra no encontrada", "No existe la compra #" + ventaId + " en tu cuenta."));
-        var situacion = venta.getEvento().getSituacion();
-        if (situacion != Evento.Situacion.SUSPENDIDO && situacion != Evento.Situacion.REPROGRAMADO)
+        if (!venta.getEvento().estado().admiteReintegroDelComprador())
             throw new ReglaNegocioException(HttpStatus.CONFLICT, "reintegro-no-disponible", "Reintegro no disponible",
                 "Las entradas se devuelven solo si el evento se suspende o se reprograma. Si se cancela, el reintegro es automático.");
         if (venta.getEstado() != Venta.Estado.CONFIRMADA)

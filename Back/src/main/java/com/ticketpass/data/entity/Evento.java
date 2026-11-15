@@ -58,15 +58,26 @@ public class Evento {
     public LocalDate getFechaOriginal(){return fechaOriginal;} public String getHoraOriginal(){return horaOriginal;}
     public String getLogoUrl(){return logoUrl;} public String getLineupUrl(){return lineupUrl;} public String getLineup(){return lineup;}
     public String getGaleria(){return galeria;} public String getSitioOficial(){return sitioOficial;}
-    /** Se puede comprar: activo, no suspendido ni cancelado (la fecha la controla la venta). */
-    public boolean admiteVentas(){return activo && (situacion == Situacion.NORMAL || situacion == Situacion.REPROGRAMADO);}
-    public void suspender(String motivo){this.situacion = Situacion.SUSPENDIDO; this.motivoSituacion = motivo;}
-    public void cancelar(String motivo){this.situacion = Situacion.CANCELADO; this.motivoSituacion = motivo;}
-    /** Nueva fecha. Se conserva la primera fecha original aunque se reprograme mas de una vez. */
+    // ---------- Patron State: el evento delega en su situacion (ver SituacionEvento) ----------
+
+    /** El estado actual. Se guarda el enum en la base y el objeto estado se reconstruye a partir de el. */
+    public SituacionEvento estado(){return SituacionEvento.de(situacion);}
+    /** Se puede comprar: activo y el estado lo permite (la fecha la controla la venta). */
+    public boolean admiteVentas(){return activo && estado().admiteVentas();}
+    /** @throws TransicionInvalida si el estado actual no admite suspenderse */
+    public void suspender(String motivo){cambiarA(estado().suspender(this)); this.motivoSituacion = motivo;}
+    /** @throws TransicionInvalida si el evento ya esta cancelado */
+    public void cancelar(String motivo){cambiarA(estado().cancelar(this)); this.motivoSituacion = motivo;}
+    /**
+     * Nueva fecha. Se conserva la primera fecha original aunque se reprograme mas de una vez.
+     * @throws TransicionInvalida si el evento esta cancelado
+     */
     public void reprogramar(LocalDate fecha, String hora) {
+        cambiarA(estado().reprogramar(this));
         if (fechaOriginal == null) { this.fechaOriginal = this.fecha; this.horaOriginal = this.hora; }
-        this.fecha = fecha; this.hora = hora; this.situacion = Situacion.REPROGRAMADO; this.motivoSituacion = null;
+        this.fecha = fecha; this.hora = hora; this.motivoSituacion = null;
     }
+    private void cambiarA(SituacionEvento nuevo){this.situacion = nuevo.nombre();}
     public void setStock(int stock){this.stock=stock;}
     public void setActivo(boolean activo){this.activo=activo;}
     public void setSemilla(String semilla){this.semilla=semilla;}

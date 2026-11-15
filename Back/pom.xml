@@ -63,6 +63,14 @@
                     <limit><counter>BRANCH</counter><value>COVEREDRATIO</value><minimum>0.70</minimum></limit>
                   </limits>
                 </rule>
+                <rule>
+                  <!-- Patron State del evento: cada estado y cada transicion -->
+                  <element>CLASS</element>
+                  <includes><include>com.ticketpass.data.entity.SituacionEvento*</include><include>com.ticketpass.data.entity.TransicionInvalida</include></includes>
+                  <limits>
+                    <limit><counter>LINE</counter><value>COVEREDRATIO</value><minimum>0.90</minimum></limit>
+                  </limits>
+                </rule>
               </rules>
             </configuration>
           </execution>
@@ -80,8 +88,15 @@
           </dependency>
         </dependencies>
         <configuration>
-          <targetClasses><param>com.ticketpass.business.pricing.*</param></targetClasses>
-          <targetTests><param>com.ticketpass.business.pricing.*Test</param></targetTests>
+          <targetClasses>
+            <param>com.ticketpass.business.pricing.*</param>
+            <param>com.ticketpass.data.entity.SituacionEvento*</param>
+            <param>com.ticketpass.data.entity.TransicionInvalida</param>
+          </targetClasses>
+          <targetTests>
+            <param>com.ticketpass.business.pricing.*Test</param>
+            <param>com.ticketpass.data.entity.SituacionEventoTest</param>
+          </targetTests>
           <mutationThreshold>60</mutationThreshold>
           <timestampedReports>false</timestampedReports>
           <threads>1</threads>

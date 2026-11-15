@@ -1,6 +1,7 @@
 package com.ticketpass.presentacion;
 
 import com.ticketpass.business.ReglaNegocioException;
+import com.ticketpass.data.entity.TransicionInvalida;
 import jakarta.servlet.http.HttpServletRequest;
 import java.net.URI;
 import java.util.LinkedHashMap;
@@ -17,6 +18,15 @@ public class ManejadorErrores {
     @ExceptionHandler(ReglaNegocioException.class)
     public ResponseEntity<ProblemDetail> reglaNegocio(ReglaNegocioException e, HttpServletRequest request) {
         return problema(e.getStatus(), e.getTipo(), e.getTitulo(), e.getMessage(), request);
+    }
+
+    /** Patron State: el evento no admite ese cambio en su situacion actual (por ejemplo, cancelar algo ya cancelado). */
+    @ExceptionHandler(TransicionInvalida.class)
+    public ResponseEntity<ProblemDetail> transicionInvalida(TransicionInvalida e, HttpServletRequest request) {
+        var respuesta = problema(HttpStatus.CONFLICT, "cambio-no-permitido", "Cambio no permitido", e.getMessage(), request);
+        respuesta.getBody().setProperty("situacion", e.getSituacion().name());
+        respuesta.getBody().setProperty("accion", e.getAccion());
+        return respuesta;
     }
 
     /** Bean Validation (@Valid): 400 con el detalle de cada campo en "errores". */

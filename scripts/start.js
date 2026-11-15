@@ -80,6 +80,8 @@ function puertoAbierto(puerto, host = "127.0.0.1") {
 async function launchServices() {
   // Broker: si Artemis de Docker esta prendido se usa ese; si no, el embebido dentro del backend
   if (!process.env.ARTEMIS_MODE && (await puertoAbierto(61616))) process.env.ARTEMIS_MODE = "native";
+  // Con el broker de Docker no hace falta el embebido (si no, Spring Boot lo levanta igual)
+  if (process.env.ARTEMIS_MODE === "native" && !process.env.ARTEMIS_EMBEDDED) process.env.ARTEMIS_EMBEDDED = "false";
   console.log(process.env.ARTEMIS_MODE === "native"
     ? "Broker: Artemis de Docker (tcp://localhost:61616)"
     : "Broker: embebido en el backend (para usar el de Docker: docker compose up -d artemis)");
