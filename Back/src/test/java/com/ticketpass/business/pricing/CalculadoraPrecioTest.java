@@ -1,6 +1,7 @@
 package com.ticketpass.business.pricing;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import java.math.BigDecimal;
 import org.junit.jupiter.api.Test;
@@ -31,5 +32,24 @@ class CalculadoraPrecioTest {
         var detalle = calculadora.calcular(new BigDecimal("5038.80"), 1);
         assertEquals(new BigDecimal("5039"), detalle.precioUnitario().stripTrailingZeros().setScale(0));
         assertEquals(new BigDecimal("403"), detalle.cargoServicio());
+    }
+
+    @Test
+    void laPlantillaDeSectoresAplicaSuMultiplicadorAlPrecioBase() {
+        // Precios con que se migran los eventos anteriores a los tipos de entrada (base $5.500)
+        var base = new BigDecimal("5500");
+        assertEquals(new BigDecimal("5500"), calculadora.calcular(base.multiply(Sector.CAMPO_GENERAL.getMultiplicador()), 1).precioUnitario());
+        assertEquals(new BigDecimal("7700"), calculadora.calcular(base.multiply(Sector.CAMPO_VIP.getMultiplicador()), 1).precioUnitario());
+        assertEquals(new BigDecimal("6600"), calculadora.calcular(base.multiply(Sector.PLATEA_BAJA.getMultiplicador()), 1).precioUnitario());
+        assertEquals(new BigDecimal("4400"), calculadora.calcular(base.multiply(Sector.PLATEA_ALTA.getMultiplicador()), 1).precioUnitario());
+    }
+
+    @Test
+    void rechazaPrecioYCantidadFueraDeRango() {
+        assertThrows(IllegalArgumentException.class, () -> calculadora.calcular(BigDecimal.ZERO, 1));
+        assertThrows(IllegalArgumentException.class, () -> calculadora.calcular(new BigDecimal("-100"), 1));
+        assertThrows(IllegalArgumentException.class, () -> calculadora.calcular(null, 1));
+        assertThrows(IllegalArgumentException.class, () -> calculadora.calcular(new BigDecimal("1000"), 0));
+        assertThrows(IllegalArgumentException.class, () -> calculadora.calcular(new BigDecimal("1000"), -1));
     }
 }

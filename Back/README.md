@@ -26,21 +26,33 @@ Flujo de una compra: `ServicioVentas` → `EventPublisher` (guarda `PagoAprobado
 
 ## Ejecucion
 
-Requiere Java 17 y Maven 3.9+. Inicia el backend en una terminal y mantenla abierta:
+Requiere Node.js/npm, Java 17 y Maven 3.9+. Desde la raiz del repositorio, ejecuta:
 
-```powershell
-cd Back
-mvn spring-boot:run
+```bash
+npm start
 ```
 
-Desde otra terminal, en la raiz del repositorio, inicia el frontend con npm:
+El comando inicia el backend en `http://localhost:8080` y el frontend en `http://localhost:8443`. Si faltan las dependencias de npm, las instala antes de iniciar. El backend usa H2 y Artemis embebidos; Mailpit es opcional y se inicia por separado con `docker compose up -d mailpit`. Para detener ambos procesos, usa `Ctrl+C`.
 
-```powershell
-npm install
-npm run dev
+Los datos persistentes del backend se guardan en `Back/data/` porque el lanzador inicia Maven desde esa carpeta.
+
+## Pruebas locales
+
+Instala Chromium de Playwright una vez:
+
+```bash
+npx playwright install chromium
 ```
 
-Abre `http://localhost:8443/`. El frontend consume `http://localhost:8080/api/v1`; por eso ambos servidores deben estar activos. Ejecuta el backend desde `Back/` para usar la base persistente `Back/data/ticketpass` y conservar usuarios y compras locales.
+Luego ejecuta:
+
+```bash
+npm test
+```
+
+El comando ejecuta tests de integración y mutación del backend, tests unitarios frontend con cobertura, chequeo de tipos, build, pruebas E2E de navegador y auditoría de dependencias. Para correr solo una suite: `npm run test:backend`, `npm run test:frontend` o `npm run test:e2e`. Las pruebas E2E levantan ambos servidores en puertos 8080 y 8443 y usan una base efímera y credenciales de prueba; no utilizan la base persistente local.
+
+La prueba de carga `npm run test:load` requiere k6 instalado y que la aplicación ya esté ejecutándose con `npm start`; simula 50 usuarios durante 5 minutos y verifica p95 < 500 ms y errores < 1 %. En GitHub Actions se corre manualmente con `workflow_dispatch` para no sumar cinco minutos a cada build.
 
 ## Correos
 
