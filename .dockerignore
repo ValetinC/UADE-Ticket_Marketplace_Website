@@ -1,0 +1,12 @@
+# Contexto de la imagen del frontend: solo hace falta package*.json, vite.config.js, tsconfig.json y Front/
+node_modules/
+Front/node_modules/
+Front/dist/
+Back/
+.git/
+test-results/
+playwright-report/
+tests/
+scripts/
+*.pdf
+.env*

@@ -1,0 +1,5 @@
+target/
+data/
+mvn
+# Credenciales locales: nunca entran en la imagen (se montan al correr, ver docker-compose.yml)
+*.properties

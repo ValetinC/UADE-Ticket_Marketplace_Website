@@ -26,6 +26,29 @@ Flujo de una compra: `ServicioVentas` → `EventPublisher` (guarda `PagoAprobado
 
 ## Ejecucion
 
+### Opcion A: todo en Docker (solo requiere Docker Desktop)
+
+Desde la raiz del repositorio:
+
+```bash
+docker compose up -d --build
+```
+
+La primera vez tarda unos minutos (compila backend y frontend). Despues queda:
+
+| Servicio | Direccion |
+|---|---|
+| Pagina | http://localhost:8443 |
+| API | http://localhost:8080/api/v1 |
+| Bandeja de mails de prueba (Mailpit) | http://localhost:8025 |
+| Consola del broker (Artemis) | http://localhost:8161 |
+
+- La cuenta admin, el Gmail y la clave JWT se toman de `Back/admin.properties`, `Back/correo.properties` y `Back/secretos.properties` (se montan solo lectura; no entran en la imagen). Sin `correo.properties`, los mails van a Mailpit.
+- Los datos (base H2 y mensajes del broker) quedan en volumenes de Docker y sobreviven a reinicios. `docker compose down` apaga todo; `docker compose down -v` ademas borra los datos.
+- No se puede usar a la vez que `npm start` (usan los mismos puertos 8080 y 8443).
+
+### Opcion B: npm start (desarrollo)
+
 Requiere Node.js/npm, Java 17 y Maven 3.9+. Desde la raiz del repositorio, ejecuta:
 
 ```bash
@@ -36,7 +59,7 @@ El comando inicia el backend en `http://localhost:8080` y el frontend en `http:/
 
 Los datos persistentes del backend se guardan en `Back/data/` porque el lanzador inicia Maven desde esa carpeta.
 
-### Broker de mensajeria (Artemis en Docker)
+#### Broker de mensajeria (Artemis en Docker)
 
 El broker puede correr en Docker (recomendado) o embebido dentro del backend. `npm start` elige solo: si encuentra Artemis en `localhost:61616` usa ese; si no, el embebido. Lo indica al arrancar (`Broker: Artemis de Docker` o `Broker: embebido`).
 

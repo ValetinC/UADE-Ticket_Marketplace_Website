@@ -1,4 +1,9 @@
-# Servicios de apoyo. Levantar con: docker compose up -d
+# TicketPass completo en Docker. Levantar todo con:   docker compose up -d --build
+#   Pagina:            http://localhost:8443
+#   API (backend):     http://localhost:8080/api/v1   (WSDL SOAP: /services/NotificationService?wsdl)
+#   Consola Artemis:   http://localhost:8161
+#   Bandeja de mails:  http://localhost:8025
+# Para desarrollar con npm start alcanza con los servicios de apoyo:   docker compose up -d artemis mailpit
 services:
   # Broker de mensajeria (Apache ActiveMQ Artemis), misma version que usa el backend.
   # El backend se conecta por tcp://localhost:61616 y al arrancar crea el topico, las suscripciones,
@@ -34,5 +39,58 @@ services:
       - "8025:8025"
     restart: unless-stopped
 
+  # Backend Spring Boot: usa el Artemis y el Mailpit de este mismo compose
+  backend:
+    build: ./Back
+    image: ticketpass-backend
+    container_name: ticketpass-backend
+    depends_on:
+      artemis:
+        condition: service_healthy
+      mailpit:
+        condition: service_started
+    environment:
+      TZ: America/Argentina/Buenos_Aires
+      ARTEMIS_MODE: native
+      ARTEMIS_EMBEDDED: "false"
+      ARTEMIS_URL: tcp://artemis:61616?callTimeout=5000
+      ARTEMIS_USER: ${ARTEMIS_USER:-artemis}
+      ARTEMIS_PASSWORD: ${ARTEMIS_PASSWORD:-artemis}
+      # Correo: a la bandeja de prueba. Si Back/correo.properties tiene Gmail configurado, se usa ese.
+      MAIL_HOST: mailpit
+      MAIL_PORT: "1025"
+      # Opcional: tambien sirve Back/secretos.properties. Si no hay ninguno, el backend genera una clave al arrancar.
+      JWT_SECRET: ${JWT_SECRET:-}
+    volumes:
+      # Base de datos H2: los datos sobreviven a reinicios y recreaciones del contenedor
+      - backend-datos:/app/data
+      # Configuracion local de cada uno (admin.properties, correo.properties, secretos.properties):
+      # se lee de la carpeta Back, solo lectura; no entra en la imagen ni en Git
+      - ./Back:/app/Back:ro
+    ports:
+      - "8080:8080"
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c '</dev/tcp/localhost/8080' || exit 1"]
+      interval: 5s
+      timeout: 3s
+      retries: 40
+      start_period: 20s
+    restart: unless-stopped
+
+  # Frontend: el sitio compilado, servido por nginx
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile.front
+    image: ticketpass-frontend
+    container_name: ticketpass-frontend
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "8443:80"
+    restart: unless-stopped
+
 volumes:
   artemis-datos:
+  backend-datos:
