@@ -22,7 +22,7 @@ test("navega a la cartelera de eventos administrada por el backend", async ({ pa
   await loginAsAdmin(page);
   await page.getByRole("button", { name: "Eventos", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Eventos", exact: true }).first()).toBeVisible();
-  await expect(page.getByText("Festival Lollapalooza Argentina", { exact: true })).toBeVisible();
+  await expect(page.getByText("Lollapalooza Argentina 2027", { exact: true })).toBeVisible();
 });
 
 test("consulta el estado de mensajería y la cola de errores", async ({ page }) => {
@@ -36,8 +36,8 @@ test("previsualiza el sitio como cliente y abre un evento", async ({ page }) => 
   await loginAsAdmin(page);
   await page.getByRole("button", { name: "Ver como usuario" }).click();
   await expect(page.getByRole("heading", { name: "Tus entradas, en un solo lugar" })).toBeVisible();
-  await page.getByRole("button", { name: /Festival Lollapalooza Argentina/ }).first().click();
-  await expect(page.getByRole("heading", { name: "Festival Lollapalooza Argentina" })).toBeVisible();
+  await page.getByRole("button", { name: /Lollapalooza Argentina 2027/ }).first().click();
+  await expect(page.getByRole("heading", { name: "Lollapalooza Argentina 2027" })).toBeVisible();
 });
 
 test("el inicio conserva el tema elegido y no desborda en anchos habituales", async ({ page }) => {
