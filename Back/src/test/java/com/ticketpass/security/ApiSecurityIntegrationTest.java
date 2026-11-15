@@ -24,7 +24,6 @@ import org.springframework.test.web.servlet.request.RequestPostProcessor;
     "spring.h2.console.enabled=false",
     "spring.artemis.embedded.persistent=false",
     "spring.artemis.embedded.data-directory=target/test-artemis",
-    "app.jwt.secret=SECRETO-JWT-ELIMINADO-DEL-HISTORIAL-configurar-JWT_SECRET",
     "logging.level.org.springframework.security=WARN"
 })
 @AutoConfigureMockMvc
