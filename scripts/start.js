@@ -1,5 +1,6 @@
 import { existsSync } from "node:fs";
 import { spawn } from "node:child_process";
+import net from "node:net";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -65,7 +66,23 @@ function start(label, command, args, cwd) {
   return child;
 }
 
-function launchServices() {
+/** true si hay algo escuchando en el puerto (por ejemplo, Artemis de docker compose en 61616). */
+function puertoAbierto(puerto, host = "127.0.0.1") {
+  return new Promise((resolve) => {
+    const socket = net.connect({ port: puerto, host });
+    const terminar = (abierto) => { socket.destroy(); resolve(abierto); };
+    socket.setTimeout(1000, () => terminar(false));
+    socket.once("connect", () => terminar(true));
+    socket.once("error", () => terminar(false));
+  });
+}
+
+async function launchServices() {
+  // Broker: si Artemis de Docker esta prendido se usa ese; si no, el embebido dentro del backend
+  if (!process.env.ARTEMIS_MODE && (await puertoAbierto(61616))) process.env.ARTEMIS_MODE = "native";
+  console.log(process.env.ARTEMIS_MODE === "native"
+    ? "Broker: Artemis de Docker (tcp://localhost:61616)"
+    : "Broker: embebido en el backend (para usar el de Docker: docker compose up -d artemis)");
   console.log("Iniciando backend (http://localhost:8080)...");
   start("backend", "mvn", ["spring-boot:run"], path.join(root, "Back"));
   console.log("Iniciando frontend (http://localhost:8443)...");

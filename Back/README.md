@@ -32,9 +32,31 @@ Requiere Node.js/npm, Java 17 y Maven 3.9+. Desde la raiz del repositorio, ejecu
 npm start
 ```
 
-El comando inicia el backend en `http://localhost:8080` y el frontend en `http://localhost:8443`. Si faltan las dependencias de npm, las instala antes de iniciar. El backend usa H2 y Artemis embebidos; Mailpit es opcional y se inicia por separado con `docker compose up -d mailpit`. Para detener ambos procesos, usa `Ctrl+C`.
+El comando inicia el backend en `http://localhost:8080` y el frontend en `http://localhost:8443`. Si faltan las dependencias de npm, las instala antes de iniciar. El backend usa H2; Mailpit es opcional y se inicia por separado con `docker compose up -d mailpit`. Para detener ambos procesos, usa `Ctrl+C`.
 
 Los datos persistentes del backend se guardan en `Back/data/` porque el lanzador inicia Maven desde esa carpeta.
+
+### Broker de mensajeria (Artemis en Docker)
+
+El broker puede correr en Docker (recomendado) o embebido dentro del backend. `npm start` elige solo: si encuentra Artemis en `localhost:61616` usa ese; si no, el embebido. Lo indica al arrancar (`Broker: Artemis de Docker` o `Broker: embebido`).
+
+```bash
+docker compose up -d artemis
+npm start
+```
+
+- Con el de Docker, el backend crea al arrancar el topico `ticketpass.eventos`, sus 4 suscripciones, la cola `ticketpass.reintegros` y la regla de reintentos (5, 10, 20 y 40 s, luego DLQ). No hay que configurar nada a mano.
+- Consola web de Artemis: `http://localhost:8161` (usuario y clave de desarrollo: `artemis` / `artemis`). El panel de administracion de TicketPass (seccion Mensajeria) muestra lo mismo.
+- Los mensajes persisten en el volumen `artemis-datos` aunque se apague o se recree el contenedor.
+- Para forzar un modo: `ARTEMIS_MODE=native` (Docker) o `ARTEMIS_MODE=embedded`.
+
+**Prueba de resiliencia (apagar el broker en la demo):**
+
+1. Con todo andando, `docker compose stop artemis`.
+2. Comprar una entrada: la compra se confirma igual y el evento queda guardado en el outbox (panel de Mensajeria: "pendientes" del outbox).
+3. `docker compose start artemis`: en unos segundos el outbox lo publica solo, los consumidores se reconectan y llegan el correo y la notificacion. No se pierde ningun mensaje.
+
+`BrokerExternoIntegrationTest` prueba lo mismo de forma automatica con un Artemis real levantado por Testcontainers (se saltea si la maquina no tiene Docker).
 
 ## Pruebas locales
 

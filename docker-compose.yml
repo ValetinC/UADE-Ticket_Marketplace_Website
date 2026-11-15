@@ -1,5 +1,29 @@
-# Servicios de apoyo para desarrollo. Levantar con: docker compose up -d
+# Servicios de apoyo. Levantar con: docker compose up -d
 services:
+  # Broker de mensajeria (Apache ActiveMQ Artemis), misma version que usa el backend.
+  # El backend se conecta por tcp://localhost:61616 y al arrancar crea el topico, las suscripciones,
+  # la cola de reintegros, los reintentos y la DLQ. Consola web: http://localhost:8161 (usuario/clave abajo).
+  # Para la prueba de resiliencia: docker compose stop artemis / docker compose start artemis.
+  artemis:
+    image: apache/activemq-artemis:2.37.0
+    container_name: ticketpass-artemis
+    environment:
+      # Credenciales de desarrollo local (las de fabrica de la imagen); se pueden cambiar con ARTEMIS_USER/ARTEMIS_PASSWORD
+      ARTEMIS_USER: ${ARTEMIS_USER:-artemis}
+      ARTEMIS_PASSWORD: ${ARTEMIS_PASSWORD:-artemis}
+    ports:
+      - "61616:61616"
+      - "8161:8161"
+    volumes:
+      # Los mensajes persisten aunque se apague o se recree el contenedor
+      - artemis-datos:/var/lib/artemis-instance
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c '</dev/tcp/localhost/61616' || exit 1"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
   # Bandeja de correo de prueba: atrapa todos los mails que envia el backend (SMTP en 1025)
   # y los muestra en http://localhost:8025. No envia nada a internet.
   mailpit:
@@ -9,3 +33,6 @@ services:
       - "1025:1025"
       - "8025:8025"
     restart: unless-stopped
+
+volumes:
+  artemis-datos:
