@@ -44,7 +44,7 @@ La primera vez tarda unos minutos (compila backend y frontend). Despues queda:
 | Consola del broker (Artemis) | http://localhost:8161 |
 
 - La cuenta admin, el Gmail y la clave JWT se toman de `Back/admin.properties`, `Back/correo.properties` y `Back/secretos.properties` (se montan solo lectura; no entran en la imagen). Sin `correo.properties`, los mails van a Mailpit.
-- Los datos (base H2 y mensajes del broker) quedan en volumenes de Docker y sobreviven a reinicios. `docker compose down` apaga todo; `docker compose down -v` ademas borra los datos.
+- La base de datos es la misma que usa `npm start` (`Back/data/`): las cuentas, eventos y compras son las mismas en los dos modos. Los mensajes del broker quedan en un volumen de Docker. `docker compose down` apaga todo sin borrar datos.
 - No se puede usar a la vez que `npm start` (usan los mismos puertos 8080 y 8443).
 
 ### Opcion B: npm start (desarrollo)

@@ -62,8 +62,9 @@ services:
       # Opcional: tambien sirve Back/secretos.properties. Si no hay ninguno, el backend genera una clave al arrancar.
       JWT_SECRET: ${JWT_SECRET:-}
     volumes:
-      # Base de datos H2: los datos sobreviven a reinicios y recreaciones del contenedor
-      - backend-datos:/app/data
+      # Base de datos H2: la misma carpeta Back/data que usa npm start, asi las cuentas y compras
+      # son las mismas en los dos modos (no se pueden usar a la vez: comparten los puertos)
+      - ./Back/data:/app/data
       # Configuracion local de cada uno (admin.properties, correo.properties, secretos.properties):
       # se lee de la carpeta Back, solo lectura; no entra en la imagen ni en Git
       - ./Back:/app/Back:ro
@@ -93,4 +94,3 @@ services:
 
 volumes:
   artemis-datos:
-  backend-datos:
