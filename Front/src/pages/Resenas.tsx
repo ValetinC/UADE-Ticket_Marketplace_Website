@@ -3,16 +3,17 @@ import { IconoEstrella, IconoVacio } from "../components/Iconos";
 import Estrellas from "../components/resenas/Estrellas";
 import FormularioResena from "../components/resenas/FormularioResena";
 import TarjetaResena from "../components/resenas/TarjetaResena";
-import { fetchEvents, listarResenas, mensajeDeError } from "../api";
-import type { Page, Review } from "../types";
+import { listarResenas, mensajeDeError } from "../api";
+import type { Page, Review, Ticket } from "../types";
 
 interface Props {
   onNavigate: (page: Page, id?: string) => void;
   /** Admin o vista previa: se leen las reseñas pero no se escriben, votan ni reportan. */
   soloLectura: boolean;
+  tickets: Ticket[] | null;
 }
 
-export default function Resenas({ onNavigate, soloLectura }: Props) {
+export default function Resenas({ onNavigate, soloLectura, tickets }: Props) {
   const [resenas, setResenas] = useState<Review[] | null>(null);
   const [eventos, setEventos] = useState<{ id: string; titulo: string }[]>([]);
   const [error, setError] = useState("");
@@ -21,8 +22,18 @@ export default function Resenas({ onNavigate, soloLectura }: Props) {
 
   useEffect(() => {
     listarResenas().then(setResenas).catch((e) => { setResenas([]); setError(mensajeDeError(e, "No se pudieron cargar las reseñas.")); });
-    fetchEvents().then((evs) => setEventos(evs.map((e) => ({ id: e.id, titulo: e.title })))).catch(() => setEventos([]));
   }, []);
+
+  useEffect(() => {
+    const eventosComprados = new Map<string, string>();
+    for (const ticket of tickets ?? []) {
+      if (ticket.estadoVenta === "CONFIRMADA") eventosComprados.set(ticket.eventId, ticket.eventTitle);
+    }
+    for (const resena of resenas ?? []) {
+      if (resena.esMia) eventosComprados.delete(String(resena.eventoId));
+    }
+    setEventos([...eventosComprados].map(([id, titulo]) => ({ id, titulo })));
+  }, [tickets, resenas]);
 
   const lista = resenas ?? [];
   const conResenas = [...new Map(lista.map((r) => [r.eventoId, r.evento])).entries()];
@@ -50,7 +61,7 @@ export default function Resenas({ onNavigate, soloLectura }: Props) {
             <h1 className="font-display m-0" style={{ fontSize: "clamp(64px, 10vw, 160px)", lineHeight: 0.88, color: "var(--tp-display)" }}>Reseñas</h1>
           </div>
           {!soloLectura && (
-            <button type="button" onClick={() => setMostrarFormulario((v) => !v)} className="px-5 py-3 rounded-xl font-semibold text-sm border-0 cursor-pointer" style={{ background: "var(--tp-accent)", color: "var(--tp-on-accent)" }}>
+            <button type="button" disabled={eventos.length === 0} onClick={() => setMostrarFormulario((v) => !v)} className="px-5 py-3 rounded-xl font-semibold text-sm border-0 cursor-pointer disabled:cursor-not-allowed" style={{ background: "var(--tp-accent)", color: "var(--tp-on-accent)", opacity: eventos.length === 0 ? 0.55 : 1 }}>
               + Nueva reseña
             </button>
           )}
@@ -76,11 +87,17 @@ export default function Resenas({ onNavigate, soloLectura }: Props) {
         </div>
 
         {mostrarFormulario && (
-          <FormularioResena
-            eventos={eventos}
-            onCreada={(r) => { setResenas((prev) => [r, ...(prev ?? [])]); setMostrarFormulario(false); }}
-            onCancelar={() => setMostrarFormulario(false)}
-          />
+          eventos.length === 0 ? (
+            <div className="mb-6 p-5 rounded-2xl text-sm" style={{ background: "var(--tp-surface)", border: "1px solid var(--tp-line)", color: "var(--tp-text-2)" }}>
+              Solo podés reseñar eventos que tengan una entrada confirmada en Mis Tickets.
+            </div>
+          ) : (
+            <FormularioResena
+              eventos={eventos}
+              onCreada={(r) => { setResenas((prev) => [r, ...(prev ?? [])]); setMostrarFormulario(false); }}
+              onCancelar={() => setMostrarFormulario(false)}
+            />
+          )
         )}
 
         {conResenas.length > 1 && (

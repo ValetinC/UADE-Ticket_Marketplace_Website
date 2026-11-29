@@ -1,6 +1,7 @@
 package com.ticketpass.presentacion;
 
 import com.ticketpass.business.services.ServicioResenas;
+import com.ticketpass.business.services.IGestorResenas;
 import com.ticketpass.dto.ResenaDtos.ReporteRequest;
 import com.ticketpass.dto.ResenaDtos.ResenaRequest;
 import com.ticketpass.dto.ResenaDtos.ResenaResponse;
@@ -20,8 +21,8 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @RequestMapping("/api/v1")
 public class ResenaController {
-    private final ServicioResenas resenas;
-    public ResenaController(ServicioResenas resenas) { this.resenas = resenas; }
+    private final IGestorResenas resenas;
+    public ResenaController(IGestorResenas resenas) { this.resenas = resenas; }
 
     @GetMapping("/eventos/{eventoId}/resenas")
     public List<ResenaResponse> delEvento(@PathVariable Long eventoId, Authentication auth) { return resenas.listar(eventoId, email(auth)); }

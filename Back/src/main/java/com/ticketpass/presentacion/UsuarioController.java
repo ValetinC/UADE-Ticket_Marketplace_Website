@@ -1,6 +1,7 @@
 package com.ticketpass.presentacion;
 
 import com.ticketpass.business.services.ServicioUsuarios;
+import com.ticketpass.business.services.IGestorUsuarios;
 import com.ticketpass.dto.ActualizarPerfilRequest;
 import com.ticketpass.dto.SuscripcionesDto;
 import com.ticketpass.dto.UsuarioResponse;
@@ -12,9 +13,9 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @RequestMapping("/api/v1/usuarios/me")
 public class UsuarioController {
-    private final ServicioUsuarios usuarios;
+    private final IGestorUsuarios usuarios;
     private final com.ticketpass.business.services.ServicioBandeja bandeja;
-    public UsuarioController(ServicioUsuarios usuarios, com.ticketpass.business.services.ServicioBandeja bandeja) { this.usuarios = usuarios; this.bandeja = bandeja; }
+    public UsuarioController(IGestorUsuarios usuarios, com.ticketpass.business.services.ServicioBandeja bandeja) { this.usuarios = usuarios; this.bandeja = bandeja; }
 
     /** Las ultimas 30 notificaciones del usuario y cuantas no leyo. */
     @GetMapping("/notificaciones")

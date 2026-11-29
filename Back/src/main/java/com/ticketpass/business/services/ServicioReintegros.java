@@ -16,14 +16,14 @@ import org.springframework.transaction.annotation.Transactional;
 
 /** Devoluciones de compras: se piden (sincronico, 202) y se procesan desde la cola de reintegros (asincronico). */
 @Service
-public class ServicioReintegros {
+public class ServicioReintegros implements IGestorReintegros {
     private static final Logger log = LoggerFactory.getLogger(ServicioReintegros.class);
     private final VentaRepository ventas;
-    private final ServicioPagos pagos;
+    private final IGestorPagos pagos;
     private final EventPublisher publisher;
     private final ServicioSectores sectores;
 
-    public ServicioReintegros(VentaRepository ventas, ServicioPagos pagos, EventPublisher publisher, ServicioSectores sectores) {
+    public ServicioReintegros(VentaRepository ventas, IGestorPagos pagos, EventPublisher publisher, ServicioSectores sectores) {
         this.ventas = ventas; this.pagos = pagos; this.publisher = publisher; this.sectores = sectores;
     }
 

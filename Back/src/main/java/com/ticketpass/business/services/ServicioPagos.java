@@ -6,7 +6,7 @@ import java.util.Map;
 import org.springframework.stereotype.Service;
 
 @Service
-public class ServicioPagos {
+public class ServicioPagos implements IGestorPagos {
     private final Map<String, PaymentStrategy> estrategias;
     private final boolean reintegrosCaidos;
     public ServicioPagos(Map<String, PaymentStrategy> estrategias, @org.springframework.beans.factory.annotation.Value("${app.pagos.reintegros-caidos:false}") boolean reintegrosCaidos) {

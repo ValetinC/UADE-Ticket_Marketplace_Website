@@ -23,7 +23,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
-public class ServicioUsuarios {
+public class ServicioUsuarios implements IGestorUsuarios {
     private static final Logger log = LoggerFactory.getLogger(ServicioUsuarios.class);
     public static final int MINUTOS_VALIDEZ_CODIGO = 15;
     static final int MAX_INTENTOS = 5;
@@ -46,15 +46,12 @@ public class ServicioUsuarios {
         this.codigoEnLog = codigoEnLog;
     }
 
-    /** Codigo recien generado: el texto plano solo vive en memoria hasta enviarse; en la base queda el hash. */
-    public record CodigoEmitido(Usuario usuario, String codigo) {}
-
     /**
      * Crea la cuenta sin validar y genera el codigo. Si el email ya estaba registrado pero nunca se valido,
      * se actualizan nombre y contrasena (por ejemplo, si la persona se equivoco y vuelve a registrarse).
      */
     @Transactional
-    public CodigoEmitido registrar(RegistroRequest request) {
+    public IGestorUsuarios.CodigoEmitido registrar(RegistroRequest request) {
         var email = request.email().trim();
         var existente = usuarios.findByEmail(email);
         Usuario usuario;
@@ -74,7 +71,7 @@ public class ServicioUsuarios {
 
     /** Codigo nuevo para una cuenta sin validar. Vacio si el email no existe o ya esta validado (no se revela cual). */
     @Transactional
-    public Optional<CodigoEmitido> nuevoCodigo(String email) {
+    public Optional<IGestorUsuarios.CodigoEmitido> nuevoCodigo(String email) {
         var usuario = usuarios.findByEmail(email.trim()).filter(u -> !u.isEmailVerificado());
         if (usuario.isEmpty()) return Optional.empty();
         var enviado = usuario.get().getCodigoEnviado();
@@ -85,7 +82,7 @@ public class ServicioUsuarios {
     }
 
     /** Envia el codigo por correo. Si el servidor de correo falla, la cuenta queda creada y se puede pedir otro codigo. */
-    public boolean enviarCodigo(CodigoEmitido emitido) {
+    public boolean enviarCodigo(IGestorUsuarios.CodigoEmitido emitido) {
         try {
             correo.enviarCodigoVerificacion(emitido.usuario(), emitido.codigo(), MINUTOS_VALIDEZ_CODIGO);
             return true;
@@ -126,11 +123,8 @@ public class ServicioUsuarios {
         return usuario;
     }
 
-    /** Resultado de cambiar las suscripciones: el usuario y los temas que se activaron recien. */
-    public record CambioSuscripciones(Usuario usuario, List<String> nuevas) {}
-
     @Transactional
-    public CambioSuscripciones actualizarSuscripciones(String email, boolean noticias, boolean promociones, boolean sorteos) {
+    public IGestorUsuarios.CambioSuscripciones actualizarSuscripciones(String email, boolean noticias, boolean promociones, boolean sorteos) {
         var usuario = buscarPorEmail(email);
         var nuevas = new ArrayList<String>();
         if (noticias && !usuario.isSuscritoNoticias()) nuevas.add("noticias");
@@ -141,17 +135,17 @@ public class ServicioUsuarios {
         usuario.setSuscritoSorteos(sorteos);
         // La confirmacion por correo es asincronica: el cambio responde al instante y el mail sale por el broker
         if (!nuevas.isEmpty()) eventos.publicar(new SuscripcionActivada(usuario.getId(), usuario.getEmail(), usuario.getNombre(), nuevas));
-        return new CambioSuscripciones(usuario, nuevas);
+        return new IGestorUsuarios.CambioSuscripciones(usuario, nuevas);
     }
 
     public Usuario buscarPorEmail(String email) {
         return usuarios.findByEmail(email).orElseThrow(() -> new IllegalArgumentException("Credenciales inválidas"));
     }
 
-    private CodigoEmitido emitirCodigo(Usuario usuario) {
+    private IGestorUsuarios.CodigoEmitido emitirCodigo(Usuario usuario) {
         var codigo = String.format("%06d", azar.nextInt(1_000_000));
         var ahora = LocalDateTime.now();
         usuario.nuevoCodigo(passwordEncoder.encode(codigo), ahora, ahora.plusMinutes(MINUTOS_VALIDEZ_CODIGO));
-        return new CodigoEmitido(usuario, codigo);
+        return new IGestorUsuarios.CodigoEmitido(usuario, codigo);
     }
 }

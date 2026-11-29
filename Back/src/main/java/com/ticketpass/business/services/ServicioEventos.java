@@ -18,14 +18,14 @@ import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 
 @Service
-public class ServicioEventos {
+public class ServicioEventos implements IGestorEventos {
     private final EventoRepository eventos;
     private final VentaRepository ventas;
     private final ResenaRepository resenas;
     private final com.ticketpass.messaging.EventPublisher publisher;
-    private final ServicioReintegros reintegros;
+    private final IGestorReintegros reintegros;
     private final ServicioSectores sectores;
-    public ServicioEventos(EventoRepository eventos, VentaRepository ventas, ResenaRepository resenas, com.ticketpass.messaging.EventPublisher publisher, ServicioReintegros reintegros, ServicioSectores sectores) {
+    public ServicioEventos(EventoRepository eventos, VentaRepository ventas, ResenaRepository resenas, com.ticketpass.messaging.EventPublisher publisher, IGestorReintegros reintegros, ServicioSectores sectores) {
         this.eventos = eventos; this.ventas = ventas; this.resenas = resenas; this.publisher = publisher; this.reintegros = reintegros; this.sectores = sectores;
     }
     /** Cartelera publica: eventos activos y no cancelados (los suspendidos se muestran con "fecha a confirmar"). */

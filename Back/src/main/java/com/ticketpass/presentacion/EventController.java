@@ -1,6 +1,7 @@
 package com.ticketpass.presentacion;
 
 import com.ticketpass.business.services.ServicioEventos;
+import com.ticketpass.business.services.IGestorEventos;
 import com.ticketpass.dto.EventoResponse;
 import com.ticketpass.dto.AsientoResponse;
 import java.util.List;
@@ -9,9 +10,9 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @RequestMapping("/api/v1/eventos")
 public class EventController {
-	private final ServicioEventos servicio;
+	private final IGestorEventos servicio;
 
-	public EventController(ServicioEventos servicio) {
+	public EventController(IGestorEventos servicio) {
 		this.servicio = servicio;
 	}
 

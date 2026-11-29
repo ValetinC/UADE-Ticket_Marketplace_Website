@@ -2,7 +2,7 @@ package com.ticketpass.messaging;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.ticketpass.business.services.ServicioReintegros;
+import com.ticketpass.business.services.IGestorReintegros;
 import com.ticketpass.data.entity.FalloConsumo;
 import com.ticketpass.data.repository.FalloConsumoRepository;
 import com.ticketpass.messaging.eventos.ReintegroSolicitado;
@@ -19,11 +19,11 @@ import org.springframework.stereotype.Component;
 @Component
 public class ReintegroWorker {
     private static final Logger log = LoggerFactory.getLogger(ReintegroWorker.class);
-    private final ServicioReintegros reintegros;
+    private final IGestorReintegros reintegros;
     private final ObjectMapper json;
     private final FalloConsumoRepository fallos;
 
-    public ReintegroWorker(ServicioReintegros reintegros, ObjectMapper json, FalloConsumoRepository fallos) {
+    public ReintegroWorker(IGestorReintegros reintegros, ObjectMapper json, FalloConsumoRepository fallos) {
         this.reintegros = reintegros; this.json = json; this.fallos = fallos;
     }
 

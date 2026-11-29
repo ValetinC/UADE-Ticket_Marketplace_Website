@@ -1,6 +1,8 @@
 package com.ticketpass.presentacion;
 
 import com.ticketpass.business.services.ServicioVentas;
+import com.ticketpass.business.services.IGestorVentas;
+import com.ticketpass.business.services.IGestorReintegros;
 import com.ticketpass.dto.CompraRequest;
 import com.ticketpass.dto.VentaResponse;
 import jakarta.validation.Valid;
@@ -11,9 +13,9 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @RequestMapping("/api/v1/ventas")
 public class VentaController {
-    private final ServicioVentas ventas;
-    private final com.ticketpass.business.services.ServicioReintegros reintegros;
-    public VentaController(ServicioVentas ventas, com.ticketpass.business.services.ServicioReintegros reintegros) { this.ventas = ventas; this.reintegros = reintegros; }
+    private final IGestorVentas ventas;
+    private final IGestorReintegros reintegros;
+    public VentaController(IGestorVentas ventas, IGestorReintegros reintegros) { this.ventas = ventas; this.reintegros = reintegros; }
     @PostMapping public VentaResponse comprar(Authentication auth, @Valid @RequestBody CompraRequest request) { return VentaResponse.from(ventas.comprar(auth.getName(), request)); }
     /** Pedido de reintegro de una compra (evento suspendido o reprogramado). 202: se procesa desde la cola. */
     @PostMapping("/{id}/reintegro")

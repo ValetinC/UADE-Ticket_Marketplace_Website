@@ -8,7 +8,7 @@ import { enlaceMapa, recintoDe } from "../recintos";
 import AvisoSituacion from "../components/AvisoSituacion";
 import { SeccionGaleria, SeccionLineup } from "../components/ContenidoFestival";
 import { eventoFinalizado } from "../fechas";
-import type { CartItem, Event, Page, Review } from "../types";
+import type { CartItem, Event, Page, Review, Ticket } from "../types";
 
 interface Props {
   eventId: string;
@@ -16,6 +16,7 @@ interface Props {
   onAddToCart: (item: CartItem) => void;
   cartItems: CartItem[];
   usuario: Usuario | null;
+  tickets: Ticket[] | null;
   /** Admin o vista previa: se ve todo, pero no se compra ni se escriben reseñas. */
   soloLectura?: boolean;
 }
@@ -43,7 +44,7 @@ const secciones = (e: Event): Seccion[] => e.sectores.map((s) => ({
   id: s.codigo, label: s.nombre, precio: s.precio, desc: s.descripcion ?? (s.numerado ? "Elegís tu asiento en el mapa" : ""), numerado: s.numerado, disponibles: s.disponibles,
 }));
 
-export default function EventDetail({ eventId, onNavigate, onAddToCart, cartItems, soloLectura = false }: Props) {
+export default function EventDetail({ eventId, onNavigate, onAddToCart, cartItems, soloLectura = false, tickets }: Props) {
   const [event, setEvent] = useState<Event | null>(null);
   const [loading, setLoading] = useState(true);
   const [selectedSection, setSelectedSection] = useState("");
@@ -118,6 +119,9 @@ export default function EventDetail({ eventId, onNavigate, onAddToCart, cartItem
   const ticketPrice = Math.round(sec.precio);
   const total = ticketPrice * effectiveQty;
   const eventReviews = resenas;
+  const puedeResenar = !soloLectura
+    && (tickets ?? []).some((ticket) => ticket.eventId === ev.id && ticket.estadoVenta === "CONFIRMADA")
+    && !resenas.some((resena) => resena.esMia);
   const cartSeatIds = new Set(cartItems.filter((item) => item.eventId === ev.id).flatMap((item) => item.seats ?? []));
   const cantidadEnCarrito = cartItems
     .filter((item) => item.eventId === ev.id && item.sectionId === sec.id)
@@ -288,7 +292,7 @@ export default function EventDetail({ eventId, onNavigate, onAddToCart, cartItem
               <div>
                 <div className="flex items-center justify-between mb-6">
                   <p className="text-sm" style={{ color: "var(--tp-text-2)" }}>{eventReviews.length} {eventReviews.length === 1 ? "reseña" : "reseñas"}</p>
-                  {!soloLectura && (
+                  {puedeResenar && (
                     <button
                       type="button"
                       onClick={() => setShowReviewForm(!showReviewForm)}

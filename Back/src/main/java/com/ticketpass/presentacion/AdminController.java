@@ -3,6 +3,8 @@ package com.ticketpass.presentacion;
 import com.ticketpass.business.services.ServicioAdmin;
 import com.ticketpass.business.services.ServicioEventos;
 import com.ticketpass.business.services.ServicioResenas;
+import com.ticketpass.business.services.IGestorEventos;
+import com.ticketpass.business.services.IGestorResenas;
 import com.ticketpass.dto.ResenaDtos.ModeracionRequest;
 import com.ticketpass.dto.ResenaDtos.ResenaResponse;
 import com.ticketpass.dto.ResenaDtos.RespuestaRequest;
@@ -24,11 +26,11 @@ import org.springframework.web.bind.annotation.*;
 @RequestMapping("/api/v1/admin")
 @PreAuthorize("hasRole('ADMIN')")
 public class AdminController {
-    private final ServicioEventos eventos;
+    private final IGestorEventos eventos;
     private final ServicioAdmin admin;
-    private final ServicioResenas resenas;
+    private final IGestorResenas resenas;
     private final com.ticketpass.business.services.ServicioCorreosManuales correos;
-    public AdminController(ServicioEventos eventos, ServicioAdmin admin, ServicioResenas resenas, com.ticketpass.business.services.ServicioCorreosManuales correos) {
+    public AdminController(IGestorEventos eventos, ServicioAdmin admin, IGestorResenas resenas, com.ticketpass.business.services.ServicioCorreosManuales correos) {
         this.eventos = eventos; this.admin = admin; this.resenas = resenas; this.correos = correos;
     }
 
@@ -78,7 +80,7 @@ public class AdminController {
     /** filtro: todas, sin-respuesta, reportadas u ocultas. */
     @GetMapping("/resenas")
     public List<ResenaResponse> resenas(@RequestParam(defaultValue = "todas") String filtro) {
-        return resenas.listarAdmin(ServicioResenas.FiltroAdmin.valueOf(filtro.toUpperCase().replace('-', '_')));
+        return resenas.listarAdmin(IGestorResenas.FiltroAdmin.valueOf(filtro.toUpperCase().replace('-', '_')));
     }
 
     /** Respuesta publica de TicketPass a una reseña (PUT: crea o reemplaza). */

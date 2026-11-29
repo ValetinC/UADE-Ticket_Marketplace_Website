@@ -6,6 +6,7 @@ import com.ticketpass.data.entity.Usuario;
 import com.ticketpass.data.entity.ValoracionResena;
 import com.ticketpass.data.repository.ResenaRepository;
 import com.ticketpass.data.repository.UsuarioRepository;
+import com.ticketpass.data.repository.VentaRepository;
 import com.ticketpass.dto.ResenaDtos.ModeracionRequest;
 import com.ticketpass.dto.ResenaDtos.ResenaRequest;
 import com.ticketpass.dto.ResenaDtos.ResenaResponse;
@@ -17,16 +18,16 @@ import org.springframework.transaction.annotation.Transactional;
 
 /** Reseñas de eventos: las escriben los clientes, las valora la comunidad y las responde/modera la administracion. */
 @Service
-public class ServicioResenas {
-    public enum FiltroAdmin { TODAS, SIN_RESPUESTA, REPORTADAS, OCULTAS }
+public class ServicioResenas implements IGestorResenas {
 
     private final ResenaRepository resenas;
     private final UsuarioRepository usuarios;
-    private final ServicioEventos eventos;
+    private final VentaRepository ventas;
+    private final IGestorEventos eventos;
     private final ServicioBandeja bandeja;
 
-    public ServicioResenas(ResenaRepository resenas, UsuarioRepository usuarios, ServicioEventos eventos, ServicioBandeja bandeja) {
-        this.resenas = resenas; this.usuarios = usuarios; this.eventos = eventos; this.bandeja = bandeja;
+    public ServicioResenas(ResenaRepository resenas, UsuarioRepository usuarios, VentaRepository ventas, IGestorEventos eventos, ServicioBandeja bandeja) {
+        this.resenas = resenas; this.usuarios = usuarios; this.ventas = ventas; this.eventos = eventos; this.bandeja = bandeja;
     }
 
     /** Reseñas visibles (no ocultas), de un evento o de todos, de la mas nueva a la mas vieja. */
@@ -40,6 +41,14 @@ public class ServicioResenas {
     @Transactional
     public ResenaResponse crear(String email, Long eventoId, ResenaRequest pedido) {
         var usuario = usuario(email);
+        boolean comproElEvento = ventas.findByUsuarioEmailOrderByFechaDesc(email).stream()
+            .anyMatch(v -> v.getEvento().getId().equals(eventoId) && v.getEstado() == com.ticketpass.data.entity.Venta.Estado.CONFIRMADA);
+        if (!comproElEvento)
+            throw new ReglaNegocioException(HttpStatus.FORBIDDEN, "evento-sin-ticket", "No compraste este evento",
+                "Solo podés reseñar eventos que tengan una entrada confirmada en Mis Tickets.");
+        if (resenas.existsByUsuarioIdAndEventoId(usuario.getId(), eventoId))
+            throw new ReglaNegocioException(HttpStatus.CONFLICT, "resena-ya-existente", "Ya reseñaste este evento",
+                "Solo podés publicar una reseña por evento.");
         var resena = resenas.save(new Resena(eventos.buscar(eventoId), usuario, usuario.getNombre(), pedido.rating(), pedido.comentario().trim()));
         return ResenaResponse.from(resena, usuario);
     }
@@ -83,7 +92,7 @@ public class ServicioResenas {
     // ---------- Administracion ----------
 
     @Transactional(readOnly = true)
-    public List<ResenaResponse> listarAdmin(FiltroAdmin filtro) {
+    public List<ResenaResponse> listarAdmin(IGestorResenas.FiltroAdmin filtro) {
         Predicate<Resena> criterio = switch (filtro) {
             case SIN_RESPUESTA -> r -> !r.isOculta() && r.getRespuesta() == null;
             case REPORTADAS -> Resena::isReportada;

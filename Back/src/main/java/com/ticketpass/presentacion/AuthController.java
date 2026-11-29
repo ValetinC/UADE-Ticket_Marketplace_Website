@@ -2,6 +2,7 @@ package com.ticketpass.presentacion;
 
 import com.ticketpass.business.ReglaNegocioException;
 import com.ticketpass.business.services.ServicioUsuarios;
+import com.ticketpass.business.services.IGestorUsuarios;
 import com.ticketpass.data.entity.Usuario;
 import com.ticketpass.dto.AuthResponse;
 import com.ticketpass.dto.LoginRequest;
@@ -25,10 +26,10 @@ import org.springframework.web.bind.annotation.*;
 @RequestMapping("/api/v1/auth")
 public class AuthController {
     private final AuthenticationManager authenticationManager;
-    private final ServicioUsuarios usuarios;
+    private final IGestorUsuarios usuarios;
     private final JwtService jwtService;
 
-    public AuthController(AuthenticationManager authenticationManager, ServicioUsuarios usuarios, JwtService jwtService) {
+    public AuthController(AuthenticationManager authenticationManager, IGestorUsuarios usuarios, JwtService jwtService) {
         this.authenticationManager = authenticationManager; this.usuarios = usuarios; this.jwtService = jwtService;
     }
 

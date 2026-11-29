@@ -20,10 +20,10 @@ import java.util.List;
 import java.util.Set;
 
 @Service
-public class ServicioVentas {
+public class ServicioVentas implements IGestorVentas {
     static final ZoneId ZONA = ZoneId.of("America/Argentina/Buenos_Aires");
-    private final VentaRepository ventas; private final EventoRepository eventos; private final UsuarioRepository usuarios; private final ServicioPagos pagos; private final EventPublisher publisher; private final CalculadoraPrecio precios;
-    public ServicioVentas(VentaRepository ventas, EventoRepository eventos, UsuarioRepository usuarios, ServicioPagos pagos, EventPublisher publisher, CalculadoraPrecio precios) { this.ventas=ventas; this.eventos=eventos; this.usuarios=usuarios; this.pagos=pagos; this.publisher=publisher; this.precios=precios; }
+    private final VentaRepository ventas; private final EventoRepository eventos; private final UsuarioRepository usuarios; private final IGestorPagos pagos; private final EventPublisher publisher; private final CalculadoraPrecio precios;
+    public ServicioVentas(VentaRepository ventas, EventoRepository eventos, UsuarioRepository usuarios, IGestorPagos pagos, EventPublisher publisher, CalculadoraPrecio precios) { this.ventas=ventas; this.eventos=eventos; this.usuarios=usuarios; this.pagos=pagos; this.publisher=publisher; this.precios=precios; }
     @Transactional
     public Venta comprar(String email, CompraRequest request) {
 

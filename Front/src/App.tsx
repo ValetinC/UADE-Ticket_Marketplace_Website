@@ -45,7 +45,7 @@ export default function App() {
   const [ticketsError, setTicketsError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!isAuthenticated || (page !== "mis-tickets" && page !== "perfil" && page !== "devoluciones")) return;
+    if (!isAuthenticated || (page !== "mis-tickets" && page !== "perfil" && page !== "devoluciones" && page !== "resenas" && page !== "event-detail")) return;
     setTickets(null);
     setTicketsError(null);
     api.fetchMisTickets(localStorage.getItem("ticketpass_token"))
@@ -232,6 +232,7 @@ export default function App() {
               onAddToCart={addToCart}
               cartItems={cart}
               usuario={usuario}
+              tickets={tickets}
               soloLectura={usuario?.rol === "ADMIN"}
             />
           )}
@@ -256,7 +257,7 @@ export default function App() {
           )}
 
           {page === "resenas" && (
-            <Resenas onNavigate={navigate} soloLectura={usuario?.rol === "ADMIN"} />
+            <Resenas onNavigate={navigate} soloLectura={usuario?.rol === "ADMIN"} tickets={tickets} />
           )}
 
           {page === "devoluciones" && (
