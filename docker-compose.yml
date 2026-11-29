@@ -1,6 +1,7 @@
 # TicketPass completo en Docker. Levantar todo con:   docker compose up -d --build
 #   Pagina:            http://localhost:8443
-#   API (backend):     http://localhost:8080/api/v1   (WSDL SOAP: /services/NotificationService?wsdl)
+#   API (backend):     http://localhost:8080/api/v1
+#   Servicio SOAP:     http://localhost:8081/services/NotificationService?wsdl
 #   Consola Artemis:   http://localhost:8161
 #   Bandeja de mails:  http://localhost:8025
 # Para desarrollar con npm start alcanza con los servicios de apoyo:   docker compose up -d artemis mailpit
@@ -39,6 +40,24 @@ services:
       - "8025:8025"
     restart: unless-stopped
 
+  # Sistema externo legado simulado: expone el contrato SOAP en un contenedor independiente.
+  soap-service:
+    build: ./SoapService
+    image: ticketpass-soap-service
+    container_name: ticketpass-soap-service
+    depends_on:
+      mailpit:
+        condition: service_started
+    environment:
+      TZ: America/Argentina/Buenos_Aires
+      MAIL_HOST: mailpit
+      MAIL_PORT: "1025"
+      MAIL_USERNAME: ${MAIL_USERNAME:-}
+      MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+    ports:
+      - "8081:8081"
+    restart: unless-stopped
+
   # Backend Spring Boot: usa el Artemis y el Mailpit de este mismo compose
   backend:
     build: ./Back
@@ -48,6 +67,8 @@ services:
       artemis:
         condition: service_healthy
       mailpit:
+        condition: service_started
+      soap-service:
         condition: service_started
     environment:
       TZ: America/Argentina/Buenos_Aires
@@ -61,6 +82,8 @@ services:
       MAIL_PORT: "1025"
       # Opcional: tambien sirve Back/secretos.properties. Si no hay ninguno, el backend genera una clave al arrancar.
       JWT_SECRET: ${JWT_SECRET:-}
+      APP_SOAP_NOTIFICATION_URL: http://soap-service:8081/services/NotificationService
+      APP_SOAP_TIMEOUT_MS: "5000"
     volumes:
       # Base de datos H2: la misma carpeta Back/data que usa npm start, asi las cuentas y compras
       # son las mismas en los dos modos (no se pueden usar a la vez: comparten los puertos)

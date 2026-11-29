@@ -20,7 +20,7 @@ La seguridad usa JWT stateless, BCrypt y autorizacion declarativa por rol: `/api
 
 Flujo de una compra: `ServicioVentas` → `EventPublisher` (guarda `PagoAprobado` y `CompraRealizada` en la tabla `eventos_outbox`, misma transaccion que la venta) → `OutboxRelay` (cada 1s publica los pendientes en el topico `ticketpass.eventos`) → consumidores → `NotificationWorker` llama por SOAP a `NotificationService` → Email/SMS.
 
-- **SOAP (Apache CXF):** `NotificationService.enviarNotificacion(destinatario, tipo, asunto, mensaje)` → `NotificacionResponse{estado, mensaje, idNotificacion}`. WSDL: `http://localhost:8080/services/NotificationService?wsdl`. Cada envio queda registrado en la tabla `notificaciones`.
+- **SOAP externo (Apache CXF):** el sistema legado corre en el contenedor `soap-service`. `NotificationService.enviarNotificacion(destinatario, tipo, asunto, mensaje)` → `NotificacionResponse{estado, mensaje, idNotificacion}`. WSDL: `http://localhost:8081/services/NotificationService?wsdl`. El backend consume el servicio por la red Docker y registra cada resultado exitoso en la tabla `notificaciones`.
 - **Mensajeria (ActiveMQ Artemis embebido, persistente en `./data/artemis`):** el topico `ticketpass.eventos` tiene una cola durable por consumidor (`notificaciones`, `auditoria`, `correos`). `CorreoWorker` envia los mails de compra y de confirmacion de suscripcion sin demorar la respuesta al usuario. Agregar un consumidor = agregar una cola en `MessagingConfig` + un `@JmsListener`.
 - **Fallas:** si la cola no esta disponible el evento queda `PENDIENTE` en el outbox y se reintenta. Si el SOAP no responde (timeout `app.soap.timeout-ms`) la compra no se revierte: Artemis reintenta el mensaje (5s, 10s, 20s, 40s) y tras 5 intentos lo mueve a la cola `DLQ`.
 
@@ -40,6 +40,7 @@ La primera vez tarda unos minutos (compila backend y frontend). Despues queda:
 |---|---|
 | Pagina | http://localhost:8443 |
 | API | http://localhost:8080/api/v1 |
+| Servicio SOAP | http://localhost:8081/services/NotificationService?wsdl |
 | Bandeja de mails de prueba (Mailpit) | http://localhost:8025 |
 | Consola del broker (Artemis) | http://localhost:8161 |
 

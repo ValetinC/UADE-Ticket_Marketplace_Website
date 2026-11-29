@@ -1,0 +1,5 @@
+com\ticketpass\soap\NotificationService.class
+com\ticketpass\soap\NotificacionResponse.class
+com\ticketpass\soap\NotificationServiceImpl.class
+com\ticketpass\soap\SoapConfig.class
+com\ticketpass\soap\SoapServiceApplication.class

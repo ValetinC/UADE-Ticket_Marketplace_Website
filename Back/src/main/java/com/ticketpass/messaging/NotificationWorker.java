@@ -3,7 +3,9 @@ package com.ticketpass.messaging;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.ticketpass.data.entity.FalloConsumo;
+import com.ticketpass.data.entity.NotificacionRegistro;
 import com.ticketpass.data.repository.FalloConsumoRepository;
+import com.ticketpass.data.repository.NotificacionRegistroRepository;
 import com.ticketpass.messaging.eventos.CompraRealizada;
 import com.ticketpass.notification.NotificacionResponse;
 import com.ticketpass.notification.NotificationService;
@@ -26,11 +28,13 @@ public class NotificationWorker {
     private final NotificationService notificaciones;
     private final ObjectMapper json;
     private final FalloConsumoRepository fallos;
+    private final NotificacionRegistroRepository registros;
 
-    public NotificationWorker(@Qualifier("notificationServiceClient") NotificationService notificaciones, ObjectMapper json, FalloConsumoRepository fallos) {
+    public NotificationWorker(@Qualifier("notificationServiceClient") NotificationService notificaciones, ObjectMapper json, FalloConsumoRepository fallos, NotificacionRegistroRepository registros) {
         this.notificaciones = notificaciones;
         this.json = json;
         this.fallos = fallos;
+        this.registros = registros;
     }
 
     @JmsListener(destination = MessagingConfig.COLA_NOTIFICACIONES)
@@ -49,7 +53,10 @@ public class NotificationWorker {
             throw e;
         }
         // Un ERROR del servicio es un problema de datos: reintentar no lo soluciona, se registra y se descarta.
-        if (respuesta.esOk()) log.info("Notificacion {} enviada para la compra #{}", respuesta.getIdNotificacion(), compra.compraId());
+        if (respuesta.esOk()) {
+            var registro = registros.save(new NotificacionRegistro(compra.email(), "EMAIL", "Compra confirmada", mensaje));
+            log.info("Notificacion {} registrada para la compra #{}", registro.getCodigo(), compra.compraId());
+        }
         else log.error("El servicio de notificaciones rechazo la compra #{}: {}", compra.compraId(), respuesta.getMensaje());
     }
 }
