@@ -2,6 +2,7 @@ node_modules/
 dist/
 Back/data/
 Back/target/
+SoapService/target/
 # Configuracion local con credenciales (ver Back/*.properties.example). Nunca se suben.
 admin.properties
 correo.properties
